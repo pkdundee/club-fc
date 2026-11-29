@@ -164,3 +164,31 @@
 .kcelb p{color:#e2e8f0}
 .kcelb small{color:#e2e8f0!important;opacity:.85}
 .bico{display:inline-grid;vertical-align:-5px;margin-right:6px}.bico svg{width:22px;height:22px;display:block}.bico .itile, .bico>span{width:22px!important;height:22px!important}
+
+/* ==== 1.13.02 ==== */
+/* QA-259: the branch tile's glyph inside the ring; the ring gold on a dark track (no path uses gold) */
+.pbcat2 .ring{background:conic-gradient(#f5b301 var(--p),#475569 0)!important;position:relative}
+.pbcat2 .ring>span{position:absolute!important;inset:0;display:grid!important;place-items:center;font-size:0!important}
+.pbcat2 .ring>span svg{width:34px!important;height:34px!important;display:block}
+/* QA-261: the research queue number on the node's left side */
+.pbhex.pbnode13 .pbhn{left:-14px!important;right:auto!important;top:34px!important}
+/* QA-262: the ticker is held to the card's width and clipped inside its margins; the popup never changes size */
+.uc .desc{display:block;padding:0!important;margin:0 14px 10px!important;max-width:calc(100% - 28px);overflow:hidden;contain:inline-size}
+.uc{max-width:100%}
+/* QA-266: task bar: white text, no outline or Claim; deeper green when there's something to collect, grey otherwise */
+.tstrip9 .taskstrip,.tstrip9 .taskstrip *{color:#fff!important}
+.tstrip9 .taskstrip.claim{background:rgba(21,128,61,.78)!important;box-shadow:none!important}
+.tstrip9 .taskstrip:not(.claim){background:rgba(15,23,42,.55)!important}
+.taskstrip .tsr{display:none!important}
+/* QA-263: Medical Room top boxes are buttons; clear action buttons */
+.medtop13>button{background:var(--card);border:0;border-radius:12px;box-shadow:var(--shadow);padding:6px 4px;cursor:pointer;color:var(--ink)}
+.medtop13>button .itile,.medtop13>button>span{display:inline-block;width:30px;height:30px}
+.medtop13 svg{width:30px;height:30px}
+.medbtn13 .act13{background:linear-gradient(180deg,#4ade80,#16a34a);color:#fff;box-shadow:0 3px 0 #14532d;text-shadow:var(--kout)}
+.medbtn13 .act13.buy{background:linear-gradient(180deg,#fde047,#f59e0b);box-shadow:0 3px 0 #b45309}
+.medbtn13 .act13>span{display:flex;flex-direction:column;align-items:flex-start;white-space:normal;line-height:1.1}
+.medbtn13 .act13 small{font:800 9.5px/1.15 Nunito;opacity:.95}
+.medbtn13 .act13 em{color:#fff}
+.pbcat2 .ring13{display:block;width:56px;height:56px;margin:0 auto}.pbcat2 .ring13 svg{display:block}
+.medtop13>button{display:flex;flex-direction:column;align-items:center}
+.medtop13>button>svg{width:30px;height:30px}

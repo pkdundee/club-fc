@@ -76,7 +76,7 @@
         ${kq('inventory', C.kTileBtn('inventory', '#3b82f6', '#1d4ed8'), 0, 'Inventory')}
       </div>
       <div class="tstrip9"><button class="tsradio ktsr" data-act="nexttask" aria-label="Missions">${st && st.kind === 'side' ? C.kClip().replace(/#b45309/g, '#1e3a8a').replace(/#f5a524/g, '#3b82f6') : C.kClip()}${C.msClaimable() ? `<i class="rd">${C.msClaimable()}</i>` : ''}</button>
-        ${task ? `<button class="taskstrip ${claim ? 'claim' : ''}" data-act="taskgo"><span class="tst">${C.esc(task)}</span>${claim ? '<span class="tsr"><i class="tick13"></i><b>Claim</b></span>' : '<span class="tsg">›</span>'}</button>` : ''}</div>
+        ${task ? `<button class="taskstrip ${claim ? 'claim' : ''}" data-act="taskgo"><span class="tst">${C.esc(task)}</span>${claim ? '' : '<span class="tsg">›</span>'}</button>` : ''}</div>
       ${C.drawerOpen ? drawerHTML() : ''}
     </div>`;
   }

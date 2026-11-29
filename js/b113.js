@@ -125,7 +125,7 @@
 (function (C) {
   const A = C.ACTS, LAYOUT = 440;
   C.uiScale = () => { let mode = 'auto'; try { mode = C.acct().uiSize || 'auto'; } catch (e) { } const w = window.innerWidth;
-    return mode === 'normal' || w >= LAYOUT ? 1 : Math.max(.84, Math.round(w / LAYOUT * 1000) / 1000); };
+    return mode === 'normal' || w >= LAYOUT ? 1 : Math.max(.72, Math.round(w / LAYOUT * 1000) / 1000); };
   C.applyScale = () => { const app = document.getElementById('app'); if (!app) return; const s = C.uiScale(); app.style.zoom = s === 1 ? '' : s; document.documentElement.style.setProperty('--uis', s); };
   window.addEventListener('resize', () => C.applyScale()); window.addEventListener('orientationchange', () => setTimeout(C.applyScale, 200));
   document.addEventListener('DOMContentLoaded', () => C.applyScale()); setTimeout(() => C.applyScale(), 0);
@@ -153,13 +153,20 @@
   const mini = (c, inner) => `<circle cx="18.2" cy="18.2" r="5.3" fill="${c}" stroke="#fff" stroke-width="1.6"/>${inner}`;
   const PIN = () => ({ done: ['#22c55e', G.tick], resready: ['#1d4ed8', `<g transform="translate(1 1) scale(.82)">${C.kRingG.book}</g>` + mini('#22c55e', '<path d="M15.8 18.3l1.6 1.6 3-3.2" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>')],
     residle: ['#f59e0b', G.bang], trainidle: ['#e8772e', `<g transform="translate(1 1) scale(.82)">${C.kRingG.train}</g>` + mini('#f59e0b', '<rect x="17.4" y="14.8" width="1.6" height="4.2" rx=".8" fill="#fff"/><circle cx="18.2" cy="20.9" r=".9" fill="#fff"/>')],
-    session: ['#22c55e', G.team], gear: ['#0e7490', C.kRingG.kit] });
+    session: ['#22c55e', G.team], gear: ['#0e7490', C.kRingG.kit],
+    resrun: ['#1d4ed8', '<circle cx="12" cy="13" r="7.6" fill="none" stroke="#fff" stroke-width="2.3"/><path d="M12 9v4.4l2.8 1.8" stroke="#fff" stroke-width="2.1" fill="none" stroke-linecap="round"/>'],
+    trainrun: ['#e8772e', '<circle cx="12" cy="13" r="7.6" fill="none" stroke="#fff" stroke-width="2.3"/><path d="M12 9v4.4l2.8 1.8" stroke="#fff" stroke-width="2.1" fill="none" stroke-linecap="round"/>'] });
   // a white map pin, the kit's coloured disc and glyph (centred on 0,0 at the pin's tip - 26)
   C.pinSVG = kind => { const [c, g] = PIN()[kind] || PIN().done;
     return `<g transform="translate(0 -14)"><path d="M0 14l-6-8h12z" fill="#0f172a"/><circle r="12.5" fill="#0f172a"/><path d="M0 12.6l-5-7h10z" fill="#fff"/><circle r="11.3" fill="#fff"/><circle r="8.8" fill="${c}"/><g transform="translate(-6.6 -6.6) scale(.55)">${g}</g></g>`; };
   C.campusPin = k => { const car = C.car(); if (!car || !C.level(k)) return null;
-    if (k === 'lab' && C.pbRunning && C.pbRunning() < C.pbSlots()) return { kind: 'residle', act: 'bpop', v: 'playbook' };
-    if (k === 'training' && C.devFree && C.devFree()) return { kind: 'trainidle', act: 'tab', v: 'squad' };
+    // 1.13.02 (QA-265): one bubble per research queue and per training slot: ready (tick), running (timer), idle ("!")
+    if (k === 'lab' && C.pbSlots) { const q = car.pbq || [], n = Math.max(C.pbSlots(), q.length), out = [];
+      for (let i = 0; i < n; i++) { const r = C.laneItem ? C.laneItem(q, i) : q[i]; out.push(!r ? { kind: 'residle', act: 'bpop', v: 'playbook' } : r.end <= C.now() ? { kind: 'resready', act: 'pbready', v: '' } : { kind: 'resrun', act: 'bpop', v: 'playbook' }); }
+      return out; }
+    if (k === 'training' && C.devOpenSlots) { const q = car.devq || [], n = Math.max(C.devOpenSlots(), q.length), out = [];
+      for (let i = 0; i < n; i++) { const r = q[i]; out.push(!r ? { kind: 'trainidle', act: 'tab', v: 'squad' } : { kind: 'trainrun', act: 'tab', v: 'squad' }); }
+      return out; }
     if (k === 'med') { const M = C.medState(); if (C.teamN() > 0 && C.teamTired && C.teamTired()) return { kind: 'session', act: 'bpop', v: 'medical' }; }
     if (k === 'kitroom' && C.kitReady && C.kitReady()) return { kind: 'gear', act: 'bpop', v: 'kitroom' };
     return null; };
@@ -210,14 +217,17 @@
     const [dk, lt] = TONE[t], seg = (y, h) => `<path d="M30 ${y}v${h}a20 7.5 0 0 0 40 0v-${h}" fill="${dk}"/>`;
     return `<circle cx="50" cy="50" r="40" fill="${lt}"/>${seg(61, 6)}<path d="M30 61a20 7.5 0 0 0 40 0" fill="none" stroke="${lt}" stroke-width="2.6"/>${seg(50, 9)}<path d="M30 50a20 7.5 0 0 0 40 0" fill="none" stroke="${lt}" stroke-width="2.6"/>${seg(37, 11)}<ellipse cx="50" cy="35.5" rx="20" ry="7.5" fill="${dk}"/><path d="M30 37.5a20 7.5 0 0 0 40 0" fill="none" stroke="${lt}" stroke-width="2.6"/>`;
   }
+  // 1.13.02 (QA-260, 268): the supplied football / coin stack PNGs; the path glyph centred (smaller on the coin stack so the coins still show)
   function node(kind, t, glyph, gcol, st, lv, max = 10) {
-    const C2 = 289.03, frac = t === 'green' ? 1 : t === 'grey' ? 0 : lv / max, ringCol = TONE[t][0];
-    const ring = `<circle cx="50" cy="50" r="46" fill="none" stroke="#1e293b" stroke-width="6" opacity=".8"/>${frac ? `<circle cx="50" cy="50" r="46" fill="none" stroke="${t === 'green' ? '#4ade80' : '#60a5fa'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C2 * frac).toFixed(1)} ${C2}" transform="rotate(-90 50 50)"/>` : ''}`;
-    const badge = `<g transform="translate(2 2)"><circle cx="13" cy="14.2" r="12.5" fill="#0f172a" opacity=".35"/><circle cx="13" cy="13" r="12.5" fill="${t === 'grey' ? '#8e8f92' : gcol}" stroke="#fff" stroke-width="2.2"/><g transform="translate(4 4) scale(.75)">${glyph.replace(/"C"/g, `"${t === 'grey' ? '#8e8f92' : gcol}"`)}</g></g>`;
+    const C2 = 289.03, frac = t === 'green' ? 1 : t === 'grey' ? 0 : lv / max, file = `img/nodes/${kind === 'ball' ? 'football' : 'coin_stack'}_${t === 'grey' ? 'light_grey' : t}.png`;
+    const ring = `<circle cx="50" cy="50" r="46" fill="none" stroke="#1e293b" stroke-width="6" opacity=".8"/>${frac ? `<circle cx="50" cy="50" r="46" fill="none" stroke="${t === 'green' ? '#4ade80' : '#f5b301'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C2 * frac).toFixed(1)} ${C2}" transform="rotate(-90 50 50)"/>` : ''}`;
+    const col = t === 'grey' ? '#8e8f92' : gcol, r = kind === 'ball' ? 19 : 13, sc = r * 2 * .75 / 24;
+    const disc = `<circle cx="50" cy="${50 + 1.4}" r="${r}" fill="#0f172a" opacity=".35"/><circle cx="50" cy="50" r="${r}" fill="${col}" stroke="#fff" stroke-width="2"/><g transform="translate(${50 - 12 * sc} ${50 - 12 * sc}) scale(${sc})">${glyph.replace(/"C"/g, `"${col}"`)}</g>`;
     const pill = `<rect x="31" y="80" width="38" height="17" rx="8.5" fill="${t === 'green' ? '#166534' : '#0f172a'}" stroke="#fff" stroke-width="1.6"/><text x="50" y="92.6" text-anchor="middle" font-family="Teko" font-weight="600" font-size="15" fill="#fff">${t === 'green' ? 'MAX' : `${lv}/${max}`}</text>`;
     const timer = st === 'run' ? `<g transform="translate(70 2)"><circle cx="13" cy="13" r="12" fill="#3b82f6" stroke="#fff" stroke-width="2"/><g transform="translate(3.4 3) scale(.8)">${G.clock}</g></g>` : '';
-    return `<svg viewBox="0 0 100 100">${ring}${kind === 'ball' ? ballBody(t) : coinBody(t)}${badge}${pill}${timer}</svg>`;
+    return `<svg viewBox="0 0 100 100">${ring}<image href="${file}" x="8" y="8" width="84" height="84"/>${disc}${pill}${timer}</svg>`;
   }
+
   
   // the node for a Playbook key ("att.0", "ebt.2"): football (Sports) or coins (Economy), blue / green / grey, ring, pill, path badge, timer badge
   C.nodeSVG = key => { const [b] = key.split('.'), B = C.PB.find(x => x[0] === b); if (!B) return ''; const t = +key.split('.')[1], n = B[3][t], lv = C.pbLv(key), max = n[3];
@@ -307,10 +317,11 @@
         <small>${C.esc(j.name)} · ${j.season ? 'out for the season' : `out ${p.inj} match${p.inj > 1 ? 'es' : ''}`}</small><small>${tagOf(p)}${j.conc ? ' Protocol: can’t be rushed' : j.physio ? ' Physio: 1 match less' : ''}</small></span>
         <span class="cv">Cover<b>${slotOfP(p).xi ? (cv ? C.esc(cv.q.fn[0] + '. ' + cv.q.ln) + ' ' + cv.r : 'None') : 'Not needed'}</b></span></button>`; };
     const all = car.squad.filter(p => !p.inj).sort((a, b) => a.energy - b.energy).slice(0, 8);
-    return `<div class="medtop13"><div>${C.PHYS(30)}<b>${M.physio}</b><small>Physio · +1 / ${C.physioEvery()} matches</small></div><div>${C.DROP(30)}<b>${av(xi)}%</b><small>XI Freshness</small></div><div>${C.SESS(30)}<b>${C.teamN()}</b><small>Team · +1 / ${C.teamEvery()} matches</small></div></div>
-      <div class="medbtn13"><button data-act="teamsess13">${C.SESS(26)}<span>Team session</span><em>${free ? 'Free' : coin(C.teamCost(), 14)}</em></button><button data-act="buykit13"><span class="kt">${C.KITT(String(kits || ''))}</span><span>Buy kits</span><em>${coin(C.TREAT.kit, 14)}</em></button></div>
+    // 1.13.02 (QA-263): Physio · Kits · Team on top, each a button with its own popup; the team session a clear action with its info; Buy kits without a count
+    return `<div class="medtop13"><button data-act="medinfo" data-v="physio">${C.PHYS(30)}<b>${M.physio}</b><small>Physio sessions</small></button><button data-act="medinfo" data-v="kits">${C.KITT()}<b>${kits}</b><small>Recovery kits</small></button><button data-act="teamsess13">${C.SESS(30)}<b>${C.teamN()}</b><small>Team sessions</small></button></div>
+      <div class="medbtn13"><button class="act13" data-act="teamsess13">${C.SESS(26)}<span>Team session<small>+12 Freshness for all squad players</small></span><em>${free ? 'Free' : coin(C.teamCost(), 14)}</em></button><button class="act13 buy" data-act="buykit13"><span class="kt">${C.KITT()}</span><span>Buy recovery kits<small>+25 Freshness for one player</small></span><em>${coin(C.TREAT.kit, 14)}</em></button></div>
       <h3 class="sec13">Injured · ${inj.length}</h3>${inj.length ? inj.map(row).join('') : '<p class="note">Nobody injured.</p>'}
-      <h3 class="sec13">Freshness · lowest first</h3>${all.map(p => `<div class="fr13 ${p.energy < 60 ? 'low' : ''}"><span class="face">${C.faceOf(p)}</span><span class="nm"><b>${C.esc(p.fn[0] + '. ' + p.ln)}</b>${tagOf(p)}</span><span class="pc">${C.DROP(16)} ${Math.round(p.energy)}%</span></div>`).join('')}
+      <h3 class="sec13">Freshness · XI ${av(xi)}% · lowest first</h3>${all.map(p => `<button class="fr13 ${p.energy < 60 ? 'low' : ''}" data-act="kituse13" data-v="${p.id}"><span class="face">${C.faceOf(p)}</span><span class="nm"><b>${C.esc(p.fn[0] + '. ' + p.ln)}</b>${tagOf(p)}</span><span class="pc">${C.DROP(16)} ${Math.round(p.energy)}%</span></button>`).join('')}<p class="note">Tap a player to use a recovery kit on them (+25).</p>
       <p class="note">Freshness drops when players play and recovers with rest. Concussions and season-ending injuries can’t be shortened.</p>`; });
   // the injured player (QA-245): how much they matter, and the cover at their position
   A.injpop = v => C.ui.open('Injured', () => { const p = C.P(v); if (!p) return '<p class="note">Gone.</p>'; const j = p.injury || { name: 'Injury', sev: 0 }, s = slotOfP(p), cv = C.coverFor(p);
@@ -320,6 +331,14 @@
       rows: [[C.DROP(), 'Back in', j.season ? 'Next season' : `${p.inj} match${p.inj > 1 ? 'es' : ''}`]],
       list: `<div class="costh">${s.xi ? `Cover at ${s.pos}` : 'Not in the XI: no cover needed'}</div>${cv.map((c, i) => `<div class="lr13 ${i ? '' : 'rec'}"><span class="tl face13s">${C.faceOf(c.q)}</span><span class="nm">${C.esc(c.q.fn[0] + '. ' + c.q.ln)} · ${s.pos} ${c.r}<small>${C.tac().bench.includes(c.q.id) ? 'Bench' : 'Squad'} · Freshness ${Math.round(c.q.energy)}%${c.q.pos !== s.pos ? ' · out of position' : ''}</small></span>${c.now ? '<b class="now13">Playing now</b>' : `<button class="go13" data-act="cover13" data-v="${p.id}|${c.q.id}|${s.i}">Into XI</button>`}</div>`).join('')}
         <div class="medbt13">${C.injButtons(p)}</div>`, orig: null, btns: [['upg', 'Close', 'close']] }); }, { modal: true });
+  // QA-264: tap a player to use a kit on them; QA-263 (f): the top boxes open their own popups
+  A.kituse13 = v => { const car = C.car(), kits = (car.items && car.items.kit) || 0, p = C.P(v); if (!p) return; if (!kits) return A.buykit13();
+    if (p.energy >= 100) return C.toast('Already at 100%'); const r = C.treat(v, 'kit'); C.toast(r === true ? `${C.esc(p.ln)}: +25 Freshness` : 'No kit used'); C.ui.refresh(); };
+  A.medinfo = v => C.ui.open(v === 'kits' ? 'Recovery Kits' : 'Physio Sessions', () => { const car = C.car(), M = C.medState(), kits = (car.items && car.items.kit) || 0;
+    return v === 'kits' ? C.card13({ pic: C.KITT(), title: 'Recovery Kits', lv: `${kits} owned`, xp: `+25 ${C.DROP(18)} for one player`, desc: 'Use one on any player, any time: tap them in the Medical Room or on their card.',
+        rows: [[C.DROP(), 'Freshness', '+25 straight away'], [C.kCoin ? C.kCoin(18) : '', 'Price', `${C.TREAT.kit} Coins each`]], list: '<div class="lr13"><span class="nm">Also from Daily tasks, chests, events and the Store</span></div>', orig: null, btns: [['gry', 'Close', 'close'], ['fin', 'Buy kits', 'buykit13']] })
+      : C.card13({ pic: C.PHYS(84), title: 'Physio Sessions', lv: `${M.physio} ready`, xp: 'Sports Medicine', desc: 'A physio session takes one match off a minor injury. Concussions can’t be shortened.',
+        rows: [[C.PHYS(), 'Free sessions', `+1 every ${C.physioEvery()} matches, up to 3`], [C.INJX(18), 'Use on', 'A minor injury']], orig: null, btns: [['upg', 'Close', 'close']] }); }, { modal: true });
   A.cover13 = v => { const [a, b, si] = v.split('|'), t = C.tac(); let i = t.xi.indexOf(a); if (i < 0) i = +si; if (!(i >= 0)) return; const out = t.xi[i], bi = t.bench.indexOf(b);
     t.xi[i] = b; if (bi >= 0) t.bench[bi] = out && out !== b ? out : a; C.save(); C.ui.closeAll(); C.toast('Into the XI'); C.render(); };
 })(window.CFC);
