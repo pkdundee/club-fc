@@ -150,7 +150,7 @@
     if (car.pre && C.preNext) { const t = C.preNext(); if (t) return { text: t[2], go: () => C.act(t[4], t[5]) }; }
     const mt = C.MAIN.find(t => !C.mainDone(t[0]));
     if (mt) return mt[3](car) ? { claim: 1, text: `Claim: ${mt[2]}`, t: mt } : { text: mt[2], t: mt };
-    const done = car.queue.find(q => C.buildReady(q.key)); if (done) return { text: `Complete the ${B(done.key)}`, go: () => C.goToBuilding(done.key) };
+    const done = C.allBuilds(car).find(q => C.buildReady(q.key)); if (done) return { text: `Complete the ${B(done.key)}`, go: () => C.goToBuilding(done.key) };
     const pd = (car.pbq || []).find(q => q.end <= C.now()); if (pd) return { text: `Complete the research: ${C.pbName(pd.key)}`, go: () => C.act('pbready') };
     const nb = ks.find(C.buildable); if (nb) return { text: `Build the ${B(nb)}`, go: () => C.goToBuilding(nb) };
     const g = C.gateStep(); if (g && g.k) return { text: g.text, go: () => C.goToBuilding(g.k) };

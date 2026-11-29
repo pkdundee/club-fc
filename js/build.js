@@ -7,11 +7,12 @@
   // A locked building shows Lv 1 and gives nothing until then; C.eff is the level its effects use.
   C.locked = (k, car = C.car()) => !!(C.BUILDINGS[k].needHQ && car.b.hq < C.BUILDINGS[k].needHQ);
   C.eff = k => C.locked(k) ? 0 : (C.level(k) || 0);
-  C.inQueue = k => C.car().queue.find(q => q.key === k);
+  C.inQueue = k => C.car().queue.find(q => q.key === k) || (C.car().done || []).find(q => q.key === k);   // 1.13: finished builds wait in car.done, off the builders
 
   // Slots: free, VIP (Coach's Club), one-off purchase, earned at Coaches' Office Lv 10
   C.slotOpen = id => id === 'free' || !!C.acct()[id];   // 1.03: bq1-bq3 come from Builder Packs I-III
   C.openSlots = () => C.SLOTS.filter(s => C.slotOpen(s.id)).length;
+  C.allBuilds = (car = C.car()) => [...(car.queue || []), ...(car.done || [])];   // 1.13: running + finished (waiting for the tap)
   C.freeSlot = () => C.car().queue.length < C.openSlots();
 
   // Highest level a building can reach right now
@@ -40,7 +41,7 @@
   // ready for its free first build: unlocked, still a blank plot, and the Coaches' Office already stands (it goes first)
   C.buildable = k => C.level(k) === 0 && !C.locked(k) && !C.inQueue(k) && (k === 'hq' || C.level('hq') >= 1);
   // 1.11 Foundation (B-1): Staff Help, from the Dorms. Returns the seconds it takes off a job of `secs` (never all of it).
-  C.staffHelpCount = () => { const S = C.ECON.staffHelp; return S && S.on ? Math.min(S.max, S.base + Math.floor(C.level('dorms') * S.perDorms)) : 0; };
+  C.staffHelpCount = () => { const S = C.ECON.staffHelp; return S && S.on ? Math.max(0, Math.min(S.max, S.base + Math.floor(C.level('dorms') * S.perDorms))) : 0; };   // 1.13: Dorms - 4
   C.staffHelp = secs => { const S = C.ECON.staffHelp, n = C.staffHelpCount(); let cut = 0;
     for (let i = 0; i < n; i++) cut += Math.max(S.minSecs, (secs - cut) * S.pct);
     return Math.round(Math.min(Math.max(0, secs - 1), cut)); };
@@ -78,8 +79,9 @@
     C.tickRealDay();
     // 9r (FEEDBACK 92): a finished build waits, marked ready, until the player taps it. Nothing completes on its own,
     // so no message ever pops up in the middle of something else (a match, say).
-    const done = car.queue.filter(q => q.end <= C.now() && !q.ready);
-    if (done.length) { done.forEach(q => q.ready = 1); C.save(); }
+    // 1.13 (FEEDBACK 263): a finished build frees its builder at once; the level-up still waits for the tap (car.done)
+    const done = car.queue.filter(q => q.end <= C.now());
+    if (done.length) { car.done = car.done || []; done.forEach(q => { q.ready = 1; car.done.push(q); }); car.queue = car.queue.filter(q => !done.includes(q)); C.save(); }
     return [];
   };
   C.buildReady = k => { const q = C.inQueue(k); return !!(q && (q.ready || q.end <= C.now())); };
@@ -90,11 +92,11 @@
     // every finished upgrade gives Coaching Points, more for the Coaches' Office (FEEDBACK 76); first builds give nothing
     q.cp = q.to <= 1 ? 0 : C.upgradeReward(q.key, q.to); car.cp += q.cp; (C.lvlQueue = C.lvlQueue || []).push(q);
     if (q.to >= 5 && q.to % 5 === 0) C.fireworks = { k: q.key, until: Date.now() + 6000 };   // 1.04 (QA-41)
-    car.queue = car.queue.filter(x => x !== q); C.save(); C.nextLevelUp && C.nextLevelUp(); return true;
+    car.queue = car.queue.filter(x => x !== q); if (car.done) car.done = car.done.filter(x => x !== q); C.save(); C.nextLevelUp && C.nextLevelUp(); return true;
   };
 
-  // ---- production (the Clubhouse makes Booster $, the Performance Lab makes Coaching Points) ----
-  C.PRODUCERS = { booster: 'cash', lab: 'cp' };
+  // ---- production (the Clubhouse makes Booster $, the Coaches' Office makes Coaching Points: 1.13) ----
+  C.PRODUCERS = { booster: 'cash', hq: 'cp' };   // 1.13 (FEEDBACK 264 #3): the Coaches' Office makes CP (was the Performance Lab)
   C.stored = k => {
     const car = C.car(), lv = C.level(k); if (!lv) return 0;
     const hrs = Math.min((C.now() - car.store[k]) / 3.6e6, C.STORE_HOURS(lv));

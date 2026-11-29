@@ -1,8 +1,8 @@
 // Club FC: save data, careers (save slots), account and the two clocks (Q13, Q27).
 (function (C) {
-  const KEY_BASE = 'clubfc_v112';   // CLUB FC 1.12: its own save; carries over the 1.11 save on first open (1.11 is the rollback build)
+  const KEY_BASE = 'clubfc_v113';   // CLUB FC 1.13: its own save; carries over the 1.12 save on first open (1.12 is the rollback build)
   const KEY = KEY_BASE + (C.VARIANT && C.VARIANT !== 'foundation' ? '__' + C.VARIANT : '');   // 1.11 (B-4): each variant plays on its own save
-  const KEY_PREV = 'clubfc_v111';
+  const KEY_PREV = 'clubfc_v112';
   const KEY_9T = 'clubfc2_p9t'; // phase-9t's save: read only, never written by 1.00
   const FREE_SLOTS = 2;
 
@@ -63,7 +63,7 @@
     const t = C.now();
     const car = { id: 'c' + t, coach, pron, gender: job.gender, college: job.college, tier: 5, created: t, myCol: myCol || undefined,   // 1.04: your own college (program.js)
       job: { story: job.story, style: job.style, type: job.type, stars: job.stars, coa: job.coa, eq: job.eq, limit: job.limit, pool: job.pool, rating: job.rating, mix: job.mix, squad16: job.squad16 || undefined },
-      cash: job.cash, cp: 60, b: Object.assign({}, job.b), queue: [], store: { booster: t, lab: t },
+      cash: job.cash, cp: 60, b: Object.assign({}, job.b), queue: [], store: { booster: t, lab: t, hq: t },
       gameDay: 1, season: 1, realDay: C.todayKey(), seen: {}, m104: 1 };   // 1.06 (QA-78): a new career is already on the 1.04+ rules, so the 1.04 save upgrade never touches it
     if (car.myCol && C.registerCustomCollege) C.registerCustomCollege(car);
     C.db.careers.push(car); C.db.active = C.db.careers.length - 1; C.ensureSquad(car); C.save(); return car;

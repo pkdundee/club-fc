@@ -10,13 +10,13 @@
     if (col) { r.setProperty('--school', col.c1); r.setProperty('--school2', lum(col.c2) > .55 ? (lum(col.c1) < .5 ? col.c1 : '#ea580c') : col.c2); } };
 
   let e2 = null;
-  C.BUILD = 'CLUB FC 1.12 · 28 Nov 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
+  C.BUILD = 'CLUB FC 1.13.01 · 29 Nov 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
   // actions that spend something: show a preview first, act only once confirmed
   const NEEDS_OK = { signjob: 1, firstpick: 1, buyweekly: 1, buydeal: 1, buy: 1, buypack: 1, cmanual: 1, clic: 1, ctrait: 1, treatc: 1, buykitc: 1, teamsess: 1, chire: 1 };
   function preview(a, v) {
     if (a === 'signjob') return ['Sign the contract', C.contractHTML(), '✍️ Sign'];   // 1.02 (FEEDBACK 144.1)
     if (a === 'firstpick') { const c = (C.staffState().cands || []).find(x => x.id === v); if (!c) return null;   // 1.02 (FEEDBACK 144.2)
-      return ['Your first assistant', `<div class="card"><p style="font-weight:800">${C.esc(c.fn + ' ' + c.ln)} · ${C.SPECS[c.spec][1]} (${C.RARITY[c.rar][0]})</p><p class="note">▶ ${C.coachBenefit(c)}</p><div class="srow"><span>Costs</span><b>Free</b></div></div><p class="note">The other candidates go to the coaching market. You can hire more coaches later in Staff.</p>`, 'Hire']; }
+      return ['Your first assistant', `<div class="card"><p style="font-weight:800">${C.esc(c.fn + ' ' + c.ln)} · ${C.SPECS[c.spec][1]} (${C.RARITY[c.rar][0]})</p><p class="note">▶︎ ${C.coachBenefit(c)}</p><div class="srow"><span>Costs</span><b>Free</b></div></div><p class="note">The other candidates go to the coaching market. You can hire more coaches later in Staff.</p>`, 'Hire']; }
     const own = (n, x) => `<div class="srow"><span>You have</span><b>${x} ${n}</b></div>`, gold = C.short(C.acct().gold);
     if (a === 'cmanual' || a === 'clic' || a === 'ctrait') { const c = C.coach(v), S = C.staffState(), k = C.licCost(c);
       const t = { cmanual: ['📗 Coaching manual', `+100 XP for ${c.fn} ${c.ln} (Lv ${c.level}, ${c.xp}/${C.xpNeed(c)} XP)`, '1 manual', own('manuals', S.items.manual)],
@@ -27,10 +27,10 @@
       return kind === 'spec' ? ['Specialist treatment', `<div class="card"><p style="font-weight:800">${C.esc(p.fn + ' ' + p.ln)}: ${C.esc(p.injury.name)}. One match off their recovery (${p.inj} → ${p.inj - 1}). Once per injury.</p><div class="srow"><span>Costs</span><b>${C.GEM} ${C.full(C.TREAT.spec)}</b></div><div class="srow"><span>You have</span><b>${C.GEM} ${C.full(gold)}</b></div></div>`, 'Treat']
         : ['Rush back', `<div class="card"><p style="font-weight:800">${C.esc(p.fn + ' ' + p.ln)} plays next match, not fully fit: −15% and ×3 risk of re-injury.</p><div class="srow"><span>Costs</span><b>${kits ? '🧴 1 recovery kit' : C.GEM + ' ' + C.TREAT.rush}</b></div><div class="srow"><span>You have</span><b>${kits ? kits + ' kits' : C.GEM + ' ' + gold}</b></div></div>`, 'Rush back']; }
     if (a === 'chire') { const c = C.staffState().market.find(x => x.id === v); if (!c) return null; const k = C.hireCost(c);
-      return ['Hire coach', `<div class="card"><p style="font-weight:800">${C.esc(c.fn + ' ' + c.ln)} · ${C.SPECS[c.spec][1]} (${C.RARITY[c.rar][0]})</p><p class="note">▶ ${C.coachBenefit(c)}</p><div class="srow"><span>Costs</span><b>${k.gold ? C.GEM + ' ' + k.gold : '💵 ' + C.full(k.cash)}</b></div><div class="srow"><span>You have</span><b>${k.gold ? C.GEM + ' ' + C.short(C.acct().gold) : '💵 ' + C.full(C.car().cash)}</b></div></div>`, 'Hire']; }
+      return ['Hire coach', `<div class="card"><p style="font-weight:800">${C.esc(c.fn + ' ' + c.ln)} · ${C.SPECS[c.spec][1]} (${C.RARITY[c.rar][0]})</p><p class="note">▶︎ ${C.coachBenefit(c)}</p><div class="srow"><span>Costs</span><b>${k.gold ? C.GEM + ' ' + k.gold : '💵 ' + C.full(k.cash)}</b></div><div class="srow"><span>You have</span><b>${k.gold ? C.GEM + ' ' + C.short(C.acct().gold) : '💵 ' + C.full(C.car().cash)}</b></div></div>`, 'Hire']; }
     if (a === 'buydeal') { const dl = C.todayDeal(); return ["Today's deal", `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Test store: nothing is charged.</div><div class="card" style="margin-top:8px"><p style="font-weight:900;font-size:16px">${dl.icon} ${C.esc(dl.name)}</p><p class="note">${C.rwText(dl.r)}</p><div class="srow"><span>Price</span><b><s style="opacity:.5">${dl.was}</s> ${dl.price}</b></div></div>`, 'Buy (test)']; }
     if (a === 'buykitc') return ['Buy a recovery kit', `<div class="card"><p style="font-weight:800">🧴 +25 Freshness to one player, any time.</p><div class="srow"><span>Costs</span><b>${C.GEM} ${C.full(C.TREAT.kit)}</b></div><div class="srow"><span>You have</span><b>${C.GEM} ${C.full(gold)}</b></div></div>`, 'Buy'];
-    if (a === 'teamsess') return !C.teamN() ? ['Team recovery session', `<div class="card"><p style="font-weight:800">👥 +12 Freshness for the whole squad. You have no team sessions left: the next one comes in a few matches.</p><div class="srow"><span>Costs now</span><b>${C.GEM} ${C.full(C.TREAT.team)}</b></div><div class="srow"><span>You have</span><b>${C.GEM} ${C.full(gold)}</b></div></div>`, 'Run session'] : null;
+    if (a === 'teamsess') return !C.teamN() ? ['Team recovery session', `<div class="card"><p style="font-weight:800">👥 +12 Freshness for the whole squad. You have no team sessions left: the next one comes in a few matches.</p><div class="srow"><span>Costs now</span><b>${C.GEM} ${C.full(C.teamCost())}</b></div><div class="srow"><span>You have</span><b>${C.GEM} ${C.full(gold)}</b></div></div>`, 'Run session'] : null;
     if (a === 'buyweekly' && C.WEEKLY) { const w = C.WEEKLY.find(x => x.id === v); if (w) return ['Confirm purchase', `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Test store: nothing is charged.</div><p class="note">${C.esc(w.name)} · ${w.price}</p><div class="card">${C.itemTiles(w.r)}</div>`, 'Buy ' + w.price]; }
     if (a === 'buypack' && C.PACKS[v]) { const P = C.PACKS[v]; return ['Confirm purchase', `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Test store: nothing is charged.</div><div class="card buypop"><b>${P.icon || '🎁'} ${C.esc(P.name)}</b>${P.r ? `<small>Contains:</small>${C.itemTiles(P.r)}` : ''}${P.queue ? '<small>+1 permanent builder</small>' : ''}<div class="srow"><span>Price</span><b>${P.price}</b></div>${P.r && C.packToInv && Object.keys(P.r).some(k => k !== 'gold' && !/^cr[bpc]\d$/.test(k)) ? '<small class="mutey">Arrives in your Inventory as one pack: open it there.</small>' : ''}</div>`, 'Buy ' + P.price]; }   // 1.06 (QA-87)
     if (a === 'buy' || a === 'buypack') return ['Confirm purchase', `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Test store: nothing is charged.</div><p class="note">${a === 'buypack' && C.PACKS[v] ? C.esc(C.PACKS[v].name) + ' · ' + C.PACKS[v].price : { vip: "Coach's Club · $4.99 / month", slot3: 'Extra build slot · $2.99', tslot3: 'Extra training slot · $2.99', pslot3: 'Extra research slot · $2.99', sslot3: 'Extra staff slot · $2.99', tokens: '3 Number Changes · $0.99', gold: '500 Coins · $4.99' }[v] || v}</p>`, 'Buy (test)'];
@@ -55,6 +55,7 @@
       // tap selects a building (name, level, big action button); tapping it again or the button opens the upgrade card
       case 'bdone': C.selB = null; if (C.completeBuild(v)) { const inQ = C.ui.topTitle() === 'Building Queue'; C.render(); if (inQ) { C.ui.refresh(); C.nextLevelUp(); } else if (C.ui.isOpen()) C.ui.closeAll(); } break;   // 1.03.01 (QA Q1): the queue popup stays, the banner plays over it
       case 'bld': if (C.mapDragged()) return; if (el && el.tagName === 'polygon' && C.pickBld && e2) v = C.pickBld(e2, v);   // 1.10.04 (QA-171)
+        if (C.locked(v) && !C.level(v)) { C.selB = null; C.openBuilding(v); C.redrawMap(); break; }   // 1.13: a construction site opens the locked card
         if (C.buildReady(v)) return act('bdone', v); if (C.selB === v || C.buildable(v)) { C.selB = null; C.openBuilding(v); C.redrawMap(); } else { C.selB = v; C.redrawMap(); } break;   // a blank plot ready to build opens its card straight away (one-tap build)
       case 'bldopen': if (C.mapDragged()) return; C.openBuilding(v); break;
       case 'land': break;   // locked land: nothing to explain on the map (round 5)
@@ -206,7 +207,7 @@
       case 'medical': C.openMedical(); break;
       case 'treat': case 'treatc': { const [pid, kind] = v.split('|'); const r = C.treat(pid, kind);
         C.toast(r === true ? { physio: '🩺 Physio done: one match off', spec: '🩺 Treated: one match off', rush: '⚡ Rushed back for the next match', kit: '🧴 +25 Freshness' }[kind] : { coins: 'Not enough Coins', none: 'No physio sessions left', nokit: 'No recovery kits', no: "Can't do that for this injury" }[r] || 'Not possible'); C.ui.refresh(); C.render(); break; }
-      case 'teamsess': { const r = C.teamSession(); C.toast(r === true ? '👥 Team recovery session: +12 Freshness' : 'Not enough Coins'); C.ui.refresh(); C.render(); break; }
+      case 'teamsess': { const r = C.teamSession(); C.toast(r === true ? '👥 Team recovery session: +12 Freshness' : r === 'fresh' ? 'Everyone is at 100% already' : 'Not enough Coins'); C.ui.refresh(); C.render(); break; }
       case 'buykitc': { const r = C.buyRecoveryKit(); C.toast(r === true ? '🧴 Recovery kit bought' : 'Not enough Coins'); C.ui.refresh(); break; }
       // Home (phase-9d)
       case 'dailygift': { const r = C.claimGift(); if (r) { C.toast('🎁 ' + C.rwText(r)); C.render(); } break; }
@@ -282,7 +283,7 @@
     if (C.guideShow && C.car()) setTimeout(() => { if (!C.ui.isOpen()) C.guideShow(); }, 400);   // 1.05 (QA-53, QA-54)
     if (C.car() && !C.booting && (C.tab === 'campus' || C.tab === 'home')) { mapSig = campusSig(); C.render(); } };
   // and redraw the campus as soon as what it shows changes (money, levels, queues, mail), not only every 20 seconds
-  const campusSig = () => { const car = C.car(); if (!car) return ''; return [car.cash, car.cp, C.acct().gold, JSON.stringify(car.b), car.queue.map(q => q.key + (C.buildReady(q.key) ? '!' : '')).join(), (car.pbq || []).map(q => q.key + (q.end <= C.now() ? '!' : '')).join(), C.inboxUnread ? C.inboxUnread() : 0].join('|'); };
+  const campusSig = () => { const car = C.car(); if (!car) return ''; return [car.cash, car.cp, C.acct().gold, JSON.stringify(car.b), C.allBuilds(car).map(q => q.key + (C.buildReady(q.key) ? '!' : '')).join(), (car.pbq || []).map(q => q.key + (q.end <= C.now() ? '!' : '')).join(), C.inboxUnread ? C.inboxUnread() : 0].join('|'); };
   let mapSig = '';
   // one-second clock: finish builds, update timers, refresh live pop-ups
   let n = 0;
@@ -294,7 +295,7 @@
     const rt = C.tickRecruit(); rt.msgs.forEach(m => C.toast(m)); if (rt.changed && !C.ui.isOpen() && C.tab !== 'campus') C.render();
     C.$$('[data-until]').forEach(e => { const d = C.dur((+e.dataset.until - C.now()) / 1000); e.textContent = e.dataset.trim ? d.replace(/^0(?=\d:)/, '') : d; });
     C.$$('[data-dtimer]').forEach(e => { const q = C.inDev(e.dataset.dtimer); if (q) e.textContent = C.dur(C.remaining(q)); });
-    const readyNow = C.car().queue.filter(q => C.buildReady(q.key)).length + (C.car().pbq || []).filter(q => q.end <= C.now()).length;   // 1.03.01 (QA-20)
+    const readyNow = C.allBuilds().filter(q => C.buildReady(q.key)).length + (C.car().pbq || []).filter(q => q.end <= C.now()).length;   // 1.03.01 (QA-20)
     if (readyNow !== C._ready) { const first = C._ready === undefined; C._ready = readyNow; if (!first) { if (C.ui.isOpen()) C.ui.refresh(); if (C.tab === 'campus' || C.tab === 'home') { mapSig = ''; C.render(); } } }
     const done = C.tick();
     if (done.length || (C.lvlQueue && C.lvlQueue.length)) { C.render(); if (C.ui.isOpen()) C.ui.refresh(); C.nextLevelUp(); if (done.length) return; }

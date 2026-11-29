@@ -225,7 +225,7 @@ const GDEFS=(look,pn,I)=>{const g=look==='park'||look==='city'?'img/campus/grass
 function plotsOf(I,car){const C=window.CFC,tr=testRender(),out=[];
  for(const p of C.PLOTS){const [x,y]=cell(p.s,p.d),sz=p.span?STEP+S:S;
   const o={p,x,y,sz,corners:[I.P(x,y,0),I.P(x+sz,y,0),I.P(x+sz,y+sz,0),I.P(x,y+sz,0)],depth:I.P(x+sz/2,y+sz/2,0)[1]};
-  if(p.b){const k=p.b;Object.assign(o,{k,def:C.BUILDINGS[k],lvl:tr?Math.max(1,car.b[k]||0):car.b[k]||0,q:car.queue.find(z=>z.key===k),locked:!tr&&!!(C.BUILDINGS[k].needHQ&&car.b.hq<C.BUILDINGS[k].needHQ)})}
+  if(p.b){const k=p.b;Object.assign(o,{k,def:C.BUILDINGS[k],lvl:tr?Math.max(1,car.b[k]||0):car.b[k]||0,q:C.allBuilds(car).find(z=>z.key===k),locked:!tr&&!!(C.BUILDINGS[k].needHQ&&car.b.hq<C.BUILDINGS[k].needHQ)})}
   out.push(o)}
  return out}
 
@@ -260,6 +260,7 @@ function renderBase(I,car,opts){const C=window.CFC;const col=C.college(car);C1=c
    continue}
   let g;
   if(o.lvl>0)g=drawBuilding(I,o.k,x,y,sz,o.lvl);
+  else if(o.locked&&window.CFC.siteArt)g=window.CFC.siteArt(I,o.k,x,y,sz);   // 1.13: a construction site (A, B or C, fixed per plot)
   else g=envTile(I,x,y,sz,'plot_build',()=>plotTile(I,x,y,sz,'plot_empty',()=>emptyPlot(I,x,y,sz,'')));   // blank prepared ground until it's built (FEEDBACK 84, 88)
   if(o.q&&!(o.q.ready||o.q.end<=window.CFC.now()))g=barrier(I,x,y,sz,false)+`<g class="bglow">${g}</g>`+barrier(I,x,y,sz,true);   // 1.03.01 (QA-40): barrier and puffs, not a crane; a finished job shows the gift (FEEDBACK 145)
   {const F=window.CFC.fireworks;if(F&&F.k===o.k&&F.until>Date.now()&&o.lvl>0)g+=fireworks(I,x,y,sz);}
@@ -277,11 +278,12 @@ function renderBase(I,car,opts){const C=window.CFC;const col=C.college(car);C1=c
  items.sort((a,b)=>a[0]-b[0]).forEach(a=>add(a[1]));
  // tap areas, on top of everything: the plot plus the space its building rises into. Smaller plots go last so they win
  // over the Stadium, whose own area is trimmed to its pitch and stands (FEEDBACK 73).
- const hits=plots.filter(o=>o.p.b&&!o.locked).sort((a,b)=>(b.p.span?1:0)-(a.p.span?1:0)||a.depth-b.depth);
- add('<g class="hits">'+hits.map(o=>{const {x,y,sz}=o,m=o.p.span?sz*.1:0,H=o.p.span?10:(o.lvl?Math.min(60,20+o.lvl*1.6):6);
+ const hits=plots.filter(o=>o.p.b).sort((a,b)=>(b.p.span?1:0)-(a.p.span?1:0)||a.depth-b.depth);
+ add('<g class="hits">'+hits.map(o=>{const {x,y,sz}=o,m=o.p.span?sz*.1:0,H=o.p.span?10:(o.lvl?Math.min(60,20+o.lvl*1.6):o.locked?30:6);
   const c=[I.P(x+m,y+m,0),I.P(x+sz-m,y+m,0),I.P(x+sz-m,y+sz-m,0),I.P(x+m,y+sz-m,0)];const up=H*I.K;
   const pts=[c[3],[c[3][0],c[3][1]-up],[c[0][0],c[0][1]-up],[c[1][0],c[1][1]-up],c[1],c[2]].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
-  return `<polygon data-act="bld" data-v="${o.k}" points="${pts}" fill="#000" fill-opacity="0"/>`}).join('')+'</g>');
+  return `<polygon data-act="bld" data-v="${o.k}" points="${pts}" fill="#000" fill-opacity="0"/>`}).join('')+(()=>{const w=plots.find(o=>o.p.k==='water');if(!w)return '';const {x,y}=w,c=[I.P(x,y,0),I.P(x+S,y,0),I.P(x+S,y+S,0),I.P(x,y+S,0)],up=70*I.K;   // 1.13 (QA-214): the water tower can be tapped
+  const pts=[c[3],[c[3][0],c[3][1]-up],[c[0][0],c[0][1]-up],[c[1][0],c[1][1]-up],c[1],c[2]].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');return `<polygon data-act="towersel" points="${pts}" fill="#000" fill-opacity="0"/>`})()+'</g>');
  return parts.join('')}
 
 // markers: only where there's something to do (FEEDBACK 82, 88). Small and icon-led.
@@ -302,25 +304,30 @@ function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';con
     return `<g data-act="${a.act}" data-v="${a.v}" transform="translate(${dx},${dy+6})"><circle r="${R}" cy="2" fill="#0f172a" opacity=".35"/><circle r="${R}" fill="${a.col||'#2563eb'}" stroke="#fff" stroke-width="2.2"/>${a.g&&C.kRingG?`<g transform="translate(${-R*.62},${-R*.62}) scale(${(R*1.24/24).toFixed(3)})">${C.kRingG[a.g]}</g>`:a.icon==='up'?`<path d="M0 ${-R*.6} L${R*.55} 0 H${R*.2} V${R*.55} H${-R*.2} V0 H${-R*.55}Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/>`:a.icon==='i'?`<text y="${R*.35}" text-anchor="middle" font-size="${R}" font-weight="900" fill="#fff" font-family="Nunito">i</text>`:`<text y="${R*.32}" text-anchor="middle" font-size="${R*.9}">${a.icon}</text>`}<text y="${R+12}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Nunito" ${out()}>${C.esc(a.label)}</text></g>`}).join('')+`</g>`);
   }
   if(k==='lab'&&!sel){const rq=(car.pbq||[]).filter(z=>z.end<=C.now()).length; // 1.01 (FEEDBACK 140): finished research waits here for a tap
-   if(rq)add(`<g data-act="pbready" transform="translate(${(tcx-(q?16:0)).toFixed(1)},${(tcy+(q?0:12)).toFixed(1)})"><g class="bnc">${window.CFC.giftSVG(13)}${rq>1?`<circle cx="9" cy="-8" r="5.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/><text x="9" y="-5.2" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="7.5" fill="#fff">${rq}</text>`:''}</g><text y="22" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" ${out()}>Research done</text></g>`)}
+   if(rq)add(`<g data-act="pbready" transform="translate(${(tcx-(q?16:0)).toFixed(1)},${(tcy+(q?0:12)).toFixed(1)})"><g class="bnc">${C.pinSVG?C.pinSVG('resready'):window.CFC.giftSVG(13)}${rq>1?`<circle cx="9" cy="-8" r="5.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/><text x="9" y="-5.2" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="7.5" fill="#fff">${rq}</text>`:''}</g><text y="22" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" ${out()}>Research done</text></g>`)}
   if(q&&!sel&&(q.ready||q.end<=C.now())){ // finished: waiting for the player to tap and complete it (FEEDBACK 92)
-   add(`<g data-act="bdone" data-v="${k}" transform="translate(${tcx.toFixed(1)},${(tcy-8).toFixed(1)})"><g class="bnc">${window.CFC.giftSVG(13)}</g><text y="22" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" ${out()}>Complete</text></g>`);continue}
+   add(`<g data-act="bdone" data-v="${k}" transform="translate(${tcx.toFixed(1)},${(tcy-8).toFixed(1)})"><g class="bnc">${C.pinSVG?C.pinSVG('done'):window.CFC.giftSVG(13)}</g><text y="22" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" ${out()}>Complete</text></g>`);continue}
   if(q&&!sel){ // compact build timer over the plot's back corner
    add(`<g data-act="bld" data-v="${k}" transform="translate(${top[0].toFixed(1)},${(top[1]-2).toFixed(1)})"><rect x="-25" y="-8" width="50" height="13" rx="6.5" fill="#0f172a" fill-opacity=".78"/><circle cx="-18" cy="-1.5" r="5" fill="#f59e0b"/><path d="M-18 -4.5 V-1.5 L-16 0" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/><text x="22" y="2.3" text-anchor="end" font-family="Teko,sans-serif" font-weight="600" font-size="9.5" fill="#fff" data-timer="${k}">${C.dur(C.remaining(q))}</text></g>`);continue}
   if(!lvl&&C.buildable(k)&&!sel){ // a newly unlocked building, ready for its free one-tap build (FEEDBACK 85)
    add(`<g data-act="bld" data-v="${k}" class="bounce" transform="translate(${tcx.toFixed(1)},${(tcy-6).toFixed(1)})"><g class="bnc"><circle r="10" fill="#16a34a" stroke="#0f172a" stroke-width="2"/><path d="M-4.5 4.5 L2 -2 M0 -4.5 L4.5 0 L2 2.5 L-2.5 -2Z" stroke="#fff" stroke-width="2" fill="#fff" stroke-linejoin="round"/></g></g>`);continue}
-  if(C.readyArrow(k)&&!sel){ // upgrade available: a small green arrow badge on the plot's left corner (1.01: shown even when another building is selected)
+  const pin=!sel&&!(lvl&&C.PRODUCERS[k]&&C.bubble(k))&&!(k==='lab'&&(car.pbq||[]).some(z=>z.end<=C.now()))&&C.campusPin?C.campusPin(k):null;   // 1.13 (QA-216, 217): one bubble at most
+  if(pin)add(`<g data-act="${pin.act}" data-v="${pin.v}" transform="translate(${tcx.toFixed(1)},${(top[1]+(tcy-top[1])*.35).toFixed(1)})"><g class="bnc">${C.pinSVG(pin.kind)}</g></g>`);
+  if(!pin&&C.readyArrow(k)&&!sel){ // upgrade available: a small green arrow badge on the plot's left corner (1.01: shown even when another building is selected)
    const ax=left[0]+(tcx-left[0])*.3,ay=left[1]+(tcy-left[1])*.3-3;
    add(`<g data-act="bld" data-v="${k}" transform="translate(${ax.toFixed(1)},${ay.toFixed(1)})"><path d="M0 -6.5 L5.5 0 H2.3 V5.5 H-2.3 V0 H-5.5Z" fill="#22c55e" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/></g>`)}
   const amt=lvl&&C.PRODUCERS[k]?C.bubble(k):0;
   if(amt){const cp=C.PRODUCERS[k]==='cp',cx=tcx,cy=top[1]+(tcy-top[1])*.35-(sel?26:0);   // collect token: round, icon-led, amount underneath
    add(`<g data-act="collect" data-v="${k}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})"><g class="bnc"><circle r="9.5" fill="${cp?'#0d9488':'#16a34a'}" stroke="#0f172a" stroke-width="2"/><circle r="7" fill="${cp?'#14b8a6':'#22c55e'}"/>${cp?'<path d="M0 -5l1.5 3.1 3.4.4-2.5 2.3.7 3.4L0 2.5l-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z" fill="#fff"/>':'<text y="3.6" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Nunito">$</text>'}</g><text y="19" text-anchor="middle" font-family="Teko,sans-serif" font-weight="600" font-size="9.5" fill="#fff" ${out()}>${cp?'':'$'}${C.full(amt)}</text></g>`)}
  }
+ if(C.selB==='tower'){const w=plotsOf(I,car).find(o=>o.p.k==='water');if(w){const fr=w.corners[2],tp=w.corners[0],cx=(w.corners[0][0]+w.corners[2][0])/2,R=19;   // 1.13 (QA-214, FEEDBACK 264 #4): the tower's ring: Program
+  add(`<g pointer-events="none" transform="translate(${cx.toFixed(1)},${(tp[1]-60).toFixed(1)})" font-family="Nunito" font-weight="900" text-anchor="middle" stroke="#0f172a" stroke-width="2.2" paint-order="stroke"><text font-size="10" fill="#fff">Water tower</text></g>`);
+  add(`<g class="fixz" data-x="${fr[0].toFixed(1)}" data-y="${fr[1].toFixed(1)}" transform="translate(${fr[0].toFixed(1)},${fr[1].toFixed(1)})"><g data-act="bpop" data-v="proginfo" transform="translate(0,6)"><circle r="${R}" cy="2" fill="#0f172a" opacity=".35"/><circle r="${R}" fill="${C.kRingCol.orange}" stroke="#fff" stroke-width="2.2"/><g transform="translate(${-R*.62},${-R*.62}) scale(${(R*1.24/24).toFixed(3)})">${C.kRingG.program}</g><text y="${R+12}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" stroke="#0f172a" stroke-width="2.2" paint-order="stroke">Program</text></g></g>`)}}
  return parts.join('')}
 
 const view4=()=>iso(K4,W4/2,150);
 window.CFC.campusLayers=(car)=>{const I=view4(),C=window.CFC;
- const key=JSON.stringify([car.college,car.b,car.queue.map(q=>q.key+q.to+(q.ready||q.end<=C.now()?'r':'')),testRender(),Object.keys(SEEN).filter(h=>SEEN[h]==='bad'),Object.keys(STAD).filter(k=>STAD[k]!=='busy'),Object.keys(TOWER).filter(k=>TOWER[k]!=='busy')]);
+ const key=JSON.stringify([car.college,car.b,window.CFC.allBuilds(car).map(q=>q.key+q.to+(q.ready||q.end<=C.now()?'r':'')),testRender(),Object.keys(SEEN).filter(h=>SEEN[h]==='bad'),Object.keys(STAD).filter(k=>STAD[k]!=='busy'),Object.keys(TOWER).filter(k=>TOWER[k]!=='busy')]);
  return {key,svg:`<svg viewBox="0 0 ${W4} ${H4}" width="${W4}" height="${H4}" xmlns="http://www.w3.org/2000/svg" style="display:block">${renderBase(I,car,{})}<g id="camOver"></g></svg>`,over:()=>renderOver(I,car,{})}};
 window.CFC.campusSVG=(car,opts={})=>opts.preview
  ?`<svg viewBox="100 60 520 560" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%">${renderBase(view4(),car,opts)}</svg>`

@@ -61,7 +61,7 @@
     // new school, same coach: program buildings, staff, Playbook and items come along
     car.college = o.college; car.tier = o.tier; car.band = o.band; car.homecoming = oldCol;
     car.job = { story: o.story, type: o.type, stars: o.stars, coa: o.coa, eq: o.eq, limit: o.limit, pool: o.pool, rating: o.rating, mix: o.mix };
-    SCHOOL.forEach(k => car.b[k] = o.b[k]); car.queue = car.queue.filter(q => C.BUILDINGS[q.key].owner === 'program');
+    SCHOOL.forEach(k => car.b[k] = o.b[k]); car.queue = car.queue.filter(q => C.BUILDINGS[q.key].owner === 'program'); if (car.done) car.done = car.done.filter(q => C.BUILDINGS[q.key].owner === 'program');
     car.cash += o.cash; car.adConf = 50; car.reclass = null; car.offers = []; car.best = 9; car.moves = (car.moves || 0) + 1;
     car.history = (car.history || []).concat([{ col: oldCol, seasons: car.season - (car.joinedSeason || 1) + 1, tier: car.tier }]); car.joinedSeason = car.season + 1;
     const sq = C.genSquad(car, C.now() & 0xffffff).slice(0, Math.max(16, C.rosterCap(car) - joined.length - 2));

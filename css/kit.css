@@ -239,5 +239,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .uc .bt .fin em.short{color:#dc2626!important;text-shadow:0 1px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff!important}
 
 /* 1.11.01 (QA-191): name chips stand out from the pitch: a dark outline and a small shadow (both boards) */
-.tk .tkn{box-shadow:0 0 0 1.5px #0f172a,0 2px 3px rgba(0,0,0,.35)!important}
+/* 1.13 (QA-224): the 1.11.01 dark outline on the name chips is removed */
 .btn.fin2 em.short{color:#dc2626!important;text-shadow:0 1px 0 #fff,0 -1px 0 #fff,1px 0 0 #fff,-1px 0 0 #fff!important}

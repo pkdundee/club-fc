@@ -3,7 +3,7 @@
 // Every value here is the phase-9t / 1.00 value, unchanged. The modules read them from C.ECON; the regression runner proves
 // the formulas give the same results as 1.00. Change a value here only as part of an approved economy change.
 window.CFC.ECON = {
-  build: { base: 1200, growth: 1.33, round: 50, timeBase: 40, timeGrowth: 1.38, firstBuildSecs: 3,   // cost = base*mult*growth^(to-1) x costMult
+  build: { base: 1200, growth: 1.33, round: 50, timeBase: 40, timeGrowth: 1.38, firstBuildSecs: 6,   // cost = base*mult*growth^(to-1) x costMult
     costMult: 0.1,   // 1.11 Foundation (A-4, PROVISIONAL): 0.1 x the 1.10 cost, Lv 1-30 (V3.2 cost_x). 1 = the 1.10 cost
     // PROVISIONAL 1.03 (ECONOMY_BALANCE_V1 s1.2): Coaches' Office time to reach each level, in seconds (index = level).
     // Lv 2-10 as 9t/Option A; 0.4 x Option A from Lv 15 (ramp from Lv 10); flatter Lv 26-30. Other buildings: x their multiplier / 1.6.
@@ -11,7 +11,10 @@ window.CFC.ECON = {
     // (V2 anchors, x2.8 above Lv 10). The 1.10 table was: 0, 3, 122, 168, 232, 600, 1200, 2400, 4500, 8100, 12600, 15534, 19152, 21942, 25138, 28800,
     // 40103, 55843, 77760, 103680, 138240, 176222, 224640, 283029, 356594, 449280, 518656, 598744, 691200, 772785, 864000
     // 1.12 (FEEDBACK 258): Last War HQ timers, Lv 1-30 (lastwarvault; cpt-hedge agrees within 40 minutes at Lv 30). Chain 395 days. 1.11 table: 0, 3, 108, 180, 216, 612, ...
-    hqSecs: [0, 3, 3, 47, 60, 660, 2100, 5580, 11220, 15720, 20400, 26520, 34500, 44880, 58380, 81720, 111600, 158400, 223200, 313200, 439200, 568800, 741600, 964800, 1350000, 1890000, 2649600, 3708000, 5191200, 6750000, 8774400] },
+    // 1.13 (FEEDBACK 263): Lv 1-7 the user's in-game Last War HQ times; Lv 8-30 cpt-hedge's seconds. 1.12 table: 0, 3, 3, 47, 60, 660, 2100, 5580, 11220, ...
+    hqSecs: [0, 6, 12, 47, 117, 1073, 2106, 5580, 11232, 15725, 20443, 26575, 34548, 44912, 58386, 81740, 114435, 160209, 224293, 314009, 439613, 571497, 742946, 965829, 1352161, 1893025, 2650235, 3710329, 5194460, 6752797, 8778637],
+    // 1.13 (FEEDBACK 263, Last War groups): Lv 1-4 every building takes the Coaches' Office time; from Lv 5 the Office time x the group's share
+    groupFrom: 5, groups: { hq: 1, stadium: 1, lab: 0.875, training: 0.75, med: 0.75, recruit: 0.75, dorms: 0.75, gym: 0.75, media: 0.75 }, groupOther: 0.5 },
   finish: { freeSecs: 120, perMinute: 1, firstHourMins: 60, afterHourMinsPerCoin: 2,                   // 9t: 1 a minute for the first hour, then 1 per 2 minutes (no longer used)
     // PROVISIONAL 1.03 (P7, ECONOMY_TIMERS_V0 s4): Coins a minute 1.6 up to 5 m, then log-interpolated through the verified
     // Last War points (minutes: Coins), 1.0 a minute from 8 h; never below minCoins.
@@ -29,14 +32,16 @@ window.CFC.ECON = {
   // applied once per job as the students arrive (helpers.js). Construction and research. (1.11 values: base 5, perDorms 0.5, minSecs 60.)
   // 1.11 Foundation (B-1, Phase 4 V2/V3): Staff Help. Every construction and research job gets base + Dorms level x perDorms helps (max),
   // each cutting pct of the time left, at least minSecs. Applied when the job starts. on: false turns it off.
-  staffHelp: { on: true, base: 0, perDorms: 1, max: 30, pct: 0.01, minSecs: 15, delayMs: 1200, walkMs: 2400, gapMs: 280, perWalker: 3 },
+  // 1.13 (FEEDBACK 267/268): every Side task pays 1 Coin and Booster $ by Coaches' Office level: Lv 1-9 $10, Lv 10-19 $20, Lv 20+ $50
+  side: { gold: 1, cash: [[20, 50], [10, 20], [0, 10]] },
+  staffHelp: { on: true, base: -4, perDorms: 1, max: 26,   /* 1.13 (FEEDBACK 263): Dorms - 4, so 1 at Dorms 5 and 26 at Dorms 30 */ pct: 0.01, minSecs: 15, delayMs: 1200, walkMs: 2400, gapMs: 280, perWalker: 3 },
   training: { speedPerLv: 0.015,     // 1.03.01 (QA-27): Training Ground +1.5% plan speed a level (9t: 3%)
     costMult: 0 },                    // 1.11 (QA-182, FEEDBACK 212): training plans cost time only. 1 would bring back the 1.10 Booster $ cost
   // 1.11 Foundation (B-2, PROVISIONAL): football Booster $ costs scale with the FCSA division (Tier 5 = Division V ... Tier 1 = Division I).
   // Applies to ID Camps, NIL, coach hires and licences. All 1 = the 1.10 prices. (The game has five tiers: FEEDBACK 108.)
   footballCost: { 5: 1, 4: 1.5, 3: 2, 2: 2.5, 1: 3 },
   recruit: { jobValue: 4000, houseValue: 2500, scoutCP: 10, agencyCoins: 60, portalDays: 3 },
-  treat: { spec: 40, rush: 20, kit: 15, team: 30 }                                                        // Coins
+  treat: { spec: 40, kit: 15, team: 30, teamPer: 10, every: 3 }   /* 1.13: team = 10 x players below 100% (teamPer); free team and physio sessions every 3 matches; Rush back removed */                                                        // Coins
 };
 
 // 1.11 Foundation (B-4, FEEDBACK 248): variants. A variant is a set of overrides on C.ECON (and later, feature switches), played on its OWN save
@@ -47,7 +52,7 @@ window.CFC.ECON = {
     foundation: { name: 'Foundation', desc: 'The 1.11 Foundation build as approved', econ: {} },
     sandbox: { name: 'Sandbox (no changes)', desc: 'Identical to the foundation, on its own save: for checking that variants stay separate', econ: {} }
   };
-  let id = 'foundation'; try { id = localStorage.getItem('clubfc_v112_variant') || 'foundation'; } catch (e) { }
+  let id = 'foundation'; try { id = localStorage.getItem('clubfc_v113_variant') || 'foundation'; } catch (e) { }
   if (!C.VARIANTS[id]) id = 'foundation';
   C.VARIANT = id;
   const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; };

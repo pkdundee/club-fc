@@ -45,7 +45,7 @@
     return C.myFixture() ? ['⚽', 'Pick your line-up and play the next match.', 'prematch', ''] : ['🏆', 'Review the season.', 'tab', 'season'];
   };
   C.nextStepHTML = () => { const [icon, text, act, v] = C.nextStep(), c = C.onStaff().find(x => x.spec === 'gen') || C.onStaff()[0];
-    return `<button class="nstep" data-act="${act}" data-v="${v}"><span class="nsf">${c ? C.coachFace(c) : icon}</span><span class="nst"><small>Next step</small>${icon} ${C.esc(text)}</span><em>›</em></button>`; };
+    return `<button class="nstep" data-act="${act}" data-v="${v}"><span class="nsf">${c ? C.coachFace(c) : icon}</span><span class="nst"><small>Next step</small><span class="nsi">${C.taskIco ? C.taskIco(icon, 18) : icon}</span>${C.esc(text)}</span><em>›</em></button>`; };
 
   // ---------- Home ----------
   C.homeHTML = () => {

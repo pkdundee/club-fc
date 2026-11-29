@@ -54,7 +54,7 @@
     // 1.10: a complete icon tile (no extra background), with its label and red dot
     const kq = (act, icon, badge, label) => `<button class="sqb ksq" data-act="${act}">${icon}${label ? `<b>${label}</b>` : ''}${badge ? `<i class="rd">${badge === true ? '' : badge}</i>` : ''}</button>`;
     const st = C.stripTask(), claim = st && st.claim, task = st ? st.text : '';
-    const newB = Object.keys(C.BUILDINGS).filter(C.buildable).length, readyB = car.queue.some(q => C.buildReady(q.key));
+    const newB = Object.keys(C.BUILDINGS).filter(C.buildable).length, readyB = C.allBuilds(car).some(q => C.buildReady(q.key));
     return `<div class="view">
       <div class="map" id="map"><div id="mapin"></div></div>
       ${C.topBar(true, 'hud top')}
@@ -75,8 +75,8 @@
         <div class="mailrow">${C.adWaiting && C.adWaiting() && !C.drawerOpen ? `<button class="adport" data-act="inboxdir" aria-label="Message from the athletic director">${C.adFace()}<i></i></button>` : ''}${kq('inbox', C.kTileBtn('inbox', '#3b82f6', '#1d4ed8'), C.inboxUnread(), 'Inbox')}</div>
         ${kq('inventory', C.kTileBtn('inventory', '#3b82f6', '#1d4ed8'), 0, 'Inventory')}
       </div>
-      <div class="tstrip9"><button class="tsradio ktsr" data-act="nexttask" aria-label="Missions">${C.kClip()}${C.msClaimable() ? `<i class="rd">${C.msClaimable()}</i>` : ''}</button>
-        ${task ? `<button class="taskstrip ${claim ? 'claim' : ''}" data-act="taskgo"><span class="tst">${C.esc(task)}</span>${claim ? `<span class="tsr">${C.giftIco(17)}</span>` : '<span class="tsg">›</span>'}</button>` : ''}</div>
+      <div class="tstrip9"><button class="tsradio ktsr" data-act="nexttask" aria-label="Missions">${st && st.kind === 'side' ? C.kClip().replace(/#b45309/g, '#1e3a8a').replace(/#f5a524/g, '#3b82f6') : C.kClip()}${C.msClaimable() ? `<i class="rd">${C.msClaimable()}</i>` : ''}</button>
+        ${task ? `<button class="taskstrip ${claim ? 'claim' : ''}" data-act="taskgo"><span class="tst">${C.esc(task)}</span>${claim ? '<span class="tsr"><i class="tick13"></i><b>Claim</b></span>' : '<span class="tsg">›</span>'}</button>` : ''}</div>
       ${C.drawerOpen ? drawerHTML() : ''}
     </div>`;
   }
@@ -175,7 +175,7 @@
     const S = C.sea(), f = C.myFixture();
     if (!f) return `<div class="gameday"><span class="gdc">🏆</span><div class="vs"><div><small>SEASON ${S.n} · ${S.end ? 'FINISHED ' + C.ord(S.end.pos).toUpperCase() : 'WAITING'}</small>${S.end && S.end.champ ? 'Tournament champions!' : S.end && S.end.pos === 1 ? 'Conference champions!' : 'Season review'}</div></div><button class="go" data-act="tab" data-v="season">Review</button></div>`;
     const opp = S.teams[f.h === 0 ? f.a : f.h], xi = C.tac().xi.map(C.P).filter(Boolean), e = Math.round(xi.reduce((s, p) => s + p.energy, 0) / (xi.length || 1));
-    return `<div class="gameday">${C.crestSVG(opp.c1, opp.c2, opp.abbr.slice(0, 2), 34)}<div class="vs"><div><small>${C.fxLabel(f).up} · ${f.n ? 'NEUTRAL' : f.h === 0 ? 'HOME' : 'AWAY'} · <i class="dropi"></i> ${e}%</small>vs ${C.esc(opp.name)} ${C.oppRatingChip(opp.rating)}</div></div><button class="gotac" data-act="tactics" aria-label="Tactics"><i class="xoi"></i></button><button class="go" data-act="prematch">▶ Play</button></div>`;
+    return `<div class="gameday">${C.crestSVG(opp.c1, opp.c2, opp.abbr.slice(0, 2), 34)}<div class="vs"><div><small>${C.fxLabel(f).up} · ${f.n ? 'NEUTRAL' : f.h === 0 ? 'HOME' : 'AWAY'} · <i class="dropi"></i> ${e}%</small>vs ${C.esc(opp.name)} ${C.oppRatingChip(opp.rating)}</div></div><button class="gotac" data-act="tactics" aria-label="Tactics"><i class="xoi"></i></button><button class="go" data-act="prematch">▶︎ Play</button></div>`;
   }
 
   let dragged = false;
@@ -259,7 +259,7 @@
   // only shortcuts that aren't already a tap away elsewhere (tabs, campus buttons, collect bubbles)
   // every action button opens a popup: it never leaves the map (round 6)
   // 1.10 (SCOPE_1.10 C): the building tap ring: blue Info, orange for the building's own screens, green Upgrade, light green Speed up
-  const SHORTCUTS = { hq: [['staff', 'Staff', 'bpop', 'hqstaff'], ['report', 'Program', 'bpop', 'proginfo']], lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'tab', 'squad']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
+  const SHORTCUTS = { hq: [['staff', 'Staff', 'bpop', 'hqstaff']], stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'tab', 'squad']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
   C.buildingActions = k => {
     const lvl = C.level(k), q = C.inQueue(k), ready = C.readyArrow(k), out = [];
     if (lvl) out.push({ g: 'info', label: 'Info', act: 'bldopen', v: k, col: C.kRingCol.blue });
@@ -282,12 +282,13 @@
   C.openQueue = () => C.ui.open('Building Queue', () => {
     const car = C.car(), openS = C.SLOTS.filter(x => C.slotOpen(x.id)), rec = C.recommendBuilding();
     const rows = C.SLOTS.map((sl, i) => {
-      if (!C.slotOpen(sl.id)) return slotRow(i, 'lock', C.esc(sl.name), `<small>${C.esc(sl.why)}: a permanent builder${C.nextBuilderPack && C.nextBuilderPack() !== sl.pack ? ' (after the packs before it)' : ''}</small>`, '<button class="btn sm2" data-act="storeat" data-v="items">Get</button>');
+      if (!C.slotOpen(sl.id)) { const nextP = C.nextBuilderPack && C.nextBuilderPack() === sl.pack;   // 1.13 (QA-252): Last War's rows: Activate the next pack, Unlock (grey) the ones after
+        return slotRow(i, nextP ? 'buy' : 'lock', C.esc(sl.name), `<small>${nextP ? `Buy ${C.esc(sl.why)} to unlock this builder for good` : `Needs ${C.esc(C.SLOTS[i - 1] ? C.SLOTS[i - 1].why || C.SLOTS[i - 1].name : 'the pack before')}`}</small>`, nextP ? '<button class="btn sm2 qact" data-act="storeat" data-v="items">Activate</button>' : '<button class="btn sm2 qunl" data-act="storeat" data-v="items">Unlock</button>'); }
       const q = C.laneItem(car.queue, openS.indexOf(sl));
       if (q) { const d = C.BUILDINGS[q.key], f = C.buildReady(q.key) ? 1 : 1 - C.remaining(q) / ((q.end - q.start) / 1000);
         return slotRow(i, 'busy', `${C.esc(d.name)} → Lv ${q.to}`, `<div class="bq-bar"><i style="width:${Math.round(f * 100)}%"></i></div><small ${C.buildReady(q.key) ? '' : `data-timer="${q.key}"`}>${C.buildReady(q.key) ? 'Finished' : C.dur(C.remaining(q))}</small>`,
-          C.buildReady(q.key) ? `<button class="btn sm2 pri" data-act="bdone" data-v="${q.key}">Complete</button>` : `<button class="btn sm2" data-act="bgo" data-v="${q.key}">Go</button>`); }
-      return slotRow(i, 'idle', 'Idle', `<small>Next: ${C.esc(C.BUILDINGS[rec].name)}</small>`, `<button class="btn sm2 pri" data-act="bgo" data-v="${rec}">Go</button>`);
+          C.buildReady(q.key) ? `<button class="btn sm2 pri" data-act="bdone" data-v="${q.key}">Complete</button>` : `<button class="btn sm2 pri" data-act="speed" data-v="${q.key}">Speed Up</button>`); }
+      return slotRow(i, 'idle', 'Idle', `<small>Next: ${C.esc(C.BUILDINGS[rec].name)}</small>`, `<button class="btn sm2 pri" data-act="bgo" data-v="${rec}">Construct</button>`);
     }).join('');
     // 1.03: a build started in a withdrawn slot (Coaches' Office Lv 10 or Coach's Club) carries on until it finishes
     const extra = C.laneExtra(car.queue, openS.length).map((q, j) => slotRow(C.SLOTS.length + j, 'busy', `${C.esc(C.BUILDINGS[q.key].name)} → Lv ${q.to}`, `<small>${C.buildReady(q.key) ? 'Finished' : C.dur(C.remaining(q)) + ' · finishing in a retired slot'}</small>`,
@@ -325,7 +326,7 @@
     const L = C.daily(), di = L.findIndex(t => !t.claimed);
     if (di >= 0) { const d = L[di], name = d.id === 'login' ? 'Login reward' : d.def[2];
       return d.n >= d.goal ? { claim: 1, text: `Claim: ${name}`, daily: di } : { text: `${name} (${d.n}/${d.goal})`, go: () => C.act(d.def[4], d.def[5]) }; }
-    const done = car.queue.find(q => C.buildReady(q.key)); if (done) return { text: `Complete the ${C.BUILDINGS[done.key].name}`, go: () => C.goToBuilding(done.key) };
+    const done = C.allBuilds(car).find(q => C.buildReady(q.key)); if (done) return { text: `Complete the ${C.BUILDINGS[done.key].name}`, go: () => C.goToBuilding(done.key) };
     const pd = (car.pbq || []).find(q => q.end <= C.now()); if (pd) return { text: `Complete the research: ${C.pbName(pd.key)}`, go: () => C.act('pbready') };   // 1.01 (FEEDBACK 140)
     const nb = ks.find(C.buildable); if (nb) return { text: `Build the ${C.BUILDINGS[nb].name}`, go: () => C.goToBuilding(nb) };
     const r = C.recommendBuilding(), pr = C.pbRecommend && C.pbRecommend();
@@ -400,7 +401,7 @@
     const rows = (next || now).map((r, i) => {
       const icon = r[0] === 'seat' ? C.seatIcon(C.college().c1) : r[0];
       const a = now ? now[i][2] : '—', b = next ? next[i][2] : null;
-      return `<div class="tr"><span class="k">${icon} ${r[1]}</span><span class="v">${b != null ? `${a} <span class="ar">▶</span> <em>${b}</em>` : `<em>${a}</em>`}</span></div>`;
+      return `<div class="tr"><span class="k">${icon} ${r[1]}</span><span class="v">${b != null ? `${a} <span class="ar">▶︎</span> <em>${b}</em>` : `<em>${a}</em>`}</span></div>`;
     });
     if (lv < C.topLevel(k)) { const f = C.featureAt(k, lv + 1); if (f) rows.push(`<div class="tr new"><span class="k">✨ New at Lv ${lv + 1}</span><span class="v"><em>${f}</em></span></div>`); }
     return rows.join('');
@@ -429,11 +430,15 @@
       <div class="ttl"><b>${C.esc(def.name)}</b><div class="lv">${lvTxt}</div><div class="xp">${def.owner === 'program' ? '🧳 Your program' : '🏛 School building'}</div></div>
       <button class="xbtn" data-act="close" aria-label="Close">✕</button></div><div class="desc">${def.desc}</div>${C.instDone && C.instDone.k === k && C.now() - C.instDone.t < 4000 ? `<div class="instok">✔ ${C.esc(def.name)} Lv ${C.instDone.to}${C.instDone.cp ? ` · +${C.instDone.cp} 🧪` : ''}</div>` : ''}${k === 'hq' && C.staffSlots ? `<div class="desc" style="font-weight:900">🧢 Coach slots: ${C.staffSlots()} of ${C.STAFFSLOTS.length} open${C.level('hq') < 5 ? " · the earned slot opens at Coaches' Office Lv 5" : ''}</div>` : ''}${collectRow(k)}`;   // 1.06 (QA-94)
 
-    if (q && C.buildReady(k)) return head(`Lv.${lv} <span class="ar">▶</span> ${q.to}`) + `<div class="tbl">${statRows(k, lv)}</div>
+    // 1.13 (FEEDBACK 263): a locked plot opens the normal card, locked: its Lv 1 benefits and when it opens
+    if (C.locked(k) && !lv) { const n = def.needHQ, have = C.level('hq');
+      return head(`Lv.1`) + `<div class="tbl">${statRows(k, 0)}<div class="costh">Coming soon</div><div class="cr bad"><span class="ic">${C.BUILDINGS.hq.icon}</span><span class="ct">Coming at Coaches' Office Lv ${n} (now Lv ${have})</span><button class="obtain" data-act="bldopen" data-v="hq">Go</button></div></div>
+        <div class="orig"><span>Opens at Lv 1: no build needed</span><span></span></div></div>`; }
+    if (q && C.buildReady(k)) return head(`Lv.${lv} <span class="ar">▶︎</span> ${q.to}`) + `<div class="tbl">${statRows(k, lv)}</div>
         <div class="orig"><span>✅ Finished: tap Complete</span><span></span></div><div class="bt"><button class="upg" data-act="bdone" data-v="${k}">Complete</button></div></div>`;
     if (q) {
       const rem = C.remaining(q), free = C.isFreeFinish(q), g = C.goldToFinish(q), gems = C.acct().gold;
-      return head(`Lv.${lv} <span class="ar">▶</span> ${q.to}`) + `<div class="tbl">${statRows(k, lv)}</div>
+      return head(`Lv.${lv} <span class="ar">▶︎</span> ${q.to}`) + `<div class="tbl">${statRows(k, lv)}</div>
         <div class="orig"><span>Under construction · <b data-timer="${k}">${C.dur(rem)}</b> left</span><span>${C.GEM} ${C.short(gems)}</span></div>
         <div class="bt"><button class="fin" data-act="speed" data-v="${k}" style="flex:1;width:100%;max-width:none">${C.speedButtonHTML('b', k)}</button></div></div>`;   // 1.03 (P8): one recommended button; the popup has every option
     }
@@ -441,12 +446,12 @@
 
     const reqs = C.requirements(k), ok = reqs.every(r => r[2]), t = C.timeOf(k, lv + 1), gi = C.coinsFor(t), gems = C.acct().gold, help = 0;   // 1.12: the card shows the original time; Helpers act after the job starts
     const slotMsg = ok && !C.freeSlot() ? `<span style="color:#fde68a">All build slots are busy</span>` : '<span></span>';
-    return head(lv ? `Lv.${lv} <span class="ar">▶</span> ${lv + 1}` : `Build <span class="ar">▶</span> Lv 1`) +
+    return head(lv ? `Lv.${lv} <span class="ar">▶︎</span> ${lv + 1}` : `Build <span class="ar">▶︎</span> Lv 1`) +
       `<div class="tbl"><div class="tscroll">${statRows(k, lv)}</div><div class="costh">Cost</div>
         <div class="tscroll">${reqs.map(r => costRow(r)).join('')}</div></div>
       <div class="orig">${slotMsg}<span>Original Time: ${C.dur(t)}</span></div>
-      <div class="bt">${lv ? `<button class="fin" data-act="instant" data-v="${k}" ${ok ? '' : 'disabled'}>Finish Now<br><em class="${gems < gi ? 'short' : ''}">${C.GEM} ${C.full(gi)}</em></button>` : ''}
-      <button class="upg" data-act="upgrade" data-v="${k}" ${C.canUpgrade(k) || (lv && C.canUpgradeIgnoringSlot(k)) ? '' : 'disabled'}>${lv ? `Upgrade<br>⏱ ${C.dur(t - help)}` : 'Build<br>Free'}</button></div></div>`;
+      <div class="bt">${lv ? `<button class="fin" data-act="instant" data-v="${k}" ${ok ? '' : 'disabled'}><span>Finish Now</span><span><em class="${gems < gi ? 'short' : ''}">${C.GEM} ${C.full(gi)}</em></span></button>` : ''}
+      <button class="upg" data-act="upgrade" data-v="${k}" ${C.canUpgrade(k) || (lv && C.canUpgradeIgnoringSlot(k)) ? '' : 'disabled'}>${lv ? `<span>Upgrade</span><span>${C.TMICO || ''} ${C.dur(t - help)}</span>` : '<span>Build</span><span>Free</span>'}</button></div></div>`;
   }
 
   // Pay Coins to skip the build time entirely (resources still required)
@@ -483,6 +488,10 @@
       <button class="lrow" data-act="replayintro"><span class="li">🎬</span><span class="lt"><b>Replay the intro</b><small>The opening explainer screens</small></span><span class="lr">›</span></button>
       <label class="fld">Sound</label><div class="seg2"><button class="${a.sound ? 'on' : ''}" data-act="sound" data-v="1">🔊 On</button><button class="${a.sound ? '' : 'on'}" data-act="sound" data-v="0">🔇 Off</button></div>
       <label class="fld">Theme</label><div class="seg3">${['auto', 'light', 'dark'].map(t => `<button class="${a.theme === t ? 'on' : ''}" data-act="theme" data-v="${t}">${{ auto: 'Auto', light: 'Light', dark: 'Dark' }[t]}</button>`).join('')}</div>
+      <label class="fld">Display size</label><div class="seg2"><button class="${(a.uiSize || 'auto') === 'auto' ? 'on' : ''}" data-act="uisize" data-v="auto">Fit phone</button><button class="${a.uiSize === 'normal' ? 'on' : ''}" data-act="uisize" data-v="normal">Normal</button></div>
+      <p class="note diag" style="margin:4px 0 8px">${C.diagLine ? C.diagLine() : ''}</p>
+      <label class="fld">Director messages</label><div class="seg3">${[['all', 'All'], ['important', 'Important'], ['none', 'None']].map(([k, n]) => `<button class="${(a.dirPop || 'all') === k ? 'on' : ''}" data-act="dirmode" data-v="${k}">${n}</button>`).join('')}</div>
+      <p class="note" style="margin:4px 0 8px">${{ all: '<b>All:</b> every Director message pops up on screen.', important: '<b>Important:</b> only season start, objectives and promotion pop up.', none: '<b>None:</b> no popups.' }[a.dirPop || 'all']} Messages that don't pop up go to the Inbox with a red dot.</p>
       <label class="fld">Testing tools</label>
       <div class="seg3"><button data-act="cheat" data-v="gold">+500 <i class="coin"></i></button><button data-act="cheat" data-v="cash">+$20K</button><button data-act="cheat" data-v="cp">+100 <i class="cpi"></i></button></div>
       <button class="btn full sec2" data-act="cheat" data-v="finish">Finish all builds now</button>

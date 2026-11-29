@@ -79,7 +79,8 @@
   const seats = l => { const S = C.ECON.seats; return Math.round(S.base + S.perLv * l + S.perLv2 * l * l); };
   C.prod = {
     booster: l => { const P = C.ECON.prod; return l ? Math.round((P.clubBase + P.clubPerLv * l * Math.pow(P.clubGrowth, l)) * (P.clubMult ?? 1)) : 0; },   // 1.11: x clubMult // Booster $ per hour (Clubhouse fundraising)
-    lab: l => C.ECON.prod.labBase + C.ECON.prod.labPerLv * l                                        // Coaching Points per hour
+    lab: l => C.ECON.prod.labBase + C.ECON.prod.labPerLv * l,                                       // the CP curve (1.13: read at the Coaches' Office level)
+    hq: l => l ? C.prod.lab(l) : 0                                                                   // 1.13: Coaching Points per hour, made by the Coaches' Office
   };
   // Media Center (9p, FEEDBACK 67): exposure, not hourly income. Broadcast money after each home match, more for a win and at higher tiers,
   // and extra Reputation from every win.
@@ -94,8 +95,8 @@
 
   C.BUILDINGS = {
     hq: { name: "Coaches' Office", icon: '🏛', owner: 'program', start: 0, mult: 1.6,
-      desc: 'Your headquarters. Its level caps every other building and unlocks slots. It earns nothing itself.',
-      stats: l => [['🧱', 'Building cap', 'Lv ' + l], ['🧢', 'Coach slots', '4, all open']] },
+      desc: 'Your headquarters. Its level caps every other building, and your coaches here turn out Coaching Points for the Playbook.',
+      stats: l => [['🧱', 'Building cap', 'Lv ' + l], ['<i class="cpi"></i>', 'Coaching Points / hour', C.prod.hq(l)]] },   // 1.13 (FEEDBACK 264 #3): CP here; Coach slots row removed
     stadium: { name: 'Stadium', icon: '🏟', owner: 'school', start: 0, mult: 1.3,
       desc: 'Seats, gate income and home advantage. Bigger crowds, louder atmosphere.',
       stats: l => [['seat', 'Seats', seats(l).toLocaleString()], ['💵', 'Gate income / home game', C.money(seats(l) * 3)], ['📣', 'Home advantage', pct(1 + .2 * l)]] },
@@ -107,10 +108,10 @@
       stats: l => [['<i class="dropi"></i>', 'Freshness recovery', '+' + pct(1.5 * l)], ['🩹', 'Injury chance', '−' + pct(l)]] },
     med: { name: 'Sports Medicine', icon: '🩺', owner: 'program', start: 0, mult: 1.1,
       desc: 'Faster recovery from injuries, and physio and team sessions after matches.',
-      stats: l => [['⏱', 'Chance of a faster injury recovery', pct(3 * l)], ['🩺', 'Physio sessions', '+1 every ' + Math.max(1, Math.round(3 - l / 10)) + ' match' + (Math.max(1, Math.round(3 - l / 10)) > 1 ? 'es' : '')], ['👥', 'Team sessions', '+1 every ' + Math.max(1, 3 - Math.floor(l / 10)) + ' match' + (Math.max(1, 3 - Math.floor(l / 10)) > 1 ? 'es' : '')]] },
+      stats: l => [['⏱', 'Chance of a faster injury recovery', pct(3 * l)], ['🩺', 'Physio sessions', '+1 every 3 matches'], ['👥', 'Team sessions', '+1 every 3 matches']] },
     lab: { name: 'Performance Lab', icon: '🔬', owner: 'program', start: 0, mult: 1.15,
-      desc: 'Sports science and data. Produces Coaching Points for your Playbook, opens a second research slot at Lv 10 and sets which Economy research you can start.',
-      stats: l => [['<i class="cpi"></i>', 'Coaching Points / hour', C.prod.lab(l)], ['🔬', 'Research', l >= 10 ? '2 research slots' : 'Lv 10: a 2nd research slot']] },   // 1.12: research speed moved into Research Time research
+      desc: 'Sports science and data. Runs your Playbook research: a second research slot at Lv 10, and its level sets which Economy research you can start.',
+      stats: l => [['🔬', 'Research', l >= 10 ? '2 research slots' : 'Lv 10: a 2nd research slot'], ['📈', 'Economy research up to', 'Lv ' + l]] },   // 1.13: CP moved to the Coaches' Office   // 1.12: research speed moved into Research Time research
     recruit: { name: 'Recruiting Office', icon: '✉️', owner: 'program', start: 0, mult: 1.15,
       desc: 'More applications, sharper scouting and more campus jobs to offer recruits.',
       stats: l => [['📨', 'Applications / day', 3 + l], ['🔍', 'Rating range', '±' + Math.max(1, 4 - Math.floor(l / 3))], ['💼', 'Campus job places', 2 + Math.floor(l / 3)]] },
@@ -123,7 +124,7 @@
     dorms: { name: 'Dorms', icon: '🏠', owner: 'school', start: 0, mult: 1.1,
       desc: 'Campus life: bigger roster, more appeal to recruits, and Helpers: students who walk over and speed up every construction and research job.',
       stats: l => [['👕', 'Roster size', Math.min(28, 24 + Math.ceil(l / 3))], ['🏠', 'Housing places', 1 + Math.floor(l / 3)], ['💛', 'Recruit appeal', '+' + pct(l)],
-        ['🤝', 'Helpers', (() => { const S = C.ECON.staffHelp; return S && S.on ? Math.min(S.max, S.base + Math.floor(l * S.perDorms)) : 'off'; })()]] },   // 1.12: Helpers: N (1 a Dorms level)
+        ['🤝', 'Helpers', (() => { const S = C.ECON.staffHelp; return S && S.on ? Math.max(0, Math.min(S.max, S.base + Math.floor(l * S.perDorms))) : 'off'; })()]] },   // 1.12: Helpers: N (1 a Dorms level)
     academic: { name: 'Academic Center', icon: '📚', owner: 'school', start: 0, mult: 1.2,
       desc: "Every player's package, grades and wellbeing in one place. Support here keeps players happy and impresses recruits.",
       stats: l => [['📚', 'Academic aid', '+' + pct(l)], ['😀', 'Morale after each match', '+' + (l * .1).toFixed(1)], ['🚪', 'Transfer portal risk', '−' + pct(Math.min(30, l * 1.5))], ['💛', 'Recruit interest', '+' + l]] },
@@ -159,10 +160,11 @@
   // Cost to reach level `to` (Booster $, Coaching Points) and build time in seconds.
   C.costOf = (key, to) => { const m = C.BUILDINGS[key].mult; if (to <= 1) return { cash: 0, cp: 0 };   // first build is free (FEEDBACK 85)
     const B = C.ECON.build; return { cash: Math.max(B.round, Math.round(B.base * m * Math.pow(B.growth, to - 1) * (B.costMult ?? 1) / B.round) * B.round), cp: 0 }; };   // 1.11: x costMult  // buildings cost Booster $ only (Coaching Points are for the Playbook)
-  // 1.03 (PROVISIONAL): the Coaches' Office timer table; other buildings scale by multiplier / 1.6. First build: a few seconds.
+  // 1.03 (PROVISIONAL): the Coaches' Office timer table. 1.13: Lv 1-4 equal to the Office for every building; from Lv 5 the group share.
   C.timeOf = (key, to) => { const B = C.ECON.build, T = B.hqSecs; if (to <= 1) return B.firstBuildSecs;
     const base = to < T.length ? T[to] : T[T.length - 1] * Math.pow(T[T.length - 1] / T[T.length - 2], to - T.length + 1);
-    return Math.round(base * C.BUILDINGS[key].mult / 1.6); };
+    const share = to < (B.groupFrom || 1e9) ? 1 : (B.groups && B.groups[key] != null ? B.groups[key] : B.groupOther ?? 1);   // 1.13: groups from Lv 5
+    return Math.round(base * share); };
 
   // Painted art (9p): one render per band of levels. Renders 8 to 10 are for later levels.
   C.renderOf = l => l >= 50 ? 10 : l >= 45 ? 9 : l >= 40 ? 8 : l >= 30 ? 7 : Math.max(1, Math.min(6, Math.floor(l / 5) + 1));

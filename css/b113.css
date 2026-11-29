@@ -1,0 +1,166 @@
+/* CLUB FC 1.13 (SCOPE_1.13): POPUP_STYLE_v1, icon sheets v8 / v8.1, the iOS fit. Loaded after kit.css. */
+
+/* ---- popup buttons: both lines line up, black outline, lower (FEEDBACK 266) ---- */
+.uc .bt button{height:46px!important;padding:0 4px 2px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1!important;text-shadow:var(--kout)!important;font-size:18px!important}
+.uc .bt button>span{display:flex;align-items:center;justify-content:center;gap:4px;line-height:1}
+.uc .bt button svg{filter:drop-shadow(1.2px 0 0 #0f172a) drop-shadow(-1.2px 0 0 #0f172a) drop-shadow(0 1.2px 0 #0f172a) drop-shadow(0 -1.2px 0 #0f172a)}
+.uc .bt.one{grid-template-columns:1fr}
+.uc .bt button em{font-style:normal}
+/* ---- the description line: one line; long text scrolls like a ticker and returns (QA-230) ---- */
+.uc .desc{white-space:nowrap;overflow:hidden}
+.uc .desc>span{display:inline-block}
+.uc .desc>span.tk{animation:tick13 var(--t,9s) ease-in-out infinite alternate}
+@keyframes tick13{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--dx,0))}}
+/* stat labels on one line (QA-221) */
+.uc .tr .k{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.uc .tr .v{white-space:nowrap}
+
+/* ---- research card (QA-231, 251) ---- */
+.pbuc .pbpic{display:grid;place-items:center;background:none}
+.pbuc .pbpic svg{width:96px;height:96px}
+.pbuc .tr .k svg{flex:none}
+.tbar13{display:flex;align-items:center;gap:8px;margin:10px 12px 10px}
+.tbar13 .clk{flex:none}
+.tbar13 .trk{flex:1;height:22px;border-radius:5px;background:#94a3b8;position:relative;overflow:hidden;border:2px solid #334155}
+.tbar13 .trk i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#60a5fa,#2563eb)}
+.tbar13 .trk i.done{background:linear-gradient(180deg,#4ade80,#16a34a)}
+.tbar13 .trk b{position:absolute;inset:0;display:grid;place-items:center;font:600 18px/1 Teko,sans-serif;color:#fff;text-shadow:var(--kout)}
+
+/* ---- research tree: round nodes (v8.1) ---- */
+.pbhex.pbnode13{width:94px;height:94px;justify-content:flex-start}
+.pbhex.pbnode13>svg{position:absolute;inset:0;width:94px;height:94px}
+.pbhex.pbnode13 .nm13{position:absolute;top:96px;left:50%;transform:translateX(-50%);width:150px;font:800 11.5px/1.15 Nunito;color:var(--ink);text-align:center}
+.pbhex.pbnode13.off{filter:none;opacity:1}
+.pbcat2 .ring>span svg{display:block}
+.pbtile .art svg{display:block;margin:auto}
+
+/* ---- tabs: the approved style, equal width tab shapes, the selected one orange (v8 / v8.1; QA-228) ---- */
+.bigtabs{gap:6px;margin-bottom:0}
+.bigtabs button{border-radius:10px 10px 0 0!important;background:#334155!important;color:#cbd5e1!important;box-shadow:none!important;font:900 13px Nunito!important;padding:9px 2px!important;white-space:nowrap}
+.bigtabs button.on{background:linear-gradient(180deg,#f08a3c,#c9601e)!important;color:#fff!important}
+.bigtabs + *{margin-top:0}
+
+/* ---- the task bar: see-through dark bar over the campus (v8.1) ---- */
+.tstrip9 .taskstrip{background:rgba(15,23,42,.55)!important;border:0!important;box-shadow:none;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.75);font-weight:900;backdrop-filter:none}
+.tstrip9 .taskstrip.claim{background:rgba(20,83,45,.62)!important;box-shadow:inset 0 0 0 2px #4ade80;animation:none}
+.taskstrip .tsr{display:flex;align-items:center;gap:5px;color:#4ade80;font:900 13px Nunito}
+.tick13{display:inline-block;width:18px;height:18px;border-radius:50%;background:#22c55e;border:2px solid #14532d;position:relative;flex:none}
+.tick13::after{content:'';position:absolute;left:4.5px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+
+/* ---- claiming from a list: ticked tiles, items fly to the Inventory (QA-253) ---- */
+.flyi{position:fixed;z-index:99;pointer-events:none;width:40px;height:40px}
+.flyi .itiles{transform:scale(.8);transform-origin:0 0}
+.mrw .donechk{display:none}
+.mail .mrw:has(+ *) .itile, .mail .mrw .itile{position:relative}
+
+/* ---- Director popup (QA-255) ---- */
+.dirpop .dirhd{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.dirpop .dirface{width:56px;height:56px;border-radius:50%;overflow:hidden;flex:none;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.dirpop .dirface svg{width:100%;height:100%}
+.dirpop .dirhd b{display:block;font:900 16px/1.2 Nunito}.dirpop .dirhd small{color:var(--mute);font-weight:800}
+.dirpop .dirbody{font:700 13.5px/1.45 Nunito}
+.dirpop .dirbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+
+/* ---- Settings diagnostic line ---- */
+.note.diag{font:700 11px/1.35 ui-monospace,Menlo,monospace}
+
+/* ---- Speed Up (QA-218, 232): the timer stays at the top, compact rows, the recommended option first in green ---- */
+.sphead{position:sticky;top:-10px;z-index:3;margin-bottom:6px;padding:8px 10px}
+.sprows{gap:4px}
+.sprow{padding:4px 8px;gap:8px;min-height:50px;border-radius:10px}
+.sprow.sprec{background:#dcfce7;box-shadow:inset 0 0 0 1.5px #22c55e}
+.sprow .sptx b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sprow .sptx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+.spico{width:40px;height:40px;font-size:19px}
+.spico.kt svg{width:40px;height:40px}
+.spbtn{padding:6px 10px;min-width:62px;font-size:13px;text-shadow:var(--kout);color:#fff!important}
+
+/* ---- Building Queue rows (QA-252) ---- */
+.bqrow .btn.qact{background:linear-gradient(180deg,#fde047,#f59e0b)!important;color:#fff!important;text-shadow:var(--kout);box-shadow:0 3px 0 #b45309}
+.bqrow .btn.qunl{background:linear-gradient(180deg,#94a3b8,#64748b)!important;color:#fff!important;text-shadow:var(--kout);box-shadow:0 3px 0 #334155}
+.bqrow.lock{background:#e2e8f0;opacity:.85}
+.bqrow.buy .bq-f{filter:none}
+
+/* ---- the card builder and the medical screens (POPUP_STYLE_v1; QA-238-248) ---- */
+.pic13{display:grid;place-items:center;background:none!important;min-height:92px}
+.pic13>svg{width:84px;height:84px}
+.pic13 .itile, .pic13 .kt svg{width:84px;height:84px}
+.uc .xp .tag13,.uc .xp .sev13{font-family:Nunito}
+.slider13{display:flex;align-items:center;gap:8px;padding:10px 4px 6px}
+.slider13 .pm{width:30px;height:28px;border-radius:6px;background:#cbd5e1;border:0;font:900 18px Nunito;color:#334155}
+.slider13 input{flex:1;accent-color:#16a34a}
+.slider13 .n{font:600 22px/1 Teko,sans-serif;width:36px;text-align:center;background:#fff;border-radius:6px;border:2px solid #94a3b8;color:#0f172a;padding:3px 0 1px}
+.lr13{display:flex;align-items:center;gap:8px;padding:5px 4px;border-top:1px solid #d6d3d1;font:600 16px/1.05 Teko,sans-serif;color:#334155}
+.lr13:first-child{border-top:0}.lr13.rec{background:#dcfce7;border-radius:4px}
+.lr13 .tl{width:40px;height:40px;flex:none;display:grid;place-items:center}.lr13 .tl svg{width:40px;height:40px;display:block}
+.lr13 .nm{flex:1;min-width:0}.lr13 .nm small{display:block;font:700 11px/1.2 Nunito;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go13{border:0;margin-left:auto;background:linear-gradient(180deg,#38bdf8,#1d4ed8);color:#fff;border-radius:6px;padding:5px 12px 4px;font:600 16px/1 Teko,sans-serif;box-shadow:0 3px 0 #1e3a8a;text-shadow:var(--kout);display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer}
+.go13.grn{background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 3px 0 #14532d}
+.go13.fin{background:linear-gradient(180deg,#fde047,#f59e0b);box-shadow:0 3px 0 #b45309}
+.uc .bt .grn{background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 4px 0 #14532d}
+.uc .bt .gry{background:linear-gradient(180deg,#94a3b8,#64748b);box-shadow:0 4px 0 #334155}
+.face13{position:relative;width:84px;height:84px;border-radius:50%;background:#dbeafe;overflow:visible;display:block}
+.face13>svg:first-child{border-radius:50%;overflow:hidden}
+.face13>svg:last-child{position:absolute;right:-4px;top:-4px;width:30px;height:30px}
+.face13s{border-radius:50%;background:#dbeafe;overflow:hidden}
+.medtop13{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.medtop13>div{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:6px 4px}
+.medtop13 svg{width:30px;height:30px}.medtop13 b{display:block;font:600 22px/1 Teko,sans-serif;color:var(--ink)}.medtop13 small{display:block;font:800 10.5px/1.15 Nunito;color:var(--mute)}
+.medbtn13{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.medbtn13 button{display:flex;align-items:center;gap:6px;background:var(--card);border:0;border-radius:10px;box-shadow:var(--shadow);padding:6px 8px;font:800 13px/1.1 Nunito;color:var(--ink);white-space:nowrap;cursor:pointer}
+.medbtn13 button svg{width:26px;height:26px;flex:none}.medbtn13 .kt{width:26px;height:26px;flex:none}.medbtn13 .kt svg{width:26px;height:26px}
+.medbtn13 em{margin-left:auto;font-style:normal;display:flex;align-items:center;gap:3px;font:600 16px/1 Teko,sans-serif}
+.sec13{font:400 15px Graduate,serif;margin:12px 0 4px;color:var(--ink)}
+.inj13,.fr13{display:flex;gap:8px;align-items:center;background:var(--card);border:0;border-radius:10px;box-shadow:var(--shadow);padding:6px 8px;margin-top:6px;width:100%;text-align:left;color:var(--ink);cursor:pointer}
+.inj13 .face,.fr13 .face{width:40px;height:40px;border-radius:50%;background:#dbeafe;flex:none;position:relative}
+.inj13 .face>svg:first-child,.fr13 .face>svg{border-radius:50%;overflow:hidden;display:block}
+.inj13 .face>svg:last-child{position:absolute;right:-5px;top:-5px;width:20px;height:20px}
+.inj13 .nm,.fr13 .nm{flex:1;min-width:0}
+.inj13 .nm b,.fr13 .nm b{font:800 14px/1.2 Nunito;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.inj13 .nm small{display:block;font:700 12px/1.3 Nunito;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inj13 .cv{font:700 11.5px/1.2 Nunito;color:var(--mute);text-align:right;flex:none;max-width:104px}
+.inj13 .cv b{display:block;color:#16a34a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr13 .nm{display:flex;align-items:center;gap:6px}.fr13 .pc{font:900 13px Nunito;display:flex;align-items:center;gap:3px}.fr13.low .pc{color:#dc2626}
+.sev13{display:inline-block;font:800 10.5px/1 Nunito;color:#fff;border-radius:999px;padding:3px 6px 2px;vertical-align:1px}
+.tag13{display:inline-block;font:800 10.5px/1 Nunito;color:#fff;background:#64748b;border-radius:999px;padding:3px 6px 2px;margin-right:4px;vertical-align:1px}
+.tag13.xi{background:#1d4ed8}
+.medbt13{display:flex;gap:6px;flex-wrap:wrap;padding:6px 2px 2px}
+
+/* ---- tactics board (QA-224): no black outlines; position and rating pills dark and see-through; rows spaced so they don't overlap ---- */
+.tkm .tp,.tkm .tr{background:rgba(15,23,42,.5)!important;box-shadow:none!important;border:0!important}
+.board.tall{aspect-ratio:68/128}
+.tkf{width:38px;height:38px}
+.tkn{font-size:11px;padding:2px 5px 2px 8px}
+/* ---- names keep their room (QA-222, 223): the columns give way, the name doesn't ---- */
+.lrw,.arow{grid-template-columns:40px minmax(76px,1fr) 24px auto 50px}
+.arow .anm,.lrw .lnm{min-width:76px}
+.ments button,.instr button,.tac2 .ments button{white-space:nowrap}
+
+/* ---- Pre-season (QA-226, 227): Play friendly at the top, boxes don't overlap, the kit's tick ---- */
+.prefr13{margin:8px 0 10px!important;position:relative;z-index:1}
+.pstep .tick13{width:20px;height:20px}
+.pstep.done span{display:grid;place-items:center}
+/* ---- league table (QA-249): names on one line, smaller crests ---- */
+.tbl2 .tr2 .tn{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
+.tbl2 .tr2 .tn em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-style:normal}
+.tbl2 .tr2 .tn svg{width:18px!important;height:18px!important;flex:none}
+.now13{margin-left:auto;font:800 11px Nunito;color:#16a34a;white-space:nowrap}
+.pbhex.pbnode13 .nm13{color:#e2e8f0!important;text-shadow:0 1px 2px #0f172a}
+.pbcat2 .ring>span{display:grid!important;place-items:center;font-size:0!important}
+.pbcat2 .ring>span svg{width:34px;height:34px}
+
+/* ---- 1.13.01: kit icons in task lists, steps and Next step ---- */
+.mrow2 .mh .tico{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;font-size:0}
+.mrow2 .mh .tico svg{width:26px;height:26px;display:block}
+.pstep .tico{display:inline-grid;place-items:center;width:26px;height:26px;flex:none;font-size:0}
+.pstep .tico svg{width:24px;height:24px;display:block}
+.nst .nsi{display:inline-grid;vertical-align:-4px;margin-right:5px}
+.nst .nsi svg{width:18px;height:18px;display:block}
+
+/* ---- 1.13.01 (QA-229; POPUP_STYLE_v1 §4): the CLAIMED! popup in the card style ---- */
+.kcelb{background:#4a5873!important;border:2px solid #64748b!important;border-radius:6px!important;box-shadow:0 18px 40px rgba(0,0,0,.5)!important;padding:0 10px 12px!important}
+.kban{margin:14px auto 8px!important;width:auto!important;background:none!important;border:0!important;box-shadow:none!important;color:#fde047!important;font:400 30px/1.1 Graduate,serif!important;letter-spacing:1px;text-shadow:0 2px 0 #92400e,0 0 1px #92400e!important}
+.kcelt{background:#e9e5df;border-radius:4px;padding:8px 6px;display:flex;justify-content:center}
+.kcelb p{color:#e2e8f0}
+.kcelb small{color:#e2e8f0!important;opacity:.85}
+.bico{display:inline-grid;vertical-align:-5px;margin-right:6px}.bico svg{width:22px;height:22px;display:block}.bico .itile, .bico>span{width:22px!important;height:22px!important}

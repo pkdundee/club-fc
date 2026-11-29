@@ -1,10 +1,10 @@
 // Club FC: level-up screens (9q, FEEDBACK 76). The Coaches' Office gets a full-screen celebration; other buildings a banner
-// over the map. Both show what changed (old ▶ new), anything newly unlocked, and the reward. Tap anywhere to continue.
+// over the map. Both show what changed (old ▶︎ new), anything newly unlocked, and the reward. Tap anywhere to continue.
 (function (C) {
   let showing = false;
   const rows = (k, from, to) => { const d = C.BUILDINGS[k]; if (!from) return '';
     const a = d.stats(from), b = d.stats(to);
-    return b.map((r, i) => a[i][2] === r[2] ? '' : `<div class="lu-row"><span>${r[0] === 'seat' ? '🪑' : r[0]} ${C.esc(r[1])}</span><b>${a[i][2]}</b><i>▶</i><em>${r[2]}</em></div>`).join(''); };
+    return b.map((r, i) => a[i][2] === r[2] ? '' : `<div class="lu-row"><span>${r[0] === 'seat' ? '🪑' : r[0]} ${C.esc(r[1])}</span><b>${a[i][2]}</b><i>▶︎</i><em>${r[2]}</em></div>`).join(''); };
   const tile = (pic, label, n) => `<div class="lu-tile">${n ? '<s>NEW</s>' : ''}${pic}<small>${label}</small></div>`;
   function show(q) {
     const k = q.key, d = C.BUILDINGS[k], car = C.car(), hq = k === 'hq', first = q.to <= 1, col = C.college();

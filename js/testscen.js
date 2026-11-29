@@ -11,6 +11,7 @@
     ['h20', 'HQ 20 · Division II', 'Every building Lv 20, research and coaches to match, a Division II squad. Start of the regular season'],
     ['h25', 'HQ 25 · Division I', 'Every building Lv 25, research and coaches to match, a Division I squad. Start of the regular season'],
     ['h29', 'HQ 29 · Division I', 'Every building Lv 29, research and coaches to match, Economy research as a free player reaching HQ 29 (1.12 test save). Start of the regular season'],
+    ['m13', 'HQ 10 · injuries and tasks (1.13)', 'The HQ 10 save with two starters injured (one concussion), a tired squad, and Side tasks ready to claim (two Gym upgrades, two wins): for the Medical Room, the cover and the task bar order'],
     ['h30', 'HQ 30 · Division I, maxed', 'Every building Lv 30 (the top), research nearly complete, a strong Division I squad. Start of the regular season'],
     // 1.11 Foundation (B-5): campus accounts at different stages, each tight (Booster $ for about one Coaches' Office upgrade, no speed-ups)
     // or plenty (a large bank and speed-up items). Building levels are the Phase 4 model's free player at that day (econ5.py, V3.2).
@@ -78,7 +79,7 @@
     C.meta().main = C.MAIN.filter(t => !/^(bhq|hq\d+|lab\d+|rot\d+|eco_)/.test(t[0])).map(t => t[0]); C.markReachedTasks && C.markReachedTasks();
     if (C.ECO_PATHS) { const n = ({ 10: 1, 15: 3, 20: 12, 25: 17, 29: 24, 30: 25 })[L] || Math.round(L * .8); C.ECO_PATHS.forEach(p => { car.pb[p.id + '.0'] = Math.min(10, n); car.pb[p.id + '.1'] = Math.max(0, Math.min(10, n - 10)); car.pb[p.id + '.2'] = Math.max(0, n - 20); });
       C.meta().main.push(...C.MAIN.filter(t => /^eco_/.test(t[0]) && t[3](car)).map(t => t[0])); }
-    C.meta().seenSys = (C.meta().seenSys || []).concat(['112']); C.save(); return car;
+    C.meta().seenSys = (C.meta().seenSys || []).concat(['112', '113']); C.save(); return car;
   }
   // 1.11 Foundation (B-5): a campus account from a level save, with the model's building levels and tight or plenty resources
   const MODEL = { 17: { academic: 13, booster: 13, dorms: 13, gym: 13, hq: 17, kitroom: 13, lab: 17, med: 13, media: 14, nutrition: 13, recruit: 13, skills: 13, stadium: 13, training: 13, transport: 13, video: 15 },
@@ -94,7 +95,12 @@
   const BUILD = {
     c05t: () => campusSave(5, 'tight'), c17t: () => campusSave(17, 'tight'), c17p: () => campusSave(17, 'plenty', 25000000), c25t: () => campusSave(25, 'tight'),
     c29p: () => campusSave(29, 'plenty', 88000000), c30p: () => campusSave(30, 'plenty', 92000000),
-    h10: () => levelSave(10), h15: () => levelSave(15), h20: () => levelSave(20), h25: () => levelSave(25), h29: () => levelSave(29), h30: () => levelSave(30),
+    h10: () => levelSave(10), h15: () => levelSave(15), h20: () => levelSave(20), h25: () => levelSave(25), h29: () => levelSave(29), m13: () => { const car = levelSave(10), t = C.tac(), xi = t.xi.map(C.P).filter(Boolean);   // 1.13 test save
+      [[xi[2], { k: 'conc', icon: '', name: 'Concussion', sev: 0, tot: 2, conc: true, season: false, physio: false, spec: false }, 2], [xi[6], { k: 'mcl', icon: '', name: 'Knee ligament (MCL) sprain', sev: 1, tot: 4, conc: false, season: false, physio: false, spec: false }, 3]]
+        .forEach(([p, j, n]) => { if (p) { const F = C.FORMATIONS[t.form], i = t.xi.indexOf(p.id); j.was = { xi: true, i, pos: F[i][0] }; p.inj = n; p.injury = j; } });
+      car.squad.forEach((p, i) => { if (!p.inj) p.energy = 70 + (i * 7) % 29; });
+      const S = C.meta().side = { b: {}, c: {}, base: {} }; Object.keys(C.BUILDINGS).forEach(k => S.b[k] = C.level(k)); S.b.gym = C.level('gym') - 2; S.base.win = (C.meta().ms.win || 0) - 2;
+      C.save(); return car; }, h30: () => levelSave(30),
     s1: () => preseasonReady(),
     s2: () => inSeason(S => { S.teams[0].rating = 60; }, S => S.R),
     s3: () => inSeason(third, S => S.R, C.TIER_GATE[4]),   // the play-off is only played with the HQ level for the tier above (otherwise a walkover)
@@ -115,12 +121,12 @@
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v112_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v113_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set (a variant with no save starts a new career)'}<br>
         <button class="btn sm2 go" data-act="vstartset" style="margin-top:6px">Use the current save as the start point</button></div>
-      ${Object.keys(V).map(id => `<button class="lrow" data-act="vswitch" data-v="${id}" ${id === cur ? 'disabled' : ''}><span class="li">${id === cur ? '▶' : '⇄'}</span><span class="lt"><b>${C.esc(V[id].name)}${id === cur ? ' (playing)' : ''}</b><small>${C.esc(V[id].desc)}${id !== 'foundation' ? (get(vkey(id)) ? ' · has a save' : ' · no save yet: starts from the start point') : ''}</small></span><span class="lr">›</span></button>`).join('')}
+      ${Object.keys(V).map(id => `<button class="lrow" data-act="vswitch" data-v="${id}" ${id === cur ? 'disabled' : ''}><span class="li">${id === cur ? '▶︎' : '⇄'}</span><span class="lt"><b>${C.esc(V[id].name)}${id === cur ? ' (playing)' : ''}</b><small>${C.esc(V[id].desc)}${id !== 'foundation' ? (get(vkey(id)) ? ' · has a save' : ' · no save yet: starts from the start point') : ''}</small></span><span class="lr">›</span></button>`).join('')}
       ${cur !== 'foundation' ? `<button class="btn full danger" data-act="vreset" style="margin-top:8px">Reset ${C.esc(V[cur].name)} to the start point</button>` : ''}`; }
   A.vstartset = () => C.confirm('Set the start point?', '<p class="note">Every variant that has no save yet starts from a copy of the current save. Variants that already have a save keep it (use Reset to start them again).</p>', 'Set', 'vstartsetok', '');
   A.vstartsetok = () => { C.save(); set(START(), get(C.SAVE_KEY) || JSON.stringify(C.db)); set(STARTAT(), String(Date.now())); C.toast('Start point set'); C.ui.refresh(); };

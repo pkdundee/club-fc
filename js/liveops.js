@@ -32,7 +32,7 @@
 
   // ---------- daily tasks + weekly chest ----------
   const TASKS = [['match', '⚽', 'Play a match', 1], ['win', '🏆', 'Win a match', 1], ['collect', '💵', 'Collect income 3 times', 3], ['upgrade', '🔨', 'Start an upgrade', 1], ['train', '🏋️', 'Start a training plan', 1],
-    ['research', '📋', 'Start Playbook research', 1], ['offer', '✉️', 'Make a recruiting offer', 1], ['ad', '▶', 'Watch a rewarded ad', 1], ['speed', '⏩', 'Use a speed-up', 1]];
+    ['research', '📋', 'Start Playbook research', 1], ['offer', '✉️', 'Make a recruiting offer', 1], ['ad', '▶︎', 'Watch a rewarded ad', 1], ['speed', '⏩', 'Use a speed-up', 1]];
   function rollDay() { const L = lo(); if (L.day === dayKey()) return; L.day = dayKey(); const r = C.rng(new Date().getDate() * 131 + new Date().getMonth()); const pool = TASKS.slice();
     L.tasks = [0, 1, 2].map(() => { const t = pool.splice(Math.floor(r() * pool.length), 1)[0]; return { id: t[0], n: 0, goal: t[3], claimed: false }; });
     if (L.week !== weekKey()) { L.week = weekKey(); L.weekDone = 0; L.chest = false; } }

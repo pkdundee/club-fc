@@ -94,14 +94,15 @@
       if (rem <= 0) return head.replace('<div class="bq-bar big">', '<div class="bq-bar big done">') + `<button class="btn full pri" data-act="spfree" style="background:#16a34a">✔ Completed</button>`;   // 1.06 (QA-82)
       if (a.rec === 'free') return head + `<div class="sprows">${row(ico(null), 'Finish Now', 'Inside your free finish: no Coins needed', `<button class="spbtn green" data-act="spfree">FREE</button>`)}</div>`;
       const p = a.pick, gold = C.acct().gold, hasItems = Object.keys(p.plan).length > 0, rec = a.rec;
-      const inst = hasItems ? row(ico(null), 'Instant Speed-up', `Use speed-up items <b class="spg">${C.dur(p.total * 60)}</b>${p.covers ? '' : ` · ${C.dur(rem - p.total * 60)} left after`}${rec === 'items' ? ' · <b>best value</b>' : ''}`,
-        `<button class="spbtn green" data-act="spitems">Instant<br>Speed-up</button>`) : '';
-      const fin = row(ico(null), 'Finish Now', `Finish straight away with Coins${rec === 'coins' ? ' · <b>best value</b>' : ''}`,
-        `<button class="spbtn gold ${gold < a.coins ? 'short' : ''}" data-act="spcoins">Buy &amp; Use<br><span class="${gold < a.coins ? 'spshort' : ''}">${C.GEM} ${C.full(a.coins)}</span></button>`);
+      const inst = hasItems ? row(ico(null), 'Use Items', `<b class="spg">${C.dur(p.total * 60)}</b>${p.covers ? '' : ` · ${C.dur(rem - p.total * 60)} left`}`,
+        `<button class="spbtn green" data-act="spitems">Use Items</button>`).replace('class="sprow"', `class="sprow${rec === 'items' ? ' sprec' : ''}"`) : '';   // 1.13 (QA-232, 251): Last War's "Use Items", then Cancel / Confirm
+      const fin = row(ico(null), 'Finish Now', 'With Coins',
+        `<button class="spbtn gold ${gold < a.coins ? 'short' : ''}" data-act="spcoins"><span class="${gold < a.coins ? 'spshort' : ''}">${C.GEM} ${C.full(a.coins)}</span></button>`).replace('class="sprow"', `class="sprow${rec === 'coins' ? ' sprec' : ''}"`);
       const owned = C.speedKeys(kind).filter(k => C.meta().inv[k] > 0).sort((x, y) => mins(y) - mins(x) || (C.XN[x][3] === 'g') - (C.XN[y][3] === 'g'));
       const items = owned.map(k => { const n = C.batchN(k, rem);
-        return row(ico(k, lbl(mins(k))), C.esc(C.XN[k][1]), `Owned: ${C.meta().inv[k]}`, `<span class="spbtns">${n > 1 ? `<button class="spbtn blue" data-act="spone" data-v="${k}|${n}">×${n}</button>` : ''}<button class="spbtn blue" data-act="spone" data-v="${k}|1">Use</button></span>`); }).join('');
-      return head + `<div class="sprows">${inst}${fin}${items || ''}</div>` + (owned.length ? '' : '<p class="note">No speed-up items for this. They come from Missions, events and the Store.</p>');
+        return row(ico(k, lbl(mins(k))), C.esc(C.XN[k][1]), `Owned ${C.meta().inv[k]}`, `<span class="spbtns">${n > 1 ? `<button class="spbtn blue" data-act="spone" data-v="${k}|${n}">×${n}</button>` : ''}<button class="spbtn blue" data-act="spone" data-v="${k}|1">Use</button></span>`); }).join('');
+      const recFirst = rec === 'coins' ? fin + inst : inst + fin;   // 1.13: the recommended option first
+      return head + `<div class="sprows">${recFirst}${items || ''}</div>` + (owned.length ? '' : '<p class="note">No speed-up items for this. They come from Missions, events and the Store.</p>');
     }, { popup: true });
   };
   A.spfree = () => finishNow();

@@ -65,7 +65,7 @@
       j.weak = { attack: 'Shaky at the back', possession: 'Not much pace', defend: 'Short of goals', long: 'Slow in midfield', counter: 'Weak on the ball', balanced: 'No stand-out players' }[st.style] || pick(WEAKSPOT);
       j.top = (STYLEPOS[st.style] || shuffle(POSN)).slice(0, 3).map((pos, k) => ({ pos, rating: j.rating + 7 - k * 2, yr: ['So', 'Jr', 'Sr'][k] }));
       j.last = 5 + Math.round(r() * 1);
-      const b = {}; for (const k in C.BUILDINGS) b[k] = C.BUILDINGS[k].start; Object.assign(b, st.lv); j.b = b;
+      const b = {}; for (const k in C.BUILDINGS) b[k] = C.BUILDINGS[k].needHQ > 1 ? 0 : Math.max(1, C.BUILDINGS[k].start); Object.assign(b, st.lv); for (const k in b) if (!(C.BUILDINGS[k].needHQ > 1)) b[k] = Math.max(1, b[k]); j.b = b;   // 1.13 (FEEDBACK 263): available buildings start at Lv 1
     });
     return jobs;
   };

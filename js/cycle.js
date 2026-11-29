@@ -28,7 +28,7 @@
 
   // ================= QA-98 / QA-103: the Postseason card (also on Matchday) =================
   C.postCardHTML = () => { const Se = S(), car = C.car(), ph = Se.phase, pos = Se.regPos || C.myPos(), up = car.tier > 1;
-    const step = (on, done, t, sub) => `<div class="cystep ${on ? 'on' : ''} ${done ? 'done' : ''}"><i>${done ? '✔' : on ? '▶' : '○'}</i><span><b>${t}</b><small>${sub}</small></span></div>`;
+    const step = (on, done, t, sub) => `<div class="cystep ${on ? 'on' : ''} ${done ? 'done' : ''}"><i>${done ? '✔' : on ? '▶︎' : '○'}</i><span><b>${t}</b><small>${sub}</small></span></div>`;
     const k = 6 - car.tier;
     return `<div class="card cypost"><b>🏟 How the season ends</b>
       ${step(ph === 'reg', ph !== 'reg', `League · ${R()} matches`, 'Everyone plays everyone twice. Top 4 go on')}

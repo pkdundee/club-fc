@@ -85,7 +85,7 @@
   }
   A.gearon = v => { if (C.equip(v, pick.pid)) { C.toast('🎒 Equipped'); C.ui.back(); C.ui.refresh(); } };
   A.gearoff = v => { C.unequip(v); C.ui.refresh(); };
-  A.gearup = v => { const g = gear().find(x => x.id === v); C.confirm('Upgrade gear?', `<div class="card"><b>${RAR[g.rar][0]} ${C.GEAR[g.slot].name}</b><div class="srow"><span>Level</span><b>${g.lv} ▶ ${g.lv + 1}</b></div><div class="srow"><span>Cost</span><b>💵 ${C.full(C.gearCost(g))}</b></div></div>`, 'Upgrade', 'gearupgo', v); };
+  A.gearup = v => { const g = gear().find(x => x.id === v); C.confirm('Upgrade gear?', `<div class="card"><b>${RAR[g.rar][0]} ${C.GEAR[g.slot].name}</b><div class="srow"><span>Level</span><b>${g.lv} ▶︎ ${g.lv + 1}</b></div><div class="srow"><span>Cost</span><b>💵 ${C.full(C.gearCost(g))}</b></div></div>`, 'Upgrade', 'gearupgo', v); };
   A.gearupgo = v => { const r = C.upgradeGear(v); C.toast(r === true ? '⬆ Gear upgraded' : r === 'cash' ? 'Not enough Booster $' : 'Can\'t upgrade this yet'); C.ui.refresh(); C.render(); };
   // everything you own: the Inventory's Gear tab and the Kit Room popup
   C.kitRoomHTML = () => { const list = gear().slice().sort((a, b) => b.rar - a.rar || b.lv - a.lv);

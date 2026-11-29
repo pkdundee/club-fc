@@ -59,7 +59,7 @@
   ];
   // 1.03.01 (QA-33): Go takes you to each open task
   const FWGO = { hq2: ['dgo', 'hq'], col1: ['bgo', 'booster'], gym: ['dgo', 'gym'], spd: ['rqueue', ''], ask: ['help', ''], hb: ['help', 'schol'], hq3: ['dgo', 'hq'], std2: ['dgo', 'stadium'],
-    film2: ['dgo', 'lab'], cp3: ['bgo', 'lab'], tr2: ['dgo', 'training'], up6: ['drawer', ''], hq4: ['dgo', 'hq'], bst: ['dgo', 'booster'] };
+    film2: ['dgo', 'lab'], cp3: ['bgo', 'hq'], tr2: ['dgo', 'training'], up6: ['drawer', ''], hq4: ['dgo', 'hq'], bst: ['dgo', 'booster'] };
   C.ACTS.fwgo = id => { const g = FWGO[id]; if (!g) return; C.ui.closeAll(); if (id === 'ask') return C.openAsk(); C.act(g[0] === 'rqueue' ? 'rqueue' : g[0], g[1]); };
   C.fwInit = car => { if (!car.fw) car.fw = { start: Date.now(), n: {}, claimed: [] }; };
   C.fwEvent = k => { const car = C.car(); if (!car) return; C.fwInit(car); car.fw.n[k] = (car.fw.n[k] || 0) + 1; C.save(); };

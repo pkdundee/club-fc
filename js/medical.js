@@ -12,9 +12,12 @@
 
   C.medState = (car = C.car()) => { if (!car.med) car.med = { physio: 1, prog: 0, team: 0, adDay: '', flu: 99 }; return car.med; };
   C.medLv = () => C.level('med');
-  C.physioEvery = () => Math.max(1, Math.round(3 - C.medLv() / 10));       // 1 per 3 matches at Lv1 → 1 per match around Lv20
+  C.physioEvery = () => C.ECON.treat.every || 3;   // 1.13 (FEEDBACK 264 #6): at most 1 every 3 matches, at every Sports Medicine level (was 3 → 1 by Lv 20)
   C.teamN = () => { const M = C.medState(); if (M.teamN == null) { M.teamN = M.team > 0 ? 0 : 1; M.teamP = 0; } return M.teamN; };   // 1.06 (QA-84)
-  C.teamEvery = () => Math.max(1, 3 - Math.floor(C.medLv() / 10));
+  C.teamEvery = () => C.ECON.treat.every || 3;   // 1.13 (QA-239): the same cap for team sessions
+  // 1.13 (QA-238): a team session costs 10 Coins for each player below 100% Freshness (99% counts): a coin sink
+  C.teamTired = () => C.car().squad.filter(p => p.energy < 100).length;
+  C.teamCost = () => (C.ECON.treat.teamPer || 10) * C.teamTired();
   C.recMult = () => Math.min(1.5, 1 + C.level('gym') * .015 + C.pbv('rec') + C.staffF('snc') * .3);
 
   // A player picks up an injury in a match
@@ -58,14 +61,15 @@
     const car = C.car(), p = C.P(pid), M = C.medState(), a = C.acct(); if (!p) return 'gone';
     if (kind === 'physio') { if (!p.inj || !p.injury || p.injury.sev !== 0 || p.injury.conc || p.injury.physio) return 'no'; if (M.physio < 1) return 'none'; M.physio--; p.injury.physio = true; p.inj = Math.max(0, p.inj - 1); }
     else if (kind === 'spec') { if (!minorOrMod(p) || p.injury.spec) return 'no'; if (a.gold < C.TREAT.spec) return 'coins'; a.gold -= C.TREAT.spec; p.injury.spec = true; p.inj = Math.max(0, p.inj - 1); }
-    else if (kind === 'rush') { if (!minorOrMod(p) || p.inj !== 1) return 'no'; const kits = (car.items && car.items.kit) || 0; if (kits) car.items.kit--; else { if (a.gold < C.TREAT.rush) return 'coins'; a.gold -= C.TREAT.rush; } p.inj = 0; p.rushed = true; p.reinj = 5; p.injury = null; }
+    else if (kind === 'rush') return 'no';   // 1.13 (QA-246): Rush back is removed
     else if (kind === 'kit') { car.items = car.items || {}; if (!car.items.kit) return 'nokit'; car.items.kit--; p.energy = Math.min(100, p.energy + 25); }
     if (p.injury && !p.inj) { p.reinj = 5; p.injury = null; }
     C.save(); return true;
   };
   C.teamSession = () => { const car = C.car(), M = C.medState(), a = C.acct();
     if (M.teamN == null) { M.teamN = M.team > 0 ? 0 : 1; M.teamP = 0; }
-    if (M.teamN > 0) M.teamN--; else { if (a.gold < C.TREAT.team) return 'coins'; a.gold -= C.TREAT.team; }
+    if (!C.teamTired()) return 'fresh';
+    if (M.teamN > 0) M.teamN--; else { const cost = C.teamCost(); if (a.gold < cost) return 'coins'; a.gold -= cost; }
     car.squad.forEach(p => p.energy = Math.min(100, p.energy + 12)); C.save(); return true; };
   C.buyRecoveryKit = () => { const a = C.acct(), car = C.car(); if (a.gold < C.TREAT.kit) return 'coins'; a.gold -= C.TREAT.kit; car.items = car.items || {}; car.items.kit = (car.items.kit || 0) + 1; C.save(); return true; };
 
@@ -74,7 +78,6 @@
     const btn = (on, act, v, label) => `<button class="btn sm2 ${on ? '' : 'off'}" data-act="${act}" data-v="${v}" ${on ? '' : 'disabled'}>${label}</button>`;
     return `${j.sev === 0 && !j.conc && j.k !== 'flu' ? btn(!j.physio && M.physio > 0, 'treat', p.id + '|physio', '🩺 Physio') : ''}
         ${minorOrMod(p) ? btn(!j.spec, 'treatc', p.id + '|spec', `${C.GEM} ${C.full(C.TREAT.spec)}`) : ''}
-        ${minorOrMod(p) && p.inj === 1 ? btn(true, 'treatc', p.id + '|rush', 'Rush back') : ''}
         ${j.conc ? '<small class="mutey">Protocol: can\'t be rushed</small>' : ''}`; };
   // ================= Medical Room =================
   C.openMedical = () => C.ui.open('Medical Room', () => {
@@ -86,7 +89,7 @@
         <div class="medbt">${C.injButtons(p)}</div></div>`; };
     return `<div class="medtop"><div><b>${M.physio}</b><small>🩺 Physio sessions</small><em>+1 every ${C.physioEvery()} match${C.physioEvery() > 1 ? 'es' : ''}</em></div>
         <div><b>${kits}</b><small>🧴 Recovery kits</small><em>+25 Freshness</em></div><div><b>${C.teamN()}</b><small>👥 Team sessions</small><em>+1 every ${C.teamEvery()} match${C.teamEvery() > 1 ? 'es' : ''}</em></div></div>
-      <div class="jbtns" style="margin-top:8px"><button class="btn sec2" data-act="teamsess">${C.teamN() ? '👥 Run team session · use 1' : `👥 Run team session · ${C.GEM} ${C.full(C.TREAT.team)}`}<small class="bsub">+12 Freshness for everyone</small></button><button class="btn sec2" data-act="buykitc">🧴 Buy kit · ${C.GEM} ${C.full(C.TREAT.kit)}</button></div>
+      <div class="jbtns" style="margin-top:8px"><button class="btn sec2" data-act="teamsess">${C.teamN() ? '👥 Run team session · use 1' : `👥 Run team session · ${C.GEM} ${C.full(C.teamCost())}`}<small class="bsub">+12 Freshness for everyone</small></button><button class="btn sec2" data-act="buykitc">🧴 Buy kit · ${C.GEM} ${C.full(C.TREAT.kit)}</button></div>
       <h3 class="jh">Injured <small class="devp">${inj.length}</small></h3>${inj.length ? inj.map(row).join('') : '<p class="note">Nobody injured. 🙌</p>'}
       ${(() => { const xi = C.tac().xi.map(C.P).filter(Boolean), av = l => Math.round(l.reduce((s, p) => s + p.energy, 0) / (l.length || 1)), word = v => v >= 80 ? ['Fresh', 'var(--fit5)'] : v >= 60 ? ['Okay', '#d97706'] : ['Tired', 'var(--fit1)'], a1 = av(xi), a2 = av(car.squad.filter(p => !p.inj)), w1 = word(a1);
         const all = car.squad.filter(p => !p.inj).sort((a, b) => a.energy - b.energy);   // 1.06 (QA-84): Freshness at a glance, and the whole squad, lowest first

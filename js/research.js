@@ -39,7 +39,7 @@
   const slotOf = key => pbq().findIndex(q => q.key === key);
   const nextLv = key => { const { n } = node(key); return `${Math.min(n[3], C.pbLv(key) + 1)}/${n[3]}`; };
   C.pbSlotsHTML = () => { const q = C.laneSet(pbq()), n = Math.max(2, openSlots().length, q.length, ...q.map(r => r.lane + 1));   // 1.03: research from a withdrawn slot still shows until it ends
-    const tile = key => `<span class="pbtile">${tileSVG}${key ? `<span class="art">${node(key).B[1]}</span><span class="cnt">${nextLv(key)}</span>` : ''}</span>`;
+    const tile = key => `<span class="pbtile">${tileSVG}${key ? `<span class="art">${C.pathBadge ? C.pathBadge(node(key).B[0], 26) : node(key).B[1]}</span><span class="cnt">${nextLv(key)}</span>` : ''}</span>`;
     const out = []; for (let i = 0; i < n; i++) { const r = C.laneItem(q, i), tw = k => `<span class="pbtw">${tile(k)}${hn(i)}</span>`;
       if (i >= openSlots().length && !r) { out.push(`<button class="pbslot2" data-act="pbslot" data-v="prog">${tw(null)}<span class="msg lock">Locked until Performance Lab Lv 10</span></button>`); continue; }
       if (!r) { out.push(`<button class="pbslot2" data-act="pbrec">${tw(null)}<span class="msg">Idle</span></button>`); continue; }
@@ -52,9 +52,9 @@
   C.openPlaybook = () => C.ui.open('Playbook', () => { pbq();
     const rec = C.pbRecommend(), recB = rec ? rec.split('.')[0] : null;
     const pct = B => { const tot = B[3].reduce((s, n) => s + n[3], 0), got = B[3].reduce((s, n, t) => s + C.pbLv(B[0] + '.' + t), 0); return Math.round(got / tot * 100); };
-    const tabs = `<div class="subtabs">${[['fb', 'Football'], ['eco', 'Economy']].map(([k, n]) => `<button class="${pbTab === k ? 'on' : ''}" data-act="pbtab" data-v="${k}">${n}</button>`).join('')}</div>`;   // 1.12: the Economy branch
+    const tabs = `<div class="bigtabs">${[['fb', 'Sports'], ['eco', 'Economy']].map(([k, n]) => `<button class="${pbTab === k ? 'on' : ''}" data-act="pbtab" data-v="${k}">${n}</button>`).join('')}</div>`;   // 1.12: the Economy branch
     const cards = C.PB.filter(B => (B[4] === 'eco') === (pbTab === 'eco')).map(B => { const p = pct(B), qi = pbq().findIndex(q => q.key.split('.')[0] === B[0]), off = !B[3].some((n, t) => C.pbUnlocked(B[0] + '.' + t) && C.pbLv(B[0] + '.' + t) < n[3]) && p < 100;
-      return `<button class="pbcat2 ${off ? 'off' : ''}" data-act="pbtree" data-v="${B[0]}">${qi >= 0 ? hn(qi) : ''}${B[0] === recB ? '<s class="rib">RECOMMENDED</s>' : ''}<span class="ring" style="--p:${p}%"><span>${B[1]}</span></span><b>${p}%</b><small>${C.esc(B[2])}</small></button>`; }).join('');
+      return `<button class="pbcat2 ${off ? 'off' : ''}" data-act="pbtree" data-v="${B[0]}">${qi >= 0 ? hn(qi) : ''}${B[0] === recB ? '<s class="rib">RECOMMENDED</s>' : ''}<span class="ring" style="--p:${p}%"><span>${C.pathBadge ? C.pathBadge(B[0], 38) : B[1]}</span></span><b>${p}%</b><small>${C.esc(B[2])}</small></button>`; }).join('');
     return tabs + `<div class="pbcats2">${cards}</div><p class="note">${pbTab === 'eco' ? 'Economy research makes the whole program run better: faster and cheaper building and research, more Booster $ and Coaching Points, shorter injuries. Each node opens when the one before is complete (10/10); each level needs a Performance Lab level.' : 'Research runs in the Performance Lab with Coaching Points. Bonuses are small and capped: tactics, players and fitness still decide matches.'}</p>`; }, { foot: C.pbSlotsHTML });
   let pbTab = 'fb'; A.pbtab = v => { pbTab = v; C.ui.refresh(); };
 
@@ -65,31 +65,35 @@
     const tot = B[3].reduce((s, n) => s + n[3], 0), got = B[3].reduce((s, n, t) => s + C.pbLv(B[0] + '.' + t), 0);
     const links = B[3].slice(1).map((_, t) => `<i class="pblink ${C.pbUnlocked(branch + '.' + (t + 1)) ? 'on' : ''}" style="top:${y(t) + H - 6}px;height:${GAP + 12}px"></i>`).join('');
     const hex = (n, t) => { const key = branch + '.' + t, lv = C.pbLv(key), un = C.pbUnlocked(key), q = C.pbInQueue(key), si = slotOf(key);
-      return `<button class="pbhex ${un ? '' : 'off'}" style="top:${y(t)}px" data-act="${q && q.end <= C.now() ? 'pbdone' : 'pbnode'}" data-v="${key}">${hexSVG(un ? '#2563eb' : '#475569')}${si >= 0 ? hn(si) : ''}<span class="e">${B[1]}</span><span class="lv">${lv}/${n[3]}</span></button>`; };
-    return `<div class="pbtree2" style="--mh:${y(B[3].length - 1) + H + 70}px"><div class="bh"><span class="e">${B[1]}</span><b>${C.esc(B[2])}</b><span class="pc">${Math.round(got / tot * 100)}%</span></div><div class="nodes">${links}${B[3].map(hex).join('')}</div></div>`; }
+      return `<button class="pbhex pbnode13 ${un ? '' : 'off'}" style="top:${y(t)}px" data-act="${q && q.end <= C.now() ? 'pbdone' : 'pbnode'}" data-v="${key}">${C.nodeSVG ? C.nodeSVG(key) : hexSVG(un ? '#2563eb' : '#475569')}${si >= 0 ? hn(si) : ''}<span class="nm13">${C.esc(n[0])}</span></button>`; };   // 1.13 (QA-234): round nodes
+    return `<div class="pbtree2" style="--mh:${y(B[3].length - 1) + H + 70}px"><div class="bh"><span class="e">${C.pathBadge ? C.pathBadge(B[0], 30) : B[1]}</span><b>${C.esc(B[2])}</b><span class="pc">${Math.round(got / tot * 100)}%</span></div><div class="nodes">${links}${B[3].map(hex).join('')}</div></div>`; }
 
   // ---------- 3. the node card ----------
-  C.openPBNode = key => C.ui.open('Research', () => {
+  C.openPBNode = key => C.ui.open('Research', () => {   // 1.13 (QA-231, 251; POPUP_STYLE_v1): the building card's layout
     const car = C.car(), { B, n, t } = node(key), lv = C.pbLv(key), to = lv + 1, q = C.pbInQueue(key), un = C.pbUnlocked(key);
-    const k = to <= n[3] ? C.pbCost(key, to) : null, tm = k ? C.pbTime(key, to) : 0;
-    const head = `<div class="pbn9"><span class="hx sm on"><span class="hi">${B[1]}</span><b>${lv}/${n[3]}</b></span><div><b>${C.esc(n[0])}</b><small>${C.esc(B[2])} · Tier ${['I', 'II', 'III'][t]}</small>
-      <div class="srow"><span>Current</span><b>${val(n, lv)}</b></div>${k ? `<div class="srow"><span>Next level</span><b style="color:var(--fit5)">${val(n, to)}</b></div>` : ''}</div></div>`;
+    const k = to <= n[3] ? C.pbCost(key, to) : null, tm = k ? C.pbTime(key, to) : 0, eco = B[4] === 'eco';
+    const AR = '<span class="ar">\u25B6\uFE0E</span>', lab = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const head = `<div class="uc pbuc"><div class="top"><div class="pic pbpic">${C.nodeSVG ? C.nodeSVG(key) : ''}</div><div class="ttl"><b>${C.esc(n[0])}</b><div class="lv">${k ? `Lv.${lv} ${AR} ${to}` : `Lv.${lv} \u2605`}</div><div class="xp">${eco ? 'Economy' : 'Sports'} · ${C.esc(B[2])}</div></div><button class="xbtn" data-act="close" aria-label="Close">\u2715</button></div>
+      <div class="desc"><span>${C.esc(B[2])} ${['I', 'II', 'III'][t]}: ${C.esc(n[4])}, for your whole program.</span></div>`;
+    const vs = l => String(val(n, l)).replace(' ' + n[4], '');   // the number only; the label says what it is (QA-221: one line)
+    const stat = `<div class="tr"><span class="k">${C.pathBadge ? C.pathBadge(B[0], 20) : B[1]} ${C.esc(lab(n[4]))}</span><span class="v">${k ? `${vs(lv)} ${AR} <em>${vs(to)}</em>` : `<em>${vs(lv)}</em>`}</span></div>`;
+    const clock = '<svg viewBox="0 0 24 24" width="30" height="30" class="clk"><circle cx="12" cy="13" r="10" fill="#fde047" stroke="#a16207" stroke-width="2"/><circle cx="12" cy="13" r="7" fill="#fff"/><path d="M12 9v4.4l2.8 1.8" stroke="#0f172a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
     if (q) { const done = q.end <= C.now(), f = done ? 1 : 1 - C.remaining(q) / ((q.end - q.start) / 1000);
-      return head + `<div class="card"><div class="bq-bar"><i style="width:${Math.round(f * 100)}%"></i></div><p class="note" style="text-align:center">${done ? 'Finished' : `<span data-until="${q.end}">${C.dur(C.remaining(q))}</span> left`}${!done && C.freeWindow && C.freeWindow(q) ? ` · free in the last ${C.dur(C.freeWindow(q))}` : ''}</p></div>
-        ${done ? `<button class="btn full pri" data-act="pbdone" data-v="${key}">Complete</button>` : `<div class="bt2"><button class="btn fin2" data-act="pbspeed" data-v="${key}">Finish Now<br><em>${finishLabel('r', key)}</em></button></div>`}`; }
-    if (!k) return head + '<p class="note">✨ Fully researched.</p>';
-    const row = (icon, txt, ok, kind, need) => `<div class="cr ${ok ? '' : 'bad'}"><span class="ic">${icon}</span><span class="ct">${txt}</span>${ok ? '<b class="ok">✔</b>' : kind ? `<button class="obtain" data-act="pbobtain" data-v="${kind}|${need}">Obtain</button>` : '<b class="no">✖</b>'}</div>`;
+      return head + `<div class="tbl">${stat}</div><div class="tbar13">${clock}<div class="trk"><i class="${done ? 'done' : ''}" style="width:${Math.round(f * 100)}%"></i><b>${done ? '' : `<span data-until="${q.end}">${C.dur(C.remaining(q))}</span>`}</b></div></div>
+        <div class="bt one">${done ? `<button class="upg" data-act="pbdone" data-v="${key}">Complete</button>` : `<button class="upg" data-act="pbspeed" data-v="${key}">Speed Up</button>`}</div></div>`; }
+    if (!k) return head + `<div class="tbl">${stat}</div><div class="maxed">Fully researched</div></div>`;
+    const row = (icon, txt, ok, kind, need) => `<div class="cr ${ok ? '' : 'bad'}"><span class="ic">${icon}</span><span class="ct">${txt}</span>${ok ? '<b class="ok">\u2714</b>' : kind ? `<button class="obtain" data-act="pbobtain" data-v="${kind}|${need}">Obtain</button>` : '<b class="no">\u2716</b>'}</div>`;
     const prev = t ? B[0] + '.' + (t - 1) : null;
-    const rows = (C.ecoKey && C.ecoKey(key) ? C.ecoReqRows(key, row) : prev ? row(B[1], `Lv.5 ${C.esc(B[3][t - 1][0])}`, C.pbLv(prev) >= 5) : '') +   // 1.12: Economy nodes: previous node 10/10 + Performance Lab level
+    const rows = (C.ecoKey && C.ecoKey(key) ? C.ecoReqRows(key, row) : prev ? row(C.pathBadge ? C.pathBadge(B[0], 20) : B[1], `Lv.5 ${C.esc(B[3][t - 1][0])}`, C.pbLv(prev) >= 5) : '') +
       row('<i class="cpi"></i>', `<span class="${car.cp >= k.cp ? '' : 'short'}">${C.full(car.cp)}</span>/${C.full(k.cp)}`, car.cp >= k.cp, 'cp', k.cp) +
-      (k.cash ? row('💵', `<span class="${car.cash >= k.cash ? '' : 'short'}">${C.full(car.cash)}</span>/${C.full(k.cash)}`, car.cash >= k.cash, 'cash', k.cash) : '');
+      (k.cash ? row(C.kCash ? C.kCash(20) : '💵', `<span class="${car.cash >= k.cash ? '' : 'short'}">${C.full(car.cash)}</span>/${C.full(k.cash)}`, car.cash >= k.cash, 'cash', k.cash) : '');
     const ok = un && car.cp >= k.cp && car.cash >= k.cash && (!C.ecoLabOK || C.ecoLabOK(key)), slot = pbq().length < C.pbSlots(), waitDone = !slot && pbq().some(z => z.end <= C.now());
-    const help = 0, fw = C.freeWindow ? C.freeWindow({ key, start: 0, end: 0 }) : 0;   // 1.12: original time shown; Helpers act after the research starts
-    return head + `<h3 class="jh" style="text-align:center">Cost</h3><div class="tbl">${rows}</div>
-      <div class="orig pbo"><span>${ok && !slot ? (waitDone ? 'Complete a finished research first' : 'All research slots are busy') : ''}</span><span>Original Time: ${C.dur(tm)}${fw ? `<em class="pbfree">Free finish: the last ${C.dur(fw)}</em>` : ''}</span></div>
-      <div class="bt2"><button class="btn fin2" data-act="pbinstant" data-v="${key}" ${ok ? '' : 'disabled'}>Finish Now<br><em class="${C.acct().gold < C.coinsFor(tm) ? 'short' : ''}">${C.GEM} ${C.full(C.coinsFor(tm))}</em></button>
-      <button class="btn go" data-act="${slot ? 'pbgo' : 'pbqfull'}" data-v="${key}" ${ok && (slot || waitDone) ? '' : 'disabled'}>Research<br><em>⏱ ${C.dur(tm - help)}</em></button></div>`;   // 1.11.01 (QA-192, 194): Staff Help shown and taken off; blue like the building card
-  }, { popup: true });
+    const tmIco = '<svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="13" r="8.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 9v4.4l2.8 1.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M9.6 2.8h4.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    return head + `<div class="tbl">${stat}<div class="costh">Cost</div>${rows}</div>
+      <div class="orig"><span>${ok && !slot ? (waitDone ? 'Complete a finished research first' : 'All research slots are busy') : ''}</span><span>Original Time: ${C.dur(tm)}</span></div>
+      <div class="bt"><button class="fin" data-act="pbinstant" data-v="${key}" ${ok ? '' : 'disabled'}><span>Finish Now</span><span><em class="${C.acct().gold < C.coinsFor(tm) ? 'short' : ''}">${C.GEM} ${C.full(C.coinsFor(tm))}</em></span></button>
+      <button class="upg" data-act="${slot ? 'pbgo' : 'pbqfull'}" data-v="${key}" ${ok && (slot || waitDone) ? '' : 'disabled'}><span>Research</span><span>${tmIco} ${C.dur(tm)}</span></button></div></div>`;   // 1.13: no "Free finish" line (the free finish still works)
+  }, { modal: true });
 
   // ---------- speed-up items in Finish Now ----------
   // the speed-up items that cover the time left, biggest first; null if they can't
@@ -125,8 +129,8 @@
     const ks = CR().filter(k => crateGives(k, kind) > 0);
     const rows = ks.map(k => `<div class="mrw">${C.itemTiles({ [k]: 1 })}<div><b>${C.esc(C.XN[k][1])}</b><small>Owned: ${inv[k]} · gives ${kind === 'cp' ? C.full(crateGives(k, kind)) + ' CP' : C.money(crateGives(k, kind))}</small></div><button class="btn sm2 pri" data-act="mruse" data-v="${k}|${kind}">Use</button></div>`).join('');
     return `<div class="mrhd"><p>Need <b class="short">${C.full(Math.max(0, need - have))}</b> ${kind === 'cp' ? 'Coaching Points' : 'Booster $'} to proceed.</p><div class="bq-bar big"><i style="width:${Math.round(f * 100)}%"></i><span>${C.full(have)} / ${C.full(need)}</span></div></div>
-      ${rows || `<p class="note">${kind === 'cp' ? 'Coaching Points come from the Performance Lab (collect them on campus), matches and Missions.' : 'No Booster Crates in your Inventory. Booster $ come from the Clubhouse, home matches and Missions.'}</p>`}
-      ${rows ? `<button class="btn full pri" data-act="mrall" data-v="${kind}|${need}" style="background:#16a34a">Replenish All</button>` : `<button class="btn full sec2" data-act="${kind === 'cp' ? 'bgo' : 'storeat'}" data-v="${kind === 'cp' ? 'lab' : 'items'}">${kind === 'cp' ? 'Go to the Performance Lab' : 'Store'}</button>`}`; }, { popup: true });
+      ${rows || `<p class="note">${kind === 'cp' ? "Coaching Points come from the Coaches' Office (collect them on campus), matches and Missions." : 'No Booster Crates in your Inventory. Booster $ come from the Clubhouse, home matches and Missions.'}</p>`}
+      ${rows ? `<button class="btn full pri" data-act="mrall" data-v="${kind}|${need}" style="background:#16a34a">Replenish All</button>` : `<button class="btn full sec2" data-act="${kind === 'cp' ? 'bgo' : 'storeat'}" data-v="${kind === 'cp' ? 'hq' : 'items'}">${kind === 'cp' ? "Go to the Coaches' Office" : 'Store'}</button>`}`; }, { popup: true });
   A.pbobtain = v => { const [k, n] = v.split('|'); C.openMissing(k, +n); };
   A.mruse = v => { const [k, kind] = String(v || 'crate|cash').split('|'), got = openOne(k, kind); if (got) { congrats(`+${kind === 'cp' ? C.full(got) + ' Coaching Points' : C.money(got)}`); C.ui.refresh(); } };
   const plan = (kind, short) => { const inv = C.meta().inv, ks = CR().filter(k => crateGives(k, kind) > 0).sort((a, b) => crateGives(a, kind) - crateGives(b, kind)), use = {}; let got = 0;

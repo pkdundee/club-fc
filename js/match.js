@@ -97,7 +97,7 @@
       ${(mine => { const opp = `<div><h4>${C.esc(oppT.name)} · ${M.opp.form}</h4>${oppRows}</div>`; return `<div class="lus">${home ? mine + opp : opp + mine}</div>${(() => { const car = C.car(), club = C.P((car.captains || [])[0]), mc = C.P(C.matchCaptain ? C.matchCaptain() : null); return club && mc && mc.id !== club.id ? `<p class="note" style="margin:6px 12px 0">${C.esc(C.sn(club))} is on the bench: <b>${C.esc(C.sn(mc))}</b> captains today.</p>` : ''; })()}`; })(`<div><h4>${C.esc(col.short)} · ${t.form} · ${C.MENTALITY[t.ment]}</h4>${mineRows}</div>`)}
       <div class="prebtns"><button class="btn go" data-act="mtac">${C.kGlyph ? C.kGlyph('tactics', 18) : ''} Tactics</button><button class="btn go" data-act="mquick"><svg viewBox="0 0 24 24" width="18" height="18">${C.kRingG ? C.kRingG.speed : ''}</svg> Quick result</button></div>
       <p class="note resnote">Matches resume if the game closes. Abandoning one forfeits it 0–9.</p>
-      <button class="btn full pri kick" data-act="mkick">▶ Kick off <span id="cdn">${M.cd ? '· ' + M.cd : ''}</span></button>
+      <button class="btn full pri kick" data-act="mkick">▶︎ Kick off <span id="cdn">${M.cd ? '· ' + M.cd : ''}</span></button>
       ${M.cd ? '<button class="cdpause" data-act="mcdstop">Tap to stop the countdown</button>' : ''}</div><div class="pgft kpreft"><button class="backarrow" data-act="mleave" aria-label="Back"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M11 4 3 12l8 8v-5h10V9H11z" fill="#fff"/></svg></button></div>`;
   }
   function countdown() { clearInterval(M.cdT); M.cdT = setInterval(() => { if (!M || M.m) return clearInterval(M && M.cdT); if (C.ui.isOpen()) return; M.cd--; const n = C.$('#cdn'); if (n) n.textContent = M.cd > 0 ? '· ' + M.cd : ''; if (M.cd <= 0) { clearInterval(M.cdT); C.kickOff(); } }, 1000); }
@@ -170,7 +170,7 @@
     const forms = ['4-4-1', '4-3-2', '5-3-1', '4-4-2', '3-5-1'].filter(f => C.FORMATIONS[f]);
     host().insertAdjacentHTML('beforeend', `<div class="redcard" id="redc"><div class="rcard"></div><b>RED CARD</b><p>${C.esc(e.who.p.fn + ' ' + e.who.p.ln)} is sent off. ${C.esc(T.short)} are down to ${n}.</p>
       ${mine ? `<small>${T.auto ? 'Auto-manage has reorganised the team.' : 'Change your shape for ten players?'}</small><div class="rpitch" id="rpitch">${C.livePitchSVG(e.side, T.auto ? -1 : (M.redOff = e.who.i))}</div><div class="rcf">${['4-4-2', '4-3-3', '4-2-3-1', '5-3-2', '4-1-4-1'].map(f => `<button class="btn sm2 ${T.form === f ? 'pri' : ''}" data-act="mredform" data-v="${f}">${f}</button>`).join('')}</div>` : ''}
-      <button class="btn full pri" data-act="mredgo">▶ Play on</button></div>`);
+      <button class="btn full pri" data-act="mredgo">▶︎ Play on</button></div>`);
   }
   // 1.06 (QA-76): a small pitch of your players as they stand: filled slots show the shirt number, an empty slot is dashed,
   // and the sent-off player's place is a red cross until the shape changes. Attack is at the top.
@@ -208,7 +208,7 @@
         <span class="mn" id="mmin">1'</span><button class="mic" data-act="msound">${C.acct().sound ? '🔊' : '🔇'}</button></div>
       <div class="pitchw"><canvas id="pitch"></canvas></div><div class="tick" id="tick"></div>
       <div class="mkey">${[0, 1].map(i => i === M.my ? `<span>${sw(K[i])} <b>${C.esc(T[i].short)}</b> (you) <span id="mdir">attack ▲</span></span>` : `<span>${sw(K[i])} ${C.esc(T[i].short)}</span>`).join('')}</div>
-      <div class="spd spd9"><button class="mplay ${M.playing ? '' : 'paused'}" data-act="mpause" id="mpz" aria-label="Play or pause">${M.playing ? '⏸' : '▶'}</button>${[[.25, '1×'], [1, '5×'], [5, '10×'], [10, '20×']].map(([v, n]) => `<button class="${M.speed === v ? 'on' : ''}" data-act="mspeed" data-v="${v}">${n}</button>`).join('')}<button class="anl ${M.debug ? 'on' : ''}" data-act="mdebug" title="Show passes, shots and lines"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 19V5M4 19h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7 15l4-5 3 3 5-6" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><small>Analysis</small></button><button data-act="mskip" data-v="ht" ${m.half > 1 ? 'disabled' : ''}>⏭ HT</button><button data-act="mskip" data-v="ft">⏭ FT</button></div>
+      <div class="spd spd9"><button class="mplay ${M.playing ? '' : 'paused'}" data-act="mpause" id="mpz" aria-label="Play or pause">${M.playing ? '⏸︎' : '▶︎'}</button>${[[.25, '1×'], [1, '5×'], [5, '10×'], [10, '20×']].map(([v, n]) => `<button class="${M.speed === v ? 'on' : ''}" data-act="mspeed" data-v="${v}">${n}</button>`).join('')}<button class="anl ${M.debug ? 'on' : ''}" data-act="mdebug" title="Show passes, shots and lines"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 19V5M4 19h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7 15l4-5 3 3 5-6" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><small>Analysis</small></button><button data-act="mskip" data-v="ht" ${m.half > 1 ? 'disabled' : ''}>⏭ HT</button><button data-act="mskip" data-v="ft">⏭ FT</button></div>
       <div id="subpend">${C.pendingSubsHTML ? C.pendingSubsHTML(M.m) : ''}</div><div class="mbtns9 one"><button class="btn go" data-act="msubs">🔁 Team Changes</button></div><div class="mfeed" id="mfeed"></div><div class="mcd" id="mcd"></div>
       <div class="pend" id="mpend"></div></div>`;
     sizeCanvas();
@@ -219,7 +219,7 @@
   function hud() {
     const m = M.m; const sc = C.$('#msc'); if (sc) sc.textContent = `${m.score[0]} – ${m.score[1]}`;
     const mn = C.$('#mmin'); if (mn) mn.textContent = m.ht ? 'HT' : m.done ? 'FT' : C.matchMinute(m) + "'";
-    const pz = C.$('#mpz'); if (pz) pz.textContent = M.playing ? '⏸' : '▶';
+    const pz = C.$('#mpz'); if (pz) pz.textContent = M.playing ? '⏸︎' : '▶︎';
     const pd = C.$('#mpend'); if (pd) { const p = m.pending.filter(s => s.side === M.my); pd.textContent = p.length ? `🔁 ${p.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')} · at the next stoppage` : ''; }
   }
 
@@ -277,7 +277,7 @@
   // debug view (round 5): real-time speed plus pass, shot and offside-line drawing
   C.matchDebug = () => { M.debug = !M.debug; if (M.debug && !M.m.trace) M.m.trace = []; if (M.debug) C.matchSpeed(.25); const b = C.$('[data-act=mdebug]'); if (b) b.classList.toggle('on', M.debug); };
   C.matchPause = () => { if (M.cdUntil) return; M.playing = !M.playing; playBtn(); if (M.m.ht) return C.secondHalf(); };
-  function playBtn() { const b = C.$('#mpz'); if (b) { b.textContent = M.playing ? '⏸' : '▶'; b.classList.toggle('paused', !M.playing); } }
+  function playBtn() { const b = C.$('#mpz'); if (b) { b.textContent = M.playing ? '⏸︎' : '▶︎'; b.classList.toggle('paused', !M.playing); } }
   // back from Subs or the Plan (FEEDBACK 80): stays paused if it was paused; if it was playing, a 3-2-1 countdown, then play
   function resumeCountdown() { M.cdUntil = performance.now() + 3000; const el = C.$('#mcd');
     const tick = () => { if (!M || !M.cdUntil) return; const left = Math.ceil((M.cdUntil - performance.now()) / 1000);
@@ -292,7 +292,7 @@
   function halfTime() {
     const m = M.m, S = m.st, my = M.my;
     host().scrollTop = 0; host().insertAdjacentHTML('beforeend', `<div class="htwrap" id="htc"><div class="htcard"><b>Half-time</b><div class="hts">${m.teams[0].short} ${m.score[0]} – ${m.score[1]} ${m.teams[1].short}</div>
-      ${statBars(S, my)}<button class="btn full go" data-act="msubs">🔁 Team Changes</button><button class="btn full pri" data-act="m2h">▶ Second half</button></div></div>`);   // 1.11 (QA-176)
+      ${statBars(S, my)}<button class="btn full go" data-act="msubs">🔁 Team Changes</button><button class="btn full pri" data-act="m2h">▶︎ Second half</button></div></div>`);   // 1.11 (QA-176)
   }
   C.secondHalf = () => { const n = C.$('#htc'); if (n) n.remove(); C.resumeHT(M.m); M.playing = true; whistle(1); const hb = C.$('[data-act=mskip][data-v=ht]'); if (hb) hb.disabled = true; };
   function statBars(S, my) {
@@ -321,7 +321,7 @@
       <label class="fld">Formation</label><div class="forms mforms2">${Object.keys(C.FORMATIONS).map(f => `<button class="${T.form === f ? 'on' : ''}" data-act="mform" data-v="${f}">${f}</button>`).join('')}</div>
       <label class="fld">Mentality</label><div class="ments mments">${C.MENTALITY.map((x, i) => `<button class="${T.ment === i ? 'on' : ''}" data-act="mmset" data-v="${i}"><span>${MARROW[i]}</span><small>${['Ultra def', 'Defend', 'Balanced', 'Attack', 'Ultra att'][i]}</small></button>`).join('')}</div>
       <button class="btn full ${T.auto ? 'pri' : 'sec2'}" data-act="mauto" style="margin-top:12px">${T.auto ? '✔ Auto-manage is on' : 'Turn on auto-manage'}</button>
-      <p class="note">Your staff sub injured and tired players, protects or chases a lead late on, and keeps your playing-time promises.</p><button class="btn full go" data-act="back">▶ Return to match</button>`; }); };
+      <p class="note">Your staff sub injured and tired players, protects or chases a lead late on, and keeps your playing-time promises.</p><button class="btn full go" data-act="back">▶︎ Return to match</button>`; }); };
   C.openMatchPlanOld = () => { if (M.playing && !M.m.ht) M.resumeAfter = true; M.playing = false; C.ui.open('Match plan', () => { const T = M.m.teams[M.my];
     const nOn = M.m.ents.filter(e => e.side === M.my && e.on).length;
     return `${nOn < 11 ? `<div class="card" style="text-align:center;padding:8px"><b>Playing with ${nOn}</b><div class="rpitch">${C.livePitchSVG(M.my, M.redOff == null ? -1 : M.redOff)}</div><small class="mutey">✖ sent off · dashed = an empty position</small></div>` : `<div class="rpitch">${C.livePitchSVG(M.my, -1)}</div>`}<label class="fld">Formation</label><div class="instr mforms">${Object.keys(C.FORMATIONS).map(f => `<button class="${T.form === f ? 'on' : ''}" data-act="mform" data-v="${f}">${f}</button>`).join('')}</div>
@@ -351,7 +351,7 @@
         <label class="fld">2. Who comes on at ${pos}?</label>` + (ranked.length ? ranked.map(([p], i) => row(p, 'msin', p.id, `<span class="pchip" style="background:${FIT[C.fit(p, pos)]}">${p.pos}</span> ${C.FITLABEL[C.fit(p, pos)]} at ${pos} · <i class="dropi"></i> ${Math.round(p.energy)}%`, i < 2 && C.fit(p, pos) >= 3, pendIn(p) ? mark('Coming on for ' + C.esc(pendIn(p).outE.p.ln)) : '')).join('') : '<p class="note">Nobody left on the bench.</p>'); }
     return `${C.pendingSubsHTML ? C.pendingSubsHTML(m) : ''}${hurtE ? `<div class="card" style="background:#fee2e2;color:#991b1b;font-weight:800">🩹 ${C.esc(hurtE.p.fn + ' ' + hurtE.p.ln)} is hurt. Choose a replacement.</div>` : ''}
       <p class="note" style="margin-top:6px">College rules: unlimited changes. A player taken off in the first half can come back once in the second.</p>${body}
-      <button class="btn full go" data-act="back" style="margin-top:10px">▶ Return to match</button>`;
+      <button class="btn full go" data-act="back" style="margin-top:10px">▶︎ Return to match</button>`;
   }
   C.subOut = idx => { M.pickOut = idx === '' || idx == null ? null : +idx; C.ui.refresh(); };
   C.subIn = id => { const m = M.m, e = m.ents[M.pickOut], T = m.teams[M.my], pool = T.bench.concat(m.ents.filter(x => x.side === M.my && !x.on).map(x => x.p)), p = pool.find(x => x.id === id);
@@ -397,7 +397,7 @@
     if (!S || S.n !== L.sn || !f || f.md !== L.md) { liveEnd(); return; }
     C.ui.open('Match in progress', () => `<div class="card" style="text-align:center"><b style="font-size:17px">vs ${C.esc(L.opp || 'your opponent')}</b><div style="font:600 34px/1.1 Teko,sans-serif;margin:6px 0">${L.score[f.h === 0 ? 0 : 1]} – ${L.score[f.h === 0 ? 1 : 0]}</div><small class="mutey">${L.so ? 'In the penalty shootout' : 'At ' + L.min + "'"}</small></div>
       <p class="note">The game closed during this match. Resume from where it stopped, or abandon it (a 0–9 forfeit loss).</p>
-      <button class="btn full pri" data-act="mresume">▶ Resume the match</button><button class="btn full danger" style="margin-top:8px" data-act="mabandon">Abandon (forfeit 0–9)</button>`, { modal: false, popup: true }); };
+      <button class="btn full pri" data-act="mresume">▶︎ Resume the match</button><button class="btn full danger" style="margin-top:8px" data-act="mabandon">Abandon (forfeit 0–9)</button>`, { modal: false, popup: true }); };
   C.ACTS.mresume = () => { const L = C.matchLive(); if (!L) return C.ui.closeAll(); C.ui.closeAll(); C.openPreMatch(); if (!M) return;
     const [A, B] = teamPair(); M.m = C.createMatch(A, B, L.seed, matchOpts()); M.m.stepN = 0; M.replaying = true;
     const log = (L.log || []).slice().sort((a, b) => a.s - b.s); let li = 0, g = 0;
@@ -407,7 +407,7 @@
     if (L.so && M.m.needPens) { shootout(); SO.order = L.so.order.slice(); SO.started = true; SO.silent = true; for (let i = 0; i < L.so.n && !SO.done; i++) soKick(); SO.silent = false; drawShootout(); return; }
     drawLive(); const sc = C.$('#msc'); if (sc) sc.textContent = M.m.score[0] + ' – ' + M.m.score[1];
     M.m.events.filter(e => ['goal', 'yellow', 'red', 'injury', 'sub', 'penalty'].includes(e.type)).forEach(e => feed(e));
-    say('▶ Resumed. Tap play when you are ready.'); if (M.m.ht) halfTime(); M.raf = requestAnimationFrame(loop); };
+    say('▶︎ Resumed. Tap play when you are ready.'); if (M.m.ht) halfTime(); M.raf = requestAnimationFrame(loop); };
   C.ACTS.mabandon = () => C.confirm('Abandon the match?', '<p>This match counts as a <b>0–9 forfeit loss</b>: the table, results, form and Director confidence take it like any loss. This can\'t be undone.</p>', 'Abandon (forfeit)', 'mabandonok', '');
   C.ACTS.mabandonok = () => { const L = C.matchLive(); C.ui.closeAll(); if (!L) return; C.openPreMatch(); if (!M) return;
     const [A, B] = teamPair(); M.m = C.createMatch(A, B, L.seed, matchOpts()); const m = M.m; m.score = M.my === 0 ? [0, 9] : [9, 0]; m.done = true; m.forfeit = true;
@@ -447,7 +447,7 @@
       <div class="board tall"><div class="bpitch"><i class="half"></i><i class="circ"></i><i class="box1"></i><i class="box2"></i></div>${tokens}</div>
       <p class="note" style="margin:4px 0 0;text-align:center">Tap a player to see how they're doing, change their instruction or bring someone on.</p>
       <h3 class="jh">Subs <small class="devp">${C.esc('College rules: unlimited changes; a player taken off in the first half can come back once in the second.')}</small></h3><div class="bench">${bench || '<p class="note">Nobody left on the bench.</p>'}</div>
-      <div class="jbtns"><button class="btn ${T.auto ? 'go' : 'sec2'}" data-act="mauto">${T.auto ? '✔ Auto-manage' : 'Auto-manage: off'}</button><button class="btn pri" data-act="back">▶ Return to match</button></div></div>`; }
+      <div class="jbtns"><button class="btn ${T.auto ? 'go' : 'sec2'}" data-act="mauto">${T.auto ? '✔ Auto-manage' : 'Auto-manage: off'}</button><button class="btn pri" data-act="back">▶︎ Return to match</button></div></div>`; }
   function pickHTML(idx) { const m = M.m, my = M.my, e = m.ents[idx]; if (!e || !e.on) return '<p class="note">That player is no longer on the pitch.</p><button class="btn full go" data-act="back">Back</button>';
     const pos = e.slot.pos, FIT = ['', '#dc2626', '#f97316', '#eab308', '#84cc16', '#16a34a'], pendIn = p => m.pending.find(s => s.side === my && s.inP === p), po = m.pending.find(s => s.side === my && s.outE === e);
     // 1.10.03 (QA-164): Show subs = bring someone on; Show XI = swap positions with a team-mate on the pitch
@@ -514,7 +514,7 @@
       : SO.started ? `<div class="prebtns"><button class="btn sec2" data-act="sofast">${SO.fast ? '1×' : '⏩ Fast'}</button><button class="btn sec2" data-act="soquick">⏭ Quick result</button></div>`
       : `<h4 class="jh">Your takers (in order; the first 5, then sudden death)</h4><div class="card sotks">${list}</div>
         <div class="prebtns"><button class="btn sec2" data-act="soauto">🧢 Auto (staff pick)</button><button class="btn sec2" data-act="soquick">⏭ Quick result</button></div>
-        <button class="btn full pri kick" data-act="sostart">▶ Take the penalties</button>`}</div>`;
+        <button class="btn full pri kick" data-act="sostart">▶︎ Take the penalties</button>`}</div>`;
   }
   C.openReport = (md, fresh) => C.ui.open(fresh ? 'Full time' : 'Match report', () => reportHTML(C.sea().reports[md], fresh));
   function reportHTML(r, fresh) {
