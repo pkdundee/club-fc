@@ -10,7 +10,7 @@
   const PBPOW = 60;   // Program Power per research level
   C.pbPower = () => C.pbTotal() * PBPOW;
   // 1.06 (QA-92): research is one of the Program Power parts (screens.js C.powerParts), so it isn't added again here
-  const val = (n, lv) => n[1] === 'slot' ? (lv ? n[4] : '—') : '+' + Math.round(lv * n[2] * 1000) / 10 + '% ' + n[4];
+  const val = (n, lv) => n[1] === 'slot' ? (lv ? n[4] : '—') : n[1] === 'fuzz' ? '±' + lv + ' narrower rating range' : '+' + Math.round(lv * n[2] * 1000) / 10 + '% ' + n[4];
   C.pbAffordable = key => { const to = C.pbLv(key) + 1, k = C.pbCost(key, to), car = C.car(); return car.cp >= k.cp && car.cash >= k.cash; };
   const open = key => { const { n } = node(key); return C.pbUnlocked(key) && C.pbLv(key) < n[3] && !C.pbInQueue(key); };
   // recommended next research: an open node, affordable first, then the cheapest

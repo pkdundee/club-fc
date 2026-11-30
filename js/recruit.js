@@ -59,7 +59,7 @@
     let want = year === 1 && rel < 2 ? 'squad' : rel >= 6 || sub === 'down' ? 'starter' : 'rotation';
     if (year >= 3 && want === 'squad') want = 'rotation';
     const kit = KITS[Math.floor(r() * KITS.length)];
-    Object.assign(p, { src, from, ask, want, kit, u: r(), scouted: src === 'camp', interest: Math.round(40 + r() * 30 + C.level('dorms') + C.eff('academic') + (src === 'camp' ? 10 : 0)), deal: { round: 0, last: null, low: 0 } });
+    Object.assign(p, { src, from, ask, want, kit, u: r(), scouted: src === 'camp', interest: Math.round(40 + r() * 30 + (src === 'camp' ? 10 : 0)), deal: { round: 0, last: null, low: 0 } });
     const t = C.now();
     const ck = C.rclock(), car1 = C.car();
     if (src === 'inbox') p.expM = ck + 3;   // 1.08: an application waits 3 of your matches
@@ -96,7 +96,7 @@
   const drop = id => { const R = rec(); R.list = R.list.filter(x => x.id !== id); };
 
   // ---------- scouting: a range until scouted (Recruiting Office narrows it) ----------
-  const fuzz = () => Math.max(1, 4 - Math.floor(C.level("recruit") / 3) - (C.staffF('rec') > .5 ? 1 : 0));
+  const fuzz = () => Math.max(1, 4 - Math.round(C.pbv('fuzz')) - (C.staffF('rec') > .5 ? 1 : 0));   // 1.14 (boosts rule): Scouting Accuracy research, not the Recruiting Office level
   const ratingTxt = x => { if (x.scouted) return String(x.rating); const w = fuzz(), lo = x.rating - Math.round(x.u * 2 * w); return `${lo}–${lo + 2 * w}`; };
   const attrTxt = (x, v) => x.scouted ? v : '~' + round5(v);
   C.scout = id => { const car = C.car(), x = C.R(id); if (!x || x.scouted) return false; if (car.cp < SCOUT_CP) return 'cp'; car.cp -= SCOUT_CP; x.scouted = true; C.save(); return true; };
@@ -119,7 +119,7 @@
     const diff = ROLE_ORDER.indexOf(o.role) - ROLE_ORDER.indexOf(x.want);
     let role = diff >= 0 ? .08 + (o.role === 'starter' ? .1 : 0) : -.15 * -diff, warn = '';
     if (!credible(x, o.role)) { role = Math.min(role, o.role === 'starter' ? .02 : -.05); warn = `${better(x)} better ${x.pos}${better(x) > 1 ? 's' : ''} on your roster: less convincing.`; }
-    const appeal = C.level('dorms') * .01 + C.level('stadium') * .004 + (x.interest - 50) / 400 + C.pbv('pitch') + C.staffF('rec') * .08;
+    const appeal = C.level('stadium') * .004 + (x.interest - 50) / 400 + C.pbv('pitch') + C.staffF('rec') * .08;
     const happy = Math.min(cover, 1.25) * .85 + role + appeal;
     return { val, schol, askAmt, happy, warn, coa };
   }

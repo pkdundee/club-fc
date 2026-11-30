@@ -104,33 +104,33 @@
       desc: 'How fast training plans run, and a second training slot at Lv 10.',   // 1.03.01 (QA-27): +1.5% a level, code and card
       stats: l => [['🏋️', 'Training plan speed', '+' + pct(1.5 * l)], ['➕', 'Training slots', l >= 10 ? '+1 earned' : 'Lv 10: +1']] },
     gym: { name: 'Gym', icon: '🏋️', owner: 'program', start: 0, mult: 1.1,
-      desc: 'Strength and conditioning: faster energy recovery and fewer injuries.',
-      stats: l => [['<i class="dropi"></i>', 'Freshness recovery', '+' + pct(1.5 * l)], ['🩹', 'Injury chance', '−' + pct(l)]] },
+      desc: 'Strength and conditioning: players get their Freshness back faster. (Fewer injuries: Injury Resilience research.)',   // 1.14 boosts rule
+      stats: l => [['<i class="dropi"></i>', 'Freshness recovery', '+' + pct(1.5 * l)]] },
     med: { name: 'Sports Medicine', icon: '🩺', owner: 'program', start: 0, mult: 1.1,
-      desc: 'Faster recovery from injuries, and physio and team sessions after matches.',
-      stats: l => [['⏱', 'Chance of a faster injury recovery', pct(3 * l)], ['🩺', 'Physio sessions', '+1 every 3 matches'], ['👥', 'Team sessions', '+1 every 3 matches']] },
+      desc: 'Physio and team sessions after matches. (Shorter injuries: Rehab research.)',   // 1.14 boosts rule
+      stats: l => [['🩺', 'Physio sessions', '+1 every 3 matches'], ['👥', 'Team sessions', '+1 every 3 matches']] },
     lab: { name: 'Performance Lab', icon: '🔬', owner: 'program', start: 0, mult: 1.15,
       desc: 'Sports science and data. Runs your Playbook research: a second research slot at Lv 10, and its level sets which Economy research you can start.',
       stats: l => [['🔬', 'Research', l >= 10 ? '2 research slots' : 'Lv 10: a 2nd research slot'], ['📈', 'Economy research up to', 'Lv ' + l]] },   // 1.13: CP moved to the Coaches' Office   // 1.12: research speed moved into Research Time research
     recruit: { name: 'Recruiting Office', icon: '✉️', owner: 'program', start: 0, mult: 1.15,
-      desc: 'More applications, sharper scouting and more campus jobs to offer recruits.',
-      stats: l => [['📨', 'Applications / day', 3 + l], ['🔍', 'Rating range', '±' + Math.max(1, 4 - Math.floor(l / 3))], ['💼', 'Campus job places', 2 + Math.floor(l / 3)]] },
+      desc: 'More applications and more campus jobs to offer recruits. (Sharper scouting: Scouting Accuracy research.)',   // 1.14 boosts rule
+      stats: l => [['📨', 'Applications / day', 3 + l], ['💼', 'Campus job places', 2 + Math.floor(l / 3)]] },
     video: { name: 'Analysis Suite', icon: '🎞', owner: 'program', start: 0, mult: 1.15,
-      desc: "Coaches' film and opponent analysis: a report before every match, and an edge against the side you scouted.",   // 1.03: listed effects weren't applied; the card shows only the truth
-      stats: l => [['📄', 'Opponent report', l ? 'Before every match' : '—'], ['🎯', 'Shooting, defending, passing v the scouted side', '+' + pct(.1 * l)]] },
+      desc: "Coaches' film and opponent analysis: a report before every match. (The edge against the scouted side: Opposition Analysis research.)",   // 1.14 boosts rule   // 1.03: listed effects weren't applied; the card shows only the truth
+      stats: l => [['📄', 'Opponent report', l ? 'Before every match' : '—']] },
     media: { name: 'Media Center', icon: '📡', owner: 'school', start: 0, mult: 1.1,
       desc: 'Broadcasts and streams your matches, and gets the program noticed. Earns money after every home match and adds Reputation for every win.',
       stats: l => [['📺', 'Broadcast money / home match', C.money(C.broadcastPay(l, false, C.car ? (C.car() || {}).tier || 5 : 5))], ['🏆', 'After a win', '×1.5'], ['⭐', 'Reputation from wins', '+' + pct(C.mediaRep(l))]] },
     dorms: { name: 'Dorms', icon: '🏠', owner: 'school', start: 0, mult: 1.1,
-      desc: 'Campus life: bigger roster, more appeal to recruits, and Helpers: students who walk over and speed up every construction and research job.',
-      stats: l => [['👕', 'Roster size', Math.min(28, 24 + Math.ceil(l / 3))], ['🏠', 'Housing places', 1 + Math.floor(l / 3)], ['💛', 'Recruit appeal', '+' + pct(l)],
+      desc: 'Campus life: bigger roster, housing, and Helpers: students who walk over and speed up every construction and research job.',
+      stats: l => [['👕', 'Roster size', Math.min(28, 24 + Math.ceil(l / 3))], ['🏠', 'Housing places', 1 + Math.floor(l / 3)],
         ['🤝', 'Helpers', (() => { const S = C.ECON.staffHelp; return S && S.on ? Math.max(0, Math.min(S.max, S.base + Math.floor(l * S.perDorms))) : 'off'; })()]] },   // 1.12: Helpers: N (1 a Dorms level)
     academic: { name: 'Academic Center', icon: '📚', owner: 'school', start: 0, mult: 1.2,
-      desc: "Every player's package, grades and wellbeing in one place. Support here keeps players happy and impresses recruits.",
-      stats: l => [['📚', 'Academic aid', '+' + pct(l)], ['😀', 'Morale after each match', '+' + (l * .1).toFixed(1)], ['🚪', 'Transfer portal risk', '−' + pct(Math.min(30, l * 1.5))], ['💛', 'Recruit interest', '+' + l]] },
+      desc: "Every player's package and grades in one place. Academic aid for recruits, and players are less likely to enter the portal.",   // 1.14 boosts rule
+      stats: l => [['📚', 'Academic aid', '+' + pct(l)], ['🚪', 'Transfer portal risk', '−' + pct(Math.min(30, l * 1.5))]] },
     kitroom: { name: 'Kit Room', icon: '🎒', owner: 'program', start: 0, mult: 1.1,
-      desc: 'Where your gear lives. New pieces are delivered here, and its level sets how far gear can be upgraded.',
-      stats: l => [['📦', 'New gear', l ? 'Every ' + Math.max(8, 26 - l * 2) + 'h' : '—'], ['⬆', 'Gear upgrade limit', 'Lv ' + (2 + l * 2)], ['✨', 'Better gear chance', '+' + pct(Math.min(15, l))]] },
+      desc: 'Where your gear lives. New pieces are delivered here, and its level sets how far gear can be upgraded. (Better gear chance: Kit Deals research.)',   // 1.14 boosts rule
+      stats: l => [['📦', 'New gear', l ? 'Every ' + Math.max(8, 26 - l * 2) + 'h' : '—'], ['⬆', 'Gear upgrade limit', 'Lv ' + (2 + l * 2)]] },
     booster: { name: 'Clubhouse', icon: '🥂', owner: 'school', start: 0, mult: 1.0,
       desc: 'Where players relax and supporters meet. Fundraisers here bring in Booster $ every hour.',
       stats: l => [['💵', 'Booster $ / hour', C.money(C.prod.booster(l))], ['📦', 'Storage', C.STORE_HOURS(l).toFixed(1) + 'h']] },
@@ -152,9 +152,9 @@
   C.BTYPE = { hq: 'economy', booster: 'economy', media: 'economy', lab: 'economy', recruit: 'economy', transport: 'economy', academic: 'economy',
     stadium: 'soccer', training: 'soccer', gym: 'soccer', med: 'soccer', video: 'soccer', nutrition: 'soccer', kitroom: 'soccer', dorms: 'soccer', skills: 'soccer' };
   C.BJOB = { hq: 'Leads the campus: no building goes above it', stadium: 'Seats, gate money and home advantage', training: 'Training plan speed and a training slot',
-    gym: 'Freshness recovery, fewer injuries', med: 'Faster injury recovery', lab: 'Makes Coaching Points', recruit: 'Applications and scouting',
-    video: 'Opponent reports (coming later)', media: 'Broadcast money and Reputation', dorms: 'Roster size and recruit appeal',
-    academic: 'Academic aid and player wellbeing', kitroom: 'Gear deliveries and upgrades', booster: 'Fundraising: Booster $ every hour',
+    gym: 'Freshness recovery', med: 'Physio and team sessions', lab: 'Research slots and Economy gates', recruit: 'Applications and campus jobs',
+    video: 'Opponent reports', media: 'Broadcast money and Reputation', dorms: 'Roster size, housing and Helpers',
+    academic: 'Academic aid and portal risk', kitroom: 'Gear deliveries and upgrades', booster: 'Fundraising: Booster $ every hour',
     transport: 'Fresher legs on away days', nutrition: 'Faster physical growth', skills: 'Skills mini-games (coming later)' };
 
   // Cost to reach level `to` (Booster $, Coaching Points) and build time in seconds.

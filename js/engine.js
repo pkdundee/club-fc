@@ -68,7 +68,25 @@
   const keepSkill = (m, e) => e ? (eff(m, e, 'stp') * .5 + eff(m, e, 'ref') * .3 + eff(m, e, 'psn') * .2) : 10;
 
   // ---------- shape: where a player wants to be (compact block that shifts with the ball, Q20b) ----------
+  // 1.14 (QA-283): set pieces. At a corner (or a free kick within 30 m) the attacking side sends its centre-backs, strikers and an
+  // attacking midfielder into the box (full-backs and the holding midfielder stay back); the defending side packs the box, one forward up.
+  function spPlan(m) { const r = m.restart || m.spLast; if (!r || !['corner', 'freekick'].includes(r.type)) return null;
+    if (r.type === 'freekick' && Math.hypot(PW / 2 - r.x, goalY(r.side) - r.y) > 30) return null;
+    if (m.sp && m.sp.r === r) return m.sp;
+    const s = r.side, gy = goalY(s), dir = gy > PL / 2 ? -1 : 1, near = r.x < PW / 2 ? -1 : 1, T = m.teams[s];
+    const at = active(m, s).filter(e => e.slot.pos !== 'GK'), aerial = e => (e.p.a.phy || 40) + (e.p.a.str || 0) * .5;
+    const keep = new Set(at.filter(e => ['LB', 'RB', 'DM'].includes(e.slot.pos)).slice(0, T.ment >= 3 ? 1 : 2));
+    if (keep.size < 2) at.filter(e => e.slot.pos === 'CM' && !keep.has(e)).slice(0, 2 - keep.size).forEach(e => keep.add(e));
+    const up = at.filter(e => !keep.has(e)).sort((a, b) => aerial(b) - aerial(a));
+    const taker = r.type === 'corner' ? at.filter(e => !['CB', 'ST'].includes(e.slot.pos)).sort((a, b) => (b.p.a.pas || 0) - (a.p.a.pas || 0))[0] : null;
+    const box = up.filter(e => e !== taker).slice(0, r.type === 'corner' ? 6 : 4);
+    const SP = [[near * 4, 5], [-near * 4, 6], [0, 11], [0, 5.5], [-near * 9, 9], [near * 2, 16]];   // near post, far post, penalty spot, 6-yard centre, back post, edge
+    const pos = new Map(); box.forEach((e, i) => { const [ox, oy] = SP[i]; pos.set(e, [PW / 2 + ox, gy + dir * oy]); });
+    const def = active(m, 1 - s).filter(e => e.slot.pos !== 'GK'), stayUp = def.filter(e => e.slot.pos === 'ST').slice(0, m.teams[1 - s].ment >= 3 ? 2 : 1);
+    def.filter(e => !stayUp.includes(e)).forEach((e, i) => { const [ox, oy] = SP[i % SP.length]; pos.set(e, [PW / 2 + ox * .9 + (i >= SP.length ? 3 : 0), gy + dir * Math.max(3, oy - 1.2)]); });
+    m.sp = { r, taker, pos, until: m.t + (r.type === 'corner' ? 8.5 : 4.5) }; return m.sp; }
   function homePos(m, e) {
+    const sp = (m.pause > 0 || (m.sp && m.t < m.sp.until)) ? spPlan(m) : null; if (sp && sp.pos.has(e)) return sp.pos.get(e);
     const T = m.teams[e.side], att = m.poss === e.side, by = e.side === 0 ? m.ball.y / PL : 1 - m.ball.y / PL, bx = e.side === 0 ? m.ball.x / PW : 1 - m.ball.x / PW;
     let depth;
     if (e.slot.pos === 'GK') depth = .02 + Math.max(0, by - .5) * .12;
@@ -80,6 +98,10 @@
         depth = line + (e.slot.y - .17) * .7 + (e.instr - 2) * .035;
         if (['LB', 'RB'].includes(e.slot.pos) && by > .5) depth += .1;            // full-backs overlap
         if (['ST', 'LW', 'RW', 'AM'].includes(e.slot.pos)) depth += .04 + (e.instr - 2) * .02;   // runs in behind
+        // 1.14 (QA-280): strikers hold the last line once the ball is past their own third (both strikers in a two)
+        if (e.slot.pos === 'ST' && by > .35 && m.off) depth = Math.max(depth, (m.off[e.side] - 1.5 - (e.instr < 2 ? 6 : 0)) / PL);
+        // 1.14 (QA-281, 282): midfielders push up behind the attack in the final third; quicker and more attacking players more so
+        if (['CM', 'AM', 'LM', 'RM'].includes(e.slot.pos) && by > .55) depth += .09 + (T.ment - 2) * .02 + (e.instr - 2) * .025 + ((e.p.a.pac || 45) - 50) / 1500;
       } else {
         // out of possession: drop off quickly. Edge of the box with the ball in midfield, inside it when they attack deep.
         const line = clamp(by - .34 + mt, .06, .36);
@@ -117,11 +139,12 @@
   // stop play; the restart happens after a short pause (subs are made here)
   function stoppage(m, type, side, x, y, secs = 1.6) { const b = m.ball; if (type === 'corner' || type === 'throw' || type === 'goalkick') say(m, side, type, ''); b.owner = null; b.fl = null; b.h = 0; b.x = x; b.y = y; m.poss = side; m.restart = { type, side, x, y }; m.pause = secs; if (type === 'corner') m.st.corners[side]++; }
   function doRestart(m) {
-    const r = m.restart; m.restart = null; applySubs(m); manage(m);
+    const r = m.restart; m.restart = null; m.spLast = r; applySubs(m); manage(m);
     if (r.type === 'kickoff') return kickoff(m, r.side);
     const pool = active(m, r.side).filter(e => r.type === 'goalkick' ? e.slot.pos === 'GK' : e.slot.pos !== 'GK');
     let k = pool[0], bd = 1e9; for (const e of pool) { const d = Math.hypot(e.x - r.x, e.y - r.y); if (d < bd) { bd = d; k = e; } }
     if (!k) return kickoff(m, r.side);
+    if (r.type === 'corner') { const sp = spPlan(m); if (sp && sp.taker && sp.taker.on) k = sp.taker; }   // 1.14 (QA-283): the best crosser takes corners
     k.x = clamp(r.x, .5, PW - .5); k.y = clamp(r.y, 0, PL); k.vx = k.vy = 0; m.ball.x = k.x; m.ball.y = k.y; own2(m, k);
     if (r.type === 'corner') { k.dec = .4; k.force = 'cross'; }
     else if (r.type === 'freekick' && Math.hypot(PW / 2 - r.x, goalY(r.side) - r.y) < 28) { k.dec = .5; k.force = m.rng() < .45 ? 'shot' : null; k.fk = k.force === 'shot'; }
@@ -134,7 +157,7 @@
     if (y > PL || y < 0) {
       const attacking = (y > PL ? 0 : 1);       // the side attacking that goal
       if (lastSide === attacking) return stoppage(m, 'goalkick', other, PW / 2 + (m.rng() - .5) * 10, y > PL ? PL - 5.5 : 5.5, 2);
-      return stoppage(m, 'corner', other, x < PW / 2 ? 0 : PW, y > PL ? PL : 0, 2.2);
+      return stoppage(m, 'corner', other, x < PW / 2 ? 0 : PW, y > PL ? PL : 0, 5);   // 1.14: time to send the big players up
     }
     stoppage(m, 'throw', other, x < PW / 2 ? 0 : PW, clamp(y, 2, PL - 2), 1.2);
   }
@@ -177,6 +200,8 @@
     if (prog > .7 && wide && m.rng() < (ang < .26 ? .6 : .22)) return cross(m, e);
     const c = choosePass(m, e, prog, press);
     if (prog > .55 && press > 2.5 && m.rng() < .35 + (eff(m, e, 'dri') - 40) / 150) { e.dec = .5 + m.rng() * .5; e.carry = 1; return; }  // run at them
+    // 1.14 (QA-279, 281): a forward with space doesn't lay it back: they carry it at the defence (better dribblers more often) or shoot
+    if (c && (c.fwd < -3 || (e.slot.pos === 'ST' && c.t.slot.pos === 'ST' && c.fwd < 4 && !c.thru)) && ['ST', 'LW', 'RW', 'AM'].includes(e.slot.pos) && press > 1.5 && m.rng() < (press > 2.5 ? .6 : .2) + (eff(m, e, 'dri') - 45) / 120) { e.dec = .45 + m.rng() * .4; e.carry = 1; return; }
     if (c && (press < 4 || m.rng() < .75)) return pass(m, e, c);
     e.dec = .4 + m.rng() * .6; e.carry = 1;
   }
@@ -195,16 +220,20 @@
       if (t === e) continue; const o = option(m, e, t); if (o.dist < 4 || o.dist > maxD) continue;
       if (t.slot.pos === 'GK' && !(press < 3 && prog < .33)) continue;            // back to the keeper only when pressed deep
       if (o.offs && m.rng() > offMiss) continue;                                    // good passers don't find offside runners
-      if (prog > .66 && o.fwd < -6) { if (o.dist < fb && GRP(t.slot.pos) !== 'cb') { fb = o.dist; fallback = o; } continue; } // final third: recycle only if blocked
+      const cut = prog > .8 && ['st', 'w', 'am'].includes(g) && ['cm', 'am', 'w'].includes(GRP(t.slot.pos)) && o.fwd > -16 && o.open > 4 && t !== e.gotFrom;   // 1.14 (QA-279): the cut-back to a midfielder arriving
+      if (prog > .66 && o.fwd < -6 && !cut) { const back2 = t === e.gotFrom && m.t - (e.gotAt || -99) < 5 ? 15 : 0; if (o.dist + back2 < fb && GRP(t.slot.pos) !== 'cb') { fb = o.dist + back2; fallback = o; } continue; } // final third: recycle only if blocked (1.14: not straight back to the passer)
       if (o.lat > 28 && o.fwd < 8 && (prog > .66 || o.open < 8)) continue;          // switches only from deep, to a free player
       const back = o.fwd < -3, safety = clamp(.55 + Math.min(o.lane, 6) * .06 + Math.min(o.open, 10) * .035 - o.dist / 120, .05, 1);
-      const sc = o.fwd / 10 * (1 + .12 * (T.ment - 2)) + safety * 3 * riskW + ((ROLE[g] || {})[GRP(t.slot.pos)] || 0) + (back ? (press < 3 ? -.3 : -1.8) : 0) + (m.rng() - .5) * .7;
+      // 1.14 (QA-279, 282): better passers look forward more; forwards rarely play it back unless pressed; no ping-pong back to the passer
+      const fwdW = (1 + .12 * (T.ment - 2)) * (.8 + (e.p.a.pas || 45) / 250), atk = ['st', 'w', 'am'].includes(g);
+      const ret = t === e.gotFrom && m.t - (e.gotAt || -99) < 5 ? (press < 2.5 ? -2 : -3.2) : 0;
+      const sc = o.fwd / 10 * fwdW + safety * 3 * riskW + ((ROLE[g] || {})[GRP(t.slot.pos)] || 0) + (cut ? -.2 : back ? (press < 3 ? (atk ? -1.4 : -.3) : (atk ? -2.6 : -1.8)) : 0) + ret + (g === 'st' && GRP(t.slot.pos) === 'st' && o.fwd < 4 ? -2.2 : 0) + (m.rng() - .5) * .7;   // strikers don't square it to each other
       if (sc > bs) { bs = sc; best = o; }
       // through ball: a runner near the line with space behind the defence
       if (['st', 'w', 'am'].includes(GRP(t.slot.pos)) && !o.offs && m.off && depthOf(side, t.y) > m.off[side] - 4 && depthOf(side, e.y) < m.off[side] - 3) {
         const pd = Math.min(PL - 7, m.off[side] + 6 + m.rng() * 4), px = clamp(t.x + (PW / 2 - t.x) * .2, 4, PW - 4), py = side === 0 ? pd : PL - pd;
         const space = nearest(m, 1 - side, px, py)[1], gk = gkOf(m, 1 - side), gkd = gk ? Math.hypot(gk.x - px, gk.y - py) : 99;
-        if (space > 5 && gkd > 9 && Math.hypot(px - e.x, py - e.y) < 40) { const ts = 1.4 + (pd - depthOf(side, e.y)) / 12 + (eff(m, e, 'pas') - 45) / 40 + (m.rng() - .5) * .6;
+        if (space > 5 && gkd > 9 && Math.hypot(px - e.x, py - e.y) < 40) { const ts = 1.4 + (pd - depthOf(side, e.y)) / 12 + (eff(m, e, 'pas') - 45) / 40 + (m.rng() - .5) * .6 + (t === e.gotFrom && m.t - (e.gotAt || -99) < 5 ? -2.5 : 0);
           if (ts > bs) { bs = ts; best = Object.assign({}, o, { thru: { x: px, y: py }, dist: Math.hypot(px - e.x, py - e.y) }); } }
       }
     }
@@ -248,7 +277,8 @@
   function cross(m, e) {
     const side = e.side, gy = goalY(side), box = active(m, side).filter(t => t !== e && Math.abs(t.y - gy) < 18 && t.slot.pos !== 'GK');
     m.st.passes[side]++; e.st.pa++; const b = m.ball; b.owner = null;
-    const tgt = box.length ? box[Math.floor(m.rng() * box.length)] : null, tx = tgt ? tgt.x : PW / 2 + (m.rng() - .5) * 12, ty = gy - dirOf(side) * (6 + m.rng() * 6);
+    const aw = t => Math.pow(Math.max(5, (t.p.a.phy || 40) + (t.p.a.sho || 30) * .4), 2), tot = box.reduce((a, t) => a + aw(t), 0); let pick = m.rng() * tot, tgt0 = null; for (const t of box) { pick -= aw(t); if (pick <= 0) { tgt0 = t; break; } }   // 1.14: aim for the best in the air
+    const tgt = box.length ? (tgt0 || box[0]) : null, tx = tgt ? tgt.x : PW / 2 + (m.rng() - .5) * 12, ty = gy - dirOf(side) * (6 + m.rng() * 6);
     b.fl = { type: 'cross', fx: b.x, fy: b.y, tx, ty, t: 0, dur: .9, from: e, tgt, h: 1 };
   }
   function shoot(m, e, d, pen) {
@@ -285,9 +315,9 @@
       if (f.res === 'thru') {   // race for a ball played into space: the runner, a defender or the keeper
         const [o, od] = nearest(m, 1 - f.from.side, f.tx, f.ty), rd = Math.hypot(f.tgt.x - f.tx, f.tgt.y - f.ty);
         if (o && od < rd && od < 4) { if (o.slot.pos === 'GK') { o.st.sv++; say(m, o.side, 'claim', o); } else o.st.int++; o.x = f.tx; o.y = f.ty; b.x = f.tx; b.y = f.ty; own2(m, o); o.dec = .5; return; }
-        f.from.st.pc++; m.st.cmp[f.from.side]++; m.last[f.from.side] = { e: f.from, t: m.t }; f.tgt.x = f.tx; f.tgt.y = f.ty; b.x = f.tx; b.y = f.ty; own2(m, f.tgt); f.tgt.dec = .3 + m.rng() * .3; f.tgt.carry = 1; return;
+        f.from.st.pc++; m.st.cmp[f.from.side]++; m.last[f.from.side] = { e: f.from, t: m.t }; f.tgt.gotFrom = f.from; f.tgt.gotAt = m.t; f.tgt.x = f.tx; f.tgt.y = f.ty; b.x = f.tx; b.y = f.ty; own2(m, f.tgt); f.tgt.dec = .3 + m.rng() * .3; f.tgt.carry = 1; return;
       }
-      if (f.res === 'ok') { f.from.st.pc++; m.st.cmp[f.from.side]++; m.last[f.from.side] = { e: f.from, t: m.t }; }
+      if (f.res === 'ok') { f.from.st.pc++; m.st.cmp[f.from.side]++; m.last[f.from.side] = { e: f.from, t: m.t }; f.tgt.gotFrom = f.from; f.tgt.gotAt = m.t; }
       if (f.res === 'int') { f.tgt.st.int++; say(m, f.tgt.side, 'int', f.tgt); }
       if (f.res === 'int') { f.tgt.x = b.x; f.tgt.y = b.y; } else { b.x = f.tgt.x; b.y = f.tgt.y; }
       own2(m, f.tgt); f.tgt.dec = .35 + m.rng() * .6; f.tgt.carry = 0; return;
@@ -400,7 +430,7 @@
     const b = m.ball;
     if (m.pause > 0) {
       m.pause -= dt;
-      for (const e of active(m)) { const h = homePos(m, e); moveTo(e, h[0], h[1], 4, dt); }
+      for (const e of active(m)) { const h = homePos(m, e); moveTo(e, h[0], h[1], m.restart && ['corner', 'freekick'].includes(m.restart.type) ? 7 : 4, dt); }
       if (m.pause <= 0 && m.restart) doRestart(m);
     } else {
       if (b.fl) { const f = b.fl; f.t += dt; const k = Math.min(1, f.t / f.dur);

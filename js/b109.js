@@ -44,12 +44,12 @@
   const oApply = C.applyResult;
   C.applyResult = (m, f) => { const rep = oApply(m, f); C.car().squad.forEach(p => { if (C.wishActive(p)) { const pen = p.wishPen || 0; if (pen < 8) { p.wishPen = pen + 2; p.morale = Math.max(10, (p.morale || 60) - 2); } } }); C.save(); return rep; };
   // 1.09: the Academic Center's morale after each match (+0.1 a level)
-  const oApply2 = C.applyResult; C.applyResult = (m, f) => { const rep = oApply2(m, f), a = C.eff('academic') * .1; if (a) C.car().squad.forEach(p => { p.morale = Math.min(100, (p.morale || 60) + a); }); return rep; };
+  const oApply2 = C.applyResult; C.applyResult = (m, f) => { const rep = oApply2(m, f), a = 0;   /* 1.14 (boosts rule): the Academic Center's morale removed (Nutrition and Morale research carry morale) */ if (a) C.car().squad.forEach(p => { p.morale = Math.min(100, (p.morale || 60) + a); }); return rep; };
   // 1.09: the Analysis Suite's opponent report (formation, the players to watch, the weak line) before every match
   C.scoutHTML = f => { if (!f || !C.eff('video')) return ''; const Se = C.sea(), ti = f.h === 0 ? f.a : f.h; let T; try { T = C.oppTeam(ti); } catch (e) { return ''; }
     const top = T.xi.slice().sort((a, b) => b.rating - a.rating).slice(0, 2), line = g => { const l = T.xi.filter(p => C.POSGROUP(p.pos) === g); return l.length ? l.reduce((s, p) => s + p.rating, 0) / l.length : 99; };
     const weak = [['def', 'defense'], ['mid', 'midfield'], ['fwd', 'attack']].sort((a, b) => line(a[0]) - line(b[0]))[0];
-    return `<div class="scout"><b>📄 Analysis Suite report · Lv ${C.eff('video')}</b><small>They play ${T.form}. Watch ${top.map(p => `${C.esc(p.fn[0] + '. ' + p.ln)} (${p.pos} ${p.rating})`).join(' and ')}. Weakest line: their ${weak[1]}. Your edge: +${(C.eff('video') * .1).toFixed(1)}% shooting, defending and passing.</small></div>`; };
+    return `<div class="scout"><b>📄 Analysis Suite report · Lv ${C.eff('video')}</b><small>They play ${T.form}. Watch ${top.map(p => `${C.esc(p.fn[0] + '. ' + p.ln)} (${p.pos} ${p.rating})`).join(' and ')}. Weakest line: their ${weak[1]}. Your edge (Opposition Analysis research): +${(C.pbv('oppan') * 100).toFixed(1)}% shooting, defending and passing.</small></div>`; };
   // giving the wanted number lifts the penalty at once
   const oSet = C.giveNumber; if (oSet) C.giveNumber = (pid, n) => { const p = C.P(pid); if (p && C.numBlocked(p, n)) return 'cherished'; const r = oSet(pid, n); if (r === 'ok' && p && p.want === n && p.wishPen) { p.morale = Math.min(100, p.morale + p.wishPen); p.wishPen = 0; C.save(); } return r; };
   const oSwap = C.swapNumber; if (oSwap) C.swapNumber = (pid, n) => { const p = C.P(pid); if (p && C.numBlocked(p, n)) return 'cherished'; const r = oSwap(pid, n); if (p && p.num === n && p.want === n && p.wishPen) { p.morale = Math.min(100, p.morale + p.wishPen); p.wishPen = 0; C.save(); } return r; };

@@ -259,7 +259,7 @@
   // only shortcuts that aren't already a tap away elsewhere (tabs, campus buttons, collect bubbles)
   // every action button opens a popup: it never leaves the map (round 6)
   // 1.10 (SCOPE_1.10 C): the building tap ring: blue Info, orange for the building's own screens, green Upgrade, light green Speed up
-  const SHORTCUTS = { hq: [['staff', 'Staff', 'bpop', 'hqstaff']], stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'tab', 'squad']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
+  const SHORTCUTS = { hq: [['staff', 'Staff', 'bpop', 'hqstaff']], stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'trainpage', '']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
   C.buildingActions = k => {
     const lvl = C.level(k), q = C.inQueue(k), ready = C.readyArrow(k), out = [];
     if (lvl) out.push({ g: 'info', label: 'Info', act: 'bldopen', v: k, col: C.kRingCol.blue });

@@ -11,6 +11,7 @@
     ['h20', 'HQ 20 · Division II', 'Every building Lv 20, research and coaches to match, a Division II squad. Start of the regular season'],
     ['h25', 'HQ 25 · Division I', 'Every building Lv 25, research and coaches to match, a Division I squad. Start of the regular season'],
     ['h29', 'HQ 29 · Division I', 'Every building Lv 29, research and coaches to match, Economy research as a free player reaching HQ 29 (1.12 test save). Start of the regular season'],
+    ['m14', 'HQ 10 · training and Team Changes (1.14)', 'The HQ 10 save in season: one plan running, a senior and a low-morale sophomore to see the Training page flags, 3 recovery kits; play a match to try drag to swap and substitute'],
     ['m13', 'HQ 10 · injuries and tasks (1.13)', 'The HQ 10 save with two starters injured (one concussion), a tired squad, and Side tasks ready to claim (two Gym upgrades, two wins): for the Medical Room, the cover and the task bar order'],
     ['h30', 'HQ 30 · Division I, maxed', 'Every building Lv 30 (the top), research nearly complete, a strong Division I squad. Start of the regular season'],
     // 1.11 Foundation (B-5): campus accounts at different stages, each tight (Booster $ for about one Coaches' Office upgrade, no speed-ups)
@@ -95,6 +96,9 @@
   const BUILD = {
     c05t: () => campusSave(5, 'tight'), c17t: () => campusSave(17, 'tight'), c17p: () => campusSave(17, 'plenty', 25000000), c25t: () => campusSave(25, 'tight'),
     c29p: () => campusSave(29, 'plenty', 88000000), c30p: () => campusSave(30, 'plenty', 92000000),
+    m14: () => { const car = levelSave(10); car.items = car.items || {}; car.items.kit = 3;   // 1.14 test save
+      const sq = car.squad.slice().sort((a, b) => b.rating - a.rating); if (sq[3]) sq[3].year = 4; const so = sq.find(p => p.year === 2) || sq[5]; if (so) { so.year = Math.max(2, so.year); so.morale = 45; }
+      const y = sq.find(p => p.year === 1); if (y && C.startPlan) { const f = Object.keys(C.attrsOf(y))[0]; C.startPlan(y.id, f); } C.save(); return car; },
     h10: () => levelSave(10), h15: () => levelSave(15), h20: () => levelSave(20), h25: () => levelSave(25), h29: () => levelSave(29), m13: () => { const car = levelSave(10), t = C.tac(), xi = t.xi.map(C.P).filter(Boolean);   // 1.13 test save
       [[xi[2], { k: 'conc', icon: '', name: 'Concussion', sev: 0, tot: 2, conc: true, season: false, physio: false, spec: false }, 2], [xi[6], { k: 'mcl', icon: '', name: 'Knee ligament (MCL) sprain', sev: 1, tot: 4, conc: false, season: false, physio: false, spec: false }, 3]]
         .forEach(([p, j, n]) => { if (p) { const F = C.FORMATIONS[t.form], i = t.xi.indexOf(p.id); j.was = { xi: true, i, pos: F[i][0] }; p.inj = n; p.injury = j; } });
@@ -121,7 +125,7 @@
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v113_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v114_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set (a variant with no save starts a new career)'}<br>

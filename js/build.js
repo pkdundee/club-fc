@@ -65,7 +65,15 @@
     if (m <= ks[0]) return F.shortRate; if (m >= ks[ks.length - 1]) return F.longRate;
     let lo = ks[0]; for (const k of ks) if (k <= m) lo = k; const hi = ks.find(k => k > m), rl = P[lo] / lo, rh = P[hi] / hi, f = (Math.log(m) - Math.log(lo)) / (Math.log(hi) - Math.log(lo));
     return rl * (1 - f) + rh * f; };
-  C.coinsFor = secs => { const m = Math.ceil(secs / 60); return m > 0 ? Math.max(E.finish.minCoins, Math.ceil(Math.round(m * C.coinRate(m) * 10) / 10)) : 0; };
+  // 1.14 (QA-285, FEEDBACK 271 #4): Finish Now costs what the Last War VIP store speed-ups covering the time would cost, 1 Coin = 1 diamond
+  // (the cheapest mix of 5 m / 1 h / 3 h / 8 h items that covers it). No balancing yet: model it once the game is where we want it.
+  const KN = {}; function itemCover(m) { const P = E.finish.points, ks = Object.keys(P).map(Number).sort((a, b) => a - b), big = ks[ks.length - 1];
+    let extra = 0; if (m > big * 2) { const n = Math.floor(m / big) - 1; extra = n * P[big]; m -= n * big; }
+    if (KN[m] == null) { const best = new Array(m + 1).fill(Infinity); best[0] = 0; for (let i = 1; i <= m; i++) for (const k of ks) best[i] = Math.min(best[i], best[Math.max(0, i - k)] + P[k]); KN[m] = best[m]; }
+    return extra + KN[m]; }
+  C.coinsFor = secs => { const m = Math.ceil(secs / 60); if (m <= 0) return 0;
+    if (E.finish.mode === 'items') return Math.max(E.finish.minCoins, itemCover(m));
+    return Math.max(E.finish.minCoins, Math.ceil(Math.round(m * C.coinRate(m) * 10) / 10)); };
   C.goldToFinish = q => C.coinsFor(C.remaining(q));
   C.isFreeFinish = q => C.remaining(q) <= FREE_FINISH;
   C.finishNow = (q, pay) => {

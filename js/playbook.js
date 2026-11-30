@@ -10,10 +10,10 @@
     ['mor', '📣', 'Morale', [['Team Morale I', 'mor', .05, 10, 'morale gains'], ['Team Morale II', 'mor', .05, 10, 'morale gains'], ['Never Say Die', 'late', .01, 5, 'performance when losing late']]],
     ['con', '💪', 'Conditioning', [['Recovery I', 'rec', .01, 10, 'energy recovery'], ['Recovery II', 'rec', .01, 10, 'energy recovery'], ['Injury Resilience', 'inj', .04, 5, 'fewer injuries']]],
     ['dev', '🏋️', 'Development', [['Training Speed I', 'trn', .01, 10, 'training speed'], ['Training Speed II', 'trn', .01, 10, 'training speed'], ['Hidden Potential', 'xp', .04, 5, 'match development']]],
-    ['scout', '🔍', 'Recruiting', [['Scouting Network', 'apps', .03, 10, 'applications'], ['Recruiting Pitch', 'pitch', .006, 10, 'offer appeal'], ['International Pipeline', 'agency', .06, 5, 'cheaper agency scouts']]],
+    ['scout', '🔍', 'Recruiting', [['Scouting Network', 'apps', .03, 10, 'applications'], ['Recruiting Pitch', 'pitch', .006, 10, 'offer appeal'], ['International Pipeline', 'agency', .06, 5, 'cheaper agency scouts'], ['Scouting Accuracy', 'fuzz', 1, 3, 'a narrower rating range on recruits']]],
     ['acad', '🎓', 'Academics', [['Study Hall', 'aid', .01, 10, 'academic aid'], ['Academic Aid', 'aid', .01, 10, 'academic aid'], ["Dean's List", 'aid', .02, 5, 'academic aid']]],
-    ['prog', '💵', 'Program', [['Fan Engagement', 'crowd', .01, 10, 'attendance'], ['Boosters', 'gate', .02, 10, 'gate income'], ['Campus Jobs', 'jobs', .2, 5, 'campus jobs']]],
-    ['staff', '🧑‍🏫', 'Staff', [['Staff Room', 'cxp', .03, 10, 'coach XP'], ['Extra Queue Slot', 'slot', 1, 1, 'a free 4th research and training slot'], ['Headhunter', 'hunt', .1, 5, 'better coaches in the market']]]
+    ['prog', '💵', 'Program', [['Fan Engagement', 'crowd', .01, 10, 'attendance'], ['Boosters', 'gate', .02, 10, 'gate income'], ['Campus Jobs', 'jobs', .2, 5, 'campus jobs'], ['Kit Deals', 'gearq', .03, 5, 'better gear chance']]],
+    ['staff', '🧑‍🏫', 'Staff', [['Staff Room', 'cxp', .03, 10, 'coach XP'], ['Extra Queue Slot', 'slot', 1, 1, 'a free 4th research and training slot'], ['Headhunter', 'hunt', .1, 5, 'better coaches in the market'], ['Opposition Analysis', 'oppan', .006, 5, 'shooting, defending and passing v the scouted side']]]
   ];
   C.PBSLOTS = [{ id: 'free', name: 'Free slot' }, { id: 'prog', name: 'Earned slot', why: 'Playbook: Extra Queue Slot, or Performance Lab Lv 10' }];
   const pb = () => { const car = C.car(); if (!car.pb) car.pb = {}; if (!car.pbq) car.pbq = []; return car.pb; };
@@ -42,13 +42,13 @@
   // ---------- everything the Playbook and staff add, in one place ----------
   C.teamBonus = () => {
     const f = C.staffF, tac = f('tac') * .04;
-    const an = C.eff('video') * .001;   // 1.09: Analysis Suite, against the opponent it scouted
+    const an = C.eff('video') ? C.pbv('oppan') : 0;   // 1.14 (boosts rule): the edge v the scouted side is research (Opposition Analysis); the Analysis Suite keeps the report
     return { sho: C.pbv('sho') + tac + an + f('atk') * .06, def: C.pbv('def') + tac + an + f('dfc') * .06, pas: C.pbv('pas') + tac + an + f('pos') * .06,   // 1.11.01: Attacking / Defensive / Possession coaches gk: f('gk') * .06, oop: Math.min(.6, C.pbv('oop')), set: C.pbv('set'), late: C.pbv('late'),
-      inj: Math.min(.6, C.pbv('inj') + f('snc') * .3 + C.eff('gym') * .01), drain: f('snc') * .08 };   // 1.09: the Gym's −1% injury chance a level
+      inj: Math.min(.6, C.pbv('inj') + f('snc') * .3), drain: f('snc') * .08 };   // 1.14 (boosts rule): the Gym's injury chance moved to Injury Resilience research
   };
   C.bonusLines = () => {
     const out = [];
-    for (const B of C.PB) B[3].forEach((n, t) => { const lv = C.pbLv(B[0] + '.' + t); if (lv) out.push(`${B[1]} ${n[0]} ${lv}: ${n[1] === 'slot' ? n[4] : '+' + Math.round(lv * n[2] * 1000) / 10 + '% ' + n[4]}`); });
+    for (const B of C.PB) B[3].forEach((n, t) => { const lv = C.pbLv(B[0] + '.' + t); if (lv) out.push(`${B[1]} ${n[0]} ${lv}: ${n[1] === 'slot' ? n[4] : n[1] === 'fuzz' ? '±' + lv + ' narrower rating range' : '+' + Math.round(lv * n[2] * 1000) / 10 + '% ' + n[4]}`); });
     for (const c of C.onStaff()) if (c.spec !== 'gen') out.push(`${C.SPECS[c.spec][0]} ${c.ln}: ${C.coachEffects(c)[0]}`);
     return out;
   };

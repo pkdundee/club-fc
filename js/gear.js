@@ -28,7 +28,7 @@
   const nm = k => (C.ATTR[k] || C.GKATTR[k] || ['', k])[1];
 
   // a new piece: rarity rolled (mostly Common/Uncommon, better with a higher Kit Room), one +1% bonus line per rarity step
-  C.makeGear = (r, slot, rar) => { if (rar == null) { const x = r() - Math.min(.15, (C.car() ? C.kitLevel() : 0) * .01); rar = x < .5 ? 0 : x < .8 ? 1 : x < .95 ? 2 : x < .99 ? 3 : 4; }
+  C.makeGear = (r, slot, rar) => { if (rar == null) { const x = r() - Math.min(.15, C.car() && C.pbv ? C.pbv('gearq') : 0);   /* 1.14 (boosts rule): Kit Deals research */ rar = x < .5 ? 0 : x < .8 ? 1 : x < .95 ? 2 : x < .99 ? 3 : 4; }
     if (!slot) slot = SLOTKEYS[Math.floor(r() * SLOTKEYS.length)];
     const pool = C.GEAR[slot].gk ? GK : OUT, ex = [];
     for (let i = 0; i < rar; i++) ex.push([pool[Math.floor(r() * pool.length)], 1]);

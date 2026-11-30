@@ -123,7 +123,7 @@
     C.simToEnd(M.m); finishUI();
   };
   // the same options for watched and quick matches, so both give the same result; the game profile follows the career (men's or women's)
-  function matchOpts() { return { knockout: !!M.f.ko, managedPens: true, gender: C.car().gender, trace: !!M.debug, med: [C.level('med') * (M.my === 0 ? 1 : 0), C.level('med') * (M.my === 1 ? 1 : 0)], edge: M.my === 1 ? .04 * (1 - C.travelCut(C.eff('transport')) / 100) : (1 + .2 * C.eff('stadium')) / 100 }; }   // 1.09: the Stadium's home advantage, by level
+  function matchOpts() { return { knockout: !!M.f.ko, managedPens: true, gender: C.car().gender, trace: !!M.debug, med: [0, 0],   /* 1.14 (boosts rule): the hidden in-match injury cut moved to Injury Resilience research */ edge: M.my === 1 ? .04 * (1 - C.travelCut(C.eff('transport')) / 100) : (1 + .2 * C.eff('stadium')) / 100 }; }   // 1.09: the Stadium's home advantage, by level
   function rate() { const m = M.m, b = m.ball, my = M.my; const near = Math.min(b.y, PL - b.y) < 30 || (b.fl && b.fl.type !== 'pass');
     return M.speed === .25 ? 1 : M.speed === 1 ? (near ? 2.3 : 5.5) : M.speed === 5 ? 17 : 34; }
   function loop(now) {
@@ -214,8 +214,12 @@
     sizeCanvas();
   }
   function sizeCanvas() { const cv = C.$('#pitch'); if (!cv) return; const w0 = cv.parentElement.clientWidth, h0 = host().clientHeight - 290;
+    const dpr = window.devicePixelRatio || 1;
+    if (HP()) { const w = w0, h = w * (PW + 4) / (PL + 6); cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px'; M.cw = h; M.ch = w; M.sw = w; M.dpr = dpr; return; }   // 1.14 (QA-278): sideways; drawn in the upright frame, then turned
     let w = w0, h = w * (PL + 6) / (PW + 4); if (h > h0) { h = Math.max(320, h0); w = h * (PW + 4) / (PL + 6); }
-    const dpr = window.devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px'; M.cw = w; M.ch = h; M.dpr = dpr; }
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px'; M.cw = w; M.ch = h; M.dpr = dpr; }
+  // 1.14 (QA-278): the horizontal match view, a variant (Settings, Test scenarios) on its own save
+  const HP = () => !!(C.VARIANTS && C.VARIANTS[C.VARIANT] && C.VARIANTS[C.VARIANT].hpitch);
   function hud() {
     const m = M.m; const sc = C.$('#msc'); if (sc) sc.textContent = `${m.score[0]} – ${m.score[1]}`;
     const mn = C.$('#mmin'); if (mn) mn.textContent = m.ht ? 'HT' : m.done ? 'FT' : C.matchMinute(m) + "'";
@@ -227,8 +231,10 @@
   function draw() {
     const cv = C.$('#pitch'); if (!cv) return; const g = cv.getContext('2d'), m = M.m, k = M.cw / (PW + 4), dpr = M.dpr, flip = (M.my === 0) !== (m.half === 2);
     const X = x => (2 + (flip ? x : PW - x)) * k, Y = y => (3 + (flip ? PL - y : y)) * k;
-    const dir = C.$('#mdir'); if (dir) dir.textContent = m.half === 2 ? 'attack ▼' : 'attack ▲';
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const hp = HP(), dir = C.$('#mdir'); if (dir) dir.textContent = hp ? (m.half === 2 ? 'attack ◀︎' : 'attack ▶︎') : m.half === 2 ? 'attack ▼' : 'attack ▲';
+    if (hp) { g.setTransform(0, dpr, -dpr, 0, M.sw * dpr, 0);   // upright (vx, vy) → screen (width − vy, vx): the top of the upright pitch is the right-hand end
+      if (!g.ftH) { const ft = g.fillText.bind(g); g.ftH = 1; g.ft0 = ft; g.fillText = (t, x, y, mw) => { g.save(); g.translate(x, y); g.rotate(-Math.PI / 2); mw ? ft(t, 0, 0, mw) : ft(t, 0, 0); g.restore(); }; } }
+    else g.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#3f9e4a' : '#46a952'; g.fillRect(0, i * M.ch / 12, M.cw, M.ch / 12 + 1); }
     g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = Math.max(1, k * .14);
     const rect = (x1, y1, x2, y2) => g.strokeRect(Math.min(X(x1), X(x2)), Math.min(Y(y1), Y(y2)), Math.abs(X(x2) - X(x1)), Math.abs(Y(y2) - Y(y1)));
@@ -266,9 +272,10 @@
     const b = m.ball; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(X(b.x) + 1, Y(b.y) + 1.5, k * .55, 0, 7); g.fill();
     g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1; g.beginPath(); g.arc(X(b.x), Y(b.y) - b.h * k * .6, k * (.62 + b.h * .08), 0, 7); g.fill(); g.stroke();
     // set-piece label near the ball
-    if (M.flag && performance.now() < M.flag.until) { const t = M.flag.txt, bx = clamp(X(b.x), 40, M.cw - 40), by = clamp(Y(b.y) - 22, 14, M.ch - 14);
-      g.save(); g.font = '900 12px Nunito'; const w = g.measureText(t).width + 16; g.fillStyle = M.flag.side === M.my ? 'rgba(22,101,52,.92)' : 'rgba(15,23,42,.88)'; g.beginPath(); g.roundRect ? g.roundRect(bx - w / 2, by - 10, w, 20, 10) : g.rect(bx - w / 2, by - 10, w, 20); g.fill();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, bx, by + .5); g.restore(); }
+    if (M.flag && performance.now() < M.flag.until) { const t = M.flag.txt, hp2 = HP(), bx = hp2 ? clamp(X(b.x) - 22, 14, M.cw - 14) : clamp(X(b.x), 40, M.cw - 40), by = hp2 ? clamp(Y(b.y), 40, M.ch - 40) : clamp(Y(b.y) - 22, 14, M.ch - 14);
+      g.save(); if (hp2) { g.translate(bx, by); g.rotate(-Math.PI / 2); g.translate(-bx, -by); }   // 1.14: upright in the horizontal view
+      g.font = '900 12px Nunito'; const w = g.measureText(t).width + 16; g.fillStyle = M.flag.side === M.my ? 'rgba(22,101,52,.92)' : 'rgba(15,23,42,.88)'; g.beginPath(); g.roundRect ? g.roundRect(bx - w / 2, by - 10, w, 20, 10) : g.rect(bx - w / 2, by - 10, w, 20); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; (hp2 && g.ft0 ? g.ft0 : g.fillText.bind(g))(t, bx, by + .5); g.restore(); }
   }
   const clamp = C.clamp;
 
@@ -435,18 +442,18 @@
     const tokens = F.map((s, i) => { const e = on.find(z => z.i === i), left = s[1] * 100, top = 87 - s[2] * 80;   /* 1.11 (QA-175): the GK row higher so its chips fit */
       if (!e) return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mfill" data-v="${i}"><button class="tkf empty" data-act="mfill" data-v="${i}">✖</button><button class="tkn" style="background:#f87171" data-act="mfill" data-v="${i}"><span>${L[i]}</span><i>▾</i></button></div>`;   // 1.13.03 (QA-274): tap the gap to move a team-mate in
       const fit = C.fit(e.p, s[0]), en = Math.round(e.energy), po = pendOut(e);
-      return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mpick" data-v="${m.ents.indexOf(e)}"><div class="tkb">${e.instr !== 2 ? `<i class="bdg ins">${MARROW[e.instr]}</i>` : ''}${po || (m.swaps || []).some(s => s.side === my && (s.a === e || s.b === e)) ? '<i class="bdg subm">🔁</i>' : ''}${e.bin ? '<i class="bdg yc"></i>' : ''}</div>
+      return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mpick" data-v="${m.ents.indexOf(e)}" data-dg="e${m.ents.indexOf(e)}"><div class="tkb">${e.instr !== 2 ? `<i class="bdg ins">${MARROW[e.instr]}</i>` : ''}${po || (m.swaps || []).some(s => s.side === my && (s.a === e || s.b === e)) ? '<i class="bdg subm">🔁</i>' : ''}${e.bin ? '<i class="bdg yc"></i>' : ''}</div>
         <button class="tkf frr" style="--fr:${en}" data-act="mpick" data-v="${m.ents.indexOf(e)}">${C.faceOf(e.p)}</button>
         <button class="tkn" style="background:${PILL[fit] || '#cbd5e1'}" data-act="mpick" data-v="${m.ents.indexOf(e)}"><span>${C.esc(C.sn(e.p))}</span><i>▾</i></button>
         <div class="tkm"><span class="tp">${L[i]}</span><span class="tr">${C.posRating(e.p, s[0])}</span></div></div>`; }).join('');
-    const bench = benchPool(m, my).map(p => { const pi = pendIn(p); return `<div class="btok ${pi ? 'sel' : ''}"><span class="bf">${C.faceOf(p)}</span><b>${C.esc(C.sn(p))}</b><small>${C.tacRing ? C.tacRing(p.energy, 12) : ''} ${p.pos} · ${p.rating}</small>${pi ? `<em class="subm2">On for ${C.esc(pi.outE.p.ln)}</em>` : ''}</div>`; }).join('');
+    const bench = benchPool(m, my).map(p => { const pi = pendIn(p); return `<div class="btok ${pi ? 'sel' : ''}" data-dg="p${p.id}"><span class="bf">${C.faceOf(p)}</span><b>${C.esc(C.sn(p))}</b><small>${C.tacRing ? C.tacRing(p.energy, 12) : ''} ${p.pos} · ${p.rating}</small>${pi ? `<em class="subm2">On for ${C.esc(pi.outE.p.ln)}</em>` : ''}</div>`; }).join('');
     return `<div class="tac2 tmatch"><div class="slimadv">${C.adviceLine ? C.adviceLine(liveRead(m, my)) : ''}</div>
       <div class="forms">${Object.keys(C.FORMATIONS).map(f => `<button class="${T.form === f ? 'on' : ''}" data-act="mform" data-v="${f}">${f}</button>`).join('')}</div>
       <div class="ments">${C.MENTALITY.map((x, i) => `<button class="${T.ment === i ? 'on' : ''}" data-act="mmset" data-v="${i}"><span>${MARROW[i]}</span><small>${MSHORT[i]}</small></button>`).join('')}</div>
       <div class="tview2"><span>${T.form} · ${C.MENTALITY[T.ment]} · ${m.score[0]}–${m.score[1]}</span></div>
       <div id="subpend">${C.pendingSubsHTML ? C.pendingSubsHTML(m) : ''}</div>
       <div class="board tall"><div class="bpitch"><i class="half"></i><i class="circ"></i><i class="box1"></i><i class="box2"></i></div>${tokens}</div>
-      <p class="note" style="margin:4px 0 0;text-align:center">Tap a player to see how they're doing, change their instruction or bring someone on.</p>
+      <p class="note" style="margin:4px 0 0;text-align:center">Tap a player to see how they're doing. <b>Drag</b> a player onto a team-mate to swap positions, or a sub onto a player to bring them on.</p>
       <h3 class="jh">Subs <small class="devp">${C.esc('College rules: unlimited changes; a player taken off in the first half can come back once in the second.')}</small></h3><div class="bench">${bench || '<p class="note">Nobody left on the bench.</p>'}</div>
       <div class="jbtns" style="grid-template-columns:1fr"><button class="btn ${T.auto ? 'go' : 'sec2'}" data-act="mauto">${T.auto ? '✔ Auto-manage' : 'Auto-manage: off'}</button></div></div>`; }   // 1.13.03 (QA-276): "Make Changes" in the footer, no back arrow
   function pickHTML(idx) { const m = M.m, my = M.my, e = m.ents[idx]; if (!e || !e.on) return '<p class="note">That player is no longer on the pitch.</p><button class="btn full go" data-act="back">Back</button>';
@@ -484,6 +491,33 @@
   C.ACTS.msin2 = v => { const [i, id] = String(v).split('|'), m = M.m, e = m.ents[+i], p = benchPool(m, M.my).find(x => x.id === id); if (!e || !p) return;
     const was = C.queueSub(m, M.my, e, p, true); liveLog({ k: 'sub', out: e.p.id, in: p.id });
     C.toast(`🔁 ${e.p.ln} off, ${p.ln} on ${m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); updPend(); C.ui.back(); C.ui.refresh(); };
+
+  // ================= 1.14 (QA-275): drag to swap or substitute in Team Changes =================
+  // Drag a pitch player onto a team-mate: they swap positions. Drag a sub onto a pitch player (or a pitch player onto a sub): that sub comes on.
+  // Both happen at the next stoppage (or the restart), exactly as the tap route does. A short press without moving is still a tap.
+  let DG = null;
+  const dgAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('[data-dg]') : null; };
+  function dragDo(a, b) { const m = M && M.m, my = M && M.my; if (!m || !a || !b || a === b) return;
+    const ent = k => m.ents[+k.slice(1)], isE = k => k[0] === 'e';
+    if (isE(a) && isE(b)) { const x = ent(a), y = ent(b); if (!x || !y || !x.on || !y.on) return; if ((x.slot.pos === 'GK') !== (y.slot.pos === 'GK')) return C.toast('The goalkeeper can only swap with another keeper');
+      C.queueSwap(m, my, x, y); liveLog({ k: 'swap', a: x.p.id, b: y.p.id }); C.toast(`🔁 ${x.p.ln} to ${y.slot.pos}, ${y.p.ln} to ${x.slot.pos} ${m.ht ? 'at the restart' : 'at the next stoppage'}`); }
+    else if (isE(a) !== isE(b)) { const e = ent(isE(a) ? a : b), id = (isE(a) ? b : a).slice(1), p = benchPool(m, my).find(z => z.id === id); if (!e || !e.on || !p) return;
+      const was = C.queueSub(m, my, e, p, true); liveLog({ k: 'sub', out: e.p.id, in: p.id }); C.toast(`🔁 ${e.p.ln} off, ${p.ln} on ${m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); }
+    else return;
+    updPend(); C.ui.refresh(); }
+  C.matchDrag = dragDo;   // for the regression harness
+  document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('.tmatch [data-dg]'); if (!t || !M || !M.m) return;
+    DG = { k: t.dataset.dg, el: t, x: ev.clientX, y: ev.clientY, on: false, gh: null, over: null }; }, true);
+  document.addEventListener('pointermove', ev => { if (!DG) return; const dx = ev.clientX - DG.x, dy = ev.clientY - DG.y;
+    if (!DG.on && Math.hypot(dx, dy) < 9) return;
+    if (!DG.on) { DG.on = true; const r = DG.el.getBoundingClientRect(), g = DG.el.cloneNode(true); g.className += ' dgghost'; g.removeAttribute('data-dg'); g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;transform:none;pointer-events:none;z-index:9999;opacity:.9`; document.body.appendChild(g); DG.gh = g; DG.r = r; DG.el.classList.add('dgsrc'); }
+    ev.preventDefault(); DG.gh.style.left = (DG.r.left + dx) + 'px'; DG.gh.style.top = (DG.r.top + dy) + 'px';
+    const o = dgAt(ev.clientX, ev.clientY), ok = o && o !== DG.el && (DG.k[0] === 'e' || o.dataset.dg[0] === 'e') ? o : null;
+    if (DG.over && DG.over !== ok) DG.over.classList.remove('dgover'); if (ok) ok.classList.add('dgover'); DG.over = ok; }, { capture: true, passive: false });
+  const dgEnd = ev => { if (!DG) return; const d = DG; DG = null; if (!d.on) return; d.gh && d.gh.remove(); d.el.classList.remove('dgsrc'); if (d.over) d.over.classList.remove('dgover');
+    const sup = e => { e.stopPropagation(); e.preventDefault(); document.removeEventListener('click', sup, true); }; document.addEventListener('click', sup, true); setTimeout(() => document.removeEventListener('click', sup, true), 350);
+    if (ev.type === 'pointerup' && d.over) dragDo(d.k, d.over.dataset.dg); };
+  document.addEventListener('pointerup', dgEnd, true); document.addEventListener('pointercancel', dgEnd, true);
 
   // ================= 1.06 (QA-100): the penalty shootout =================
   let SO = null;

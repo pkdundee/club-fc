@@ -287,7 +287,7 @@ function renderBase(I,car,opts){const C=window.CFC;const col=C.college(car);C1=c
  return parts.join('')}
 
 // markers: only where there's something to do (FEEDBACK 82, 88). Small and icon-led.
-function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';const parts=[],under=[],add=s=>parts.push(s);
+function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';const parts=[],under=[],ring=[],add=s=>parts.push(s),addR=s=>ring.push(s);   // 1.13.04 (QA-286): the selected building's tap ring is drawn last, over every bubble
  const plots=plotsOf(I,car).filter(o=>o.p.b&&!o.locked);
  const out=(t)=>`stroke="#0f172a" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round"`;
  for(const o of plots){const {k,lvl,q,def,corners}=o,top=corners[0],left=corners[3],front=corners[2];
@@ -295,12 +295,12 @@ function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';con
   const sel=C.selB===k;
   if(sel){
    const pts=corners.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
-   add(`<polygon points="${pts}" fill="#7dd3fc" fill-opacity=".14" stroke="#7dd3fc" stroke-width="2" class="selring" pointer-events="none"/>`);
-   add(`<g pointer-events="none" transform="translate(${tcx.toFixed(1)},${(top[1]-4).toFixed(1)})" font-family="Nunito" font-weight="900" text-anchor="middle" ${out()}>
+   addR(`<polygon points="${pts}" fill="#7dd3fc" fill-opacity=".14" stroke="#7dd3fc" stroke-width="2" class="selring" pointer-events="none"/>`);
+   addR(`<g pointer-events="none" transform="translate(${tcx.toFixed(1)},${(top[1]-4).toFixed(1)})" font-family="Nunito" font-weight="900" text-anchor="middle" ${out()}>
     <text y="0" font-size="10" fill="#fff">${C.esc(def.name)}</text><text y="11" font-size="9" fill="#fde047">${lvl?'Lv.'+lvl:'Ready to build'}</text></g>`);
    const acts=C.buildingActions(k),nn=acts.length,R=19,G=48;
    const LAY={1:[[0,0]],2:[[-G/2,0],[G/2,0]],3:[[-G,-22],[0,0],[G,-22]],4:[[-G*1.5,-22],[-G/2,0],[G/2,0],[G*1.5,-22]],5:[[-G*2,-34],[-G,-8],[0,0],[G,-8],[G*2,-34]]}[nn]||[[0,0]];
-   add(`<g class="fixz" data-x="${front[0].toFixed(1)}" data-y="${front[1].toFixed(1)}" transform="translate(${front[0].toFixed(1)},${front[1].toFixed(1)})">`+acts.map((a,i)=>{const [dx,dy]=LAY[i];
+   addR(`<g class="fixz" data-x="${front[0].toFixed(1)}" data-y="${front[1].toFixed(1)}" transform="translate(${front[0].toFixed(1)},${front[1].toFixed(1)})">`+acts.map((a,i)=>{const [dx,dy]=LAY[i];
     return `<g data-act="${a.act}" data-v="${a.v}" transform="translate(${dx},${dy+6})"><circle r="${R}" cy="2" fill="#0f172a" opacity=".35"/><circle r="${R}" fill="${a.col||'#2563eb'}" stroke="#fff" stroke-width="2.2"/>${a.g&&C.kRingG?`<g transform="translate(${-R*.62},${-R*.62}) scale(${(R*1.24/24).toFixed(3)})">${C.kRingG[a.g]}</g>`:a.icon==='up'?`<path d="M0 ${-R*.6} L${R*.55} 0 H${R*.2} V${R*.55} H${-R*.2} V0 H${-R*.55}Z" fill="#fff" stroke="#0f172a" stroke-width="1.2"/>`:a.icon==='i'?`<text y="${R*.35}" text-anchor="middle" font-size="${R}" font-weight="900" fill="#fff" font-family="Nunito">i</text>`:`<text y="${R*.32}" text-anchor="middle" font-size="${R*.9}">${a.icon}</text>`}<text y="${R+12}" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Nunito" ${out()}>${C.esc(a.label)}</text></g>`}).join('')+`</g>`);
   }
   if(k==='lab'&&!sel&&!C.campusPin){const rq=(car.pbq||[]).filter(z=>z.end<=C.now()).length; // 1.01 (FEEDBACK 140): finished research waits here for a tap
@@ -321,9 +321,9 @@ function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';con
    add(`<g data-act="collect" data-v="${k}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})"><g class="bnc"><circle r="9.5" fill="${cp?'#0d9488':'#16a34a'}" stroke="#0f172a" stroke-width="2"/><circle r="7" fill="${cp?'#14b8a6':'#22c55e'}"/>${cp?'<path d="M0 -5l1.5 3.1 3.4.4-2.5 2.3.7 3.4L0 2.5l-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z" fill="#fff"/>':'<text y="3.6" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Nunito">$</text>'}</g><text y="19" text-anchor="middle" font-family="Teko,sans-serif" font-weight="600" font-size="9.5" fill="#fff" ${out()}>${cp?'':'$'}${C.full(amt)}</text></g>`)}
  }
  if(C.selB==='tower'){const w=plotsOf(I,car).find(o=>o.p.k==='water');if(w){const fr=w.corners[2],tp=w.corners[0],cx=(w.corners[0][0]+w.corners[2][0])/2,R=19;   // 1.13 (QA-214, FEEDBACK 264 #4): the tower's ring: Program
-  add(`<g pointer-events="none" transform="translate(${cx.toFixed(1)},${(tp[1]-60).toFixed(1)})" font-family="Nunito" font-weight="900" text-anchor="middle" stroke="#0f172a" stroke-width="2.2" paint-order="stroke"><text font-size="10" fill="#fff">Water tower</text></g>`);
-  add(`<g class="fixz" data-x="${fr[0].toFixed(1)}" data-y="${fr[1].toFixed(1)}" transform="translate(${fr[0].toFixed(1)},${fr[1].toFixed(1)})"><g data-act="bpop" data-v="proginfo" transform="translate(0,6)"><circle r="${R}" cy="2" fill="#0f172a" opacity=".35"/><circle r="${R}" fill="${C.kRingCol.orange}" stroke="#fff" stroke-width="2.2"/><g transform="translate(${-R*.62},${-R*.62}) scale(${(R*1.24/24).toFixed(3)})">${C.kRingG.program}</g><text y="${R+12}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" stroke="#0f172a" stroke-width="2.2" paint-order="stroke">Program</text></g></g>`)}}
- return under.join('')+parts.join('')}
+  addR(`<g pointer-events="none" transform="translate(${cx.toFixed(1)},${(tp[1]-60).toFixed(1)})" font-family="Nunito" font-weight="900" text-anchor="middle" stroke="#0f172a" stroke-width="2.2" paint-order="stroke"><text font-size="10" fill="#fff">Water tower</text></g>`);
+  addR(`<g class="fixz" data-x="${fr[0].toFixed(1)}" data-y="${fr[1].toFixed(1)}" transform="translate(${fr[0].toFixed(1)},${fr[1].toFixed(1)})"><g data-act="bpop" data-v="proginfo" transform="translate(0,6)"><circle r="${R}" cy="2" fill="#0f172a" opacity=".35"/><circle r="${R}" fill="${C.kRingCol.orange}" stroke="#fff" stroke-width="2.2"/><g transform="translate(${-R*.62},${-R*.62}) scale(${(R*1.24/24).toFixed(3)})">${C.kRingG.program}</g><text y="${R+12}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" stroke="#0f172a" stroke-width="2.2" paint-order="stroke">Program</text></g></g>`)}}
+ return under.join('')+parts.join('')+ring.join('')}
 
 const view4=()=>iso(K4,W4/2,150);
 window.CFC.campusLayers=(car)=>{const I=view4(),C=window.CFC;

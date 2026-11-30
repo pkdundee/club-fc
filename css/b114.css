@@ -1,0 +1,20 @@
+/* CLUB FC 1.14 */
+/* QA-275: drag to swap or substitute in Team Changes */
+.tmatch [data-dg]{touch-action:none;-webkit-user-select:none;user-select:none}
+.tmatch .dgsrc{opacity:.35}
+.tmatch .dgover .tkf,.tmatch .btok.dgover{box-shadow:0 0 0 3px #22c55e,0 0 12px #22c55e;border-radius:50%}
+.tmatch .btok.dgover{border-radius:12px}
+.dgghost{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+/* QA-289: the Training page */
+.trpage14 .tr14{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;margin:0 0 6px;border-radius:12px;background:#fff;border:1.5px solid #e2e8f0;text-align:left;font:inherit;color:inherit}
+.trpage14 .tr14 .face{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:20px}
+.trpage14 .tr14 .face svg{width:100%;height:100%}
+.trpage14 .tr14 .nm{flex:1;min-width:0}.trpage14 .tr14 .nm b{display:block;font-weight:900;font-size:14px}.trpage14 .tr14 .nm b small{font-weight:700;color:#64748b;font-size:11px}
+.trpage14 .tr14 .nm>small{display:block;color:#475569;font-size:11.5px}
+.trpage14 .tr14.sug{border-color:#22c55e;background:#f0fdf4}.trpage14 .tr14.risk{background:#fff7ed;border-color:#fdba74}.trpage14 .tr14.risk.sr{background:#f8fafc;border-color:#cbd5e1}
+.trpage14 .flag14{font-style:normal;font-weight:800;color:#c2410c}.trpage14 .risk.sr .flag14{color:#475569}.trpage14 .sug14{font-style:normal;font-weight:900;color:#15803d}
+.trpage14 .pot14{color:#16a34a}.trpage14 .sp14{font-style:normal;font-weight:900;color:#2563eb;font-size:12px}
+.trpage14 .tr14.busy{border-color:#93c5fd;background:#eff6ff}.trpage14 .tr14.lock{opacity:.75}
+.trpage14 .tbl14{background:#fff;border-radius:12px;border:1.5px solid #e2e8f0;padding:4px 10px;margin-bottom:10px}
+.trpage14 .bo14{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.trpage14 .bo14:last-child{border:0}
+.trpage14 .bo14 .bi{flex:none;display:grid}.trpage14 .bo14 .bk{flex:1;font-weight:800;color:#0f172a;min-width:0}.trpage14 .bo14 .bv{font-weight:900;color:#15803d;text-align:right;max-width:46%}
