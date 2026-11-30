@@ -47,9 +47,9 @@ function tile(r,art,label,qty){const g=uid(),R=RAR[r];
  return `<svg class="ktile" viewBox="0 0 100 100"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${R[0]}"/><stop offset="1" stop-color="${R[1]}"/></linearGradient></defs>
  <rect x="1" y="3" width="98" height="96" rx="7" fill="#0f172a" opacity=".25"/><rect x="1" y="1" width="98" height="95" rx="7" fill="url(#${g})"/>
  <rect x="1" y="1" width="98" height="95" rx="7" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
- ${label?`<path d="M1 8a7 7 0 0 1 7-7h84a7 7 0 0 1 7 7v15H1z" fill="#fff" opacity=".3"/><text x="50" y="18" text-anchor="middle" font-family="Teko" font-weight="600" font-size="19" fill="#fff" stroke="#0f172a" stroke-width="2.6" paint-order="stroke">${label}</text>`:''}
- <g transform="translate(0 ${label?5:0})">${art()}</g>
- ${qty!=null?`<text x="93" y="91" text-anchor="end" font-family="Teko" font-weight="600" font-size="25" fill="#fff" stroke="#0f172a" stroke-width="3.2" paint-order="stroke">${qty}</text>`:''}</svg>`;}
+ ${label?`<path d="M1 8a7 7 0 0 1 7-7h84a7 7 0 0 1 7 7v22H1z" fill="#0f172a" opacity=".35"/><text x="50" y="25" text-anchor="middle" font-family="Teko" font-weight="600" font-size="28" fill="#fff" stroke="#0f172a" stroke-width="3.4" paint-order="stroke">${label}</text>`:''}
+ <g transform="translate(${label?8:0} ${label?13:0}) scale(${label?.84:1})">${art()}</g>
+ ${qty!=null?`<text x="94" y="93" text-anchor="end" font-family="Teko" font-weight="600" font-size="33" fill="#fff" stroke="#0f172a" stroke-width="4" paint-order="stroke">${qty}</text>`:''}</svg>`;}   // 1.13.03 (QA-270): bigger, readable tile labels and counts
 const lg=(id,a,b,v=1)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${v?0:1}" y2="${v?1:0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 // ---------- art ----------
 function chev(sub){return()=>{const a=uid();return `<defs>${lg(a,'#fff3a8','#f5a70b')}</defs>

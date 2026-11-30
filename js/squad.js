@@ -168,7 +168,8 @@
       ${C.level('training') < 10 ? `<button class="lrow" data-act="bldopen" data-v="training"><span class="li">⚽</span><span class="lt"><b>Training Ground Lv 10</b><small>Earns a slot for free · now Lv ${C.level('training')}</small></span><span class="lr">›</span></button>` : ''}
       ${vip ? '' : `<button class="lrow" data-act="storeat" data-v="passes"><span class="li">👑</span><span class="lt"><b>Coach's Club</b><small>+1 training slot and more</small></span><span class="lr">$4.99/mo</span></button>`}
       ${a.tslot3 ? '' : `<button class="lrow" data-act="storeat" data-v="items"><span class="li">🏋️</span><span class="lt"><b>Extra Training Slot</b><small>A permanent extra slot</small></span><span class="lr">$2.99</span></button>`}`, { popup: true }); };
-  A2.train = v => { if (!C.devFree()) return C.slotsBusy(); C.openTrain(v); };
+  A2.train = v => { if (C.car().pre) return C.ui.open('Training', () => `<div class="card"><b>Player training starts with the season</b><p class="note" style="margin:6px 0 0">Training plans can't be set or booked during Pre-season. Once the season starts, tap Train on a player to choose a plan.</p></div><button class="btn full pri" data-act="back">OK</button>`, { popup: true });   // 1.13.03 (QA-288): say so first, nothing is booked
+    if (!C.devFree()) return C.slotsBusy(); C.openTrain(v); };
   // every selection confirms first
   A2.planask = v => { const [id, f] = v.split('|'), p = C.P(id); C.confirm('Start training?', `<div class="card"><b style="font-size:15px">${C.esc(C.sn(p))}: ${planInfo(p, f)}</b><div class="srow" style="margin-top:6px"><span>Time</span><b>⏱ ${C.dur(C.planTime(p, f))}</b></div>${C.planCost(p, f) ? `<div class="srow"><span>Cost</span><b>💵 ${C.full(C.planCost(p, f))}</b></div>` : ''}</div>`, 'Start', 'plan', v); };
   A2.reposask = id => { const p = C.P(id), near = C.nearPositions(p);

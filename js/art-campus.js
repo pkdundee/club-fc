@@ -287,7 +287,7 @@ function renderBase(I,car,opts){const C=window.CFC;const col=C.college(car);C1=c
  return parts.join('')}
 
 // markers: only where there's something to do (FEEDBACK 82, 88). Small and icon-led.
-function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';const parts=[],add=s=>parts.push(s);
+function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';const parts=[],under=[],add=s=>parts.push(s);
  const plots=plotsOf(I,car).filter(o=>o.p.b&&!o.locked);
  const out=(t)=>`stroke="#0f172a" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round"`;
  for(const o of plots){const {k,lvl,q,def,corners}=o,top=corners[0],left=corners[3],front=corners[2];
@@ -306,24 +306,24 @@ function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';con
   if(k==='lab'&&!sel&&!C.campusPin){const rq=(car.pbq||[]).filter(z=>z.end<=C.now()).length; // 1.01 (FEEDBACK 140): finished research waits here for a tap
    if(rq)add(`<g data-act="pbready" transform="translate(${(tcx-(q?16:0)).toFixed(1)},${(tcy+(q?0:12)).toFixed(1)})"><g class="bnc">${C.pinSVG?C.pinSVG('resready'):window.CFC.giftSVG(13)}${rq>1?`<circle cx="9" cy="-8" r="5.5" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/><text x="9" y="-5.2" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="7.5" fill="#fff">${rq}</text>`:''}</g><text y="22" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" ${out()}>Research done</text></g>`)}
   if(q&&!sel&&(q.ready||q.end<=C.now())){ // finished: waiting for the player to tap and complete it (FEEDBACK 92)
-   add(`<g data-act="bdone" data-v="${k}" transform="translate(${tcx.toFixed(1)},${(top[1]-4).toFixed(1)})"><g class="bnc">${C.pinSVG?C.pinSVG('done'):window.CFC.giftSVG(13)}</g><text y="22" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" ${out()}>Complete</text></g>`);continue}
+   add(`<g data-act="bdone" data-v="${k}" transform="translate(${tcx.toFixed(1)},${(top[1]+12).toFixed(1)})"><g class="bnc">${C.pinSVG?C.pinSVG('done'):window.CFC.giftSVG(13)}</g><text y="22" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" ${out()}>Complete</text></g>`);continue}
   if(q&&!sel){ // compact build timer over the plot's back corner
    add(`<g data-act="bld" data-v="${k}" transform="translate(${top[0].toFixed(1)},${(top[1]-2).toFixed(1)})"><rect x="-25" y="-8" width="50" height="13" rx="6.5" fill="#0f172a" fill-opacity=".78"/><circle cx="-18" cy="-1.5" r="5" fill="#f59e0b"/><path d="M-18 -4.5 V-1.5 L-16 0" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round"/><text x="22" y="2.3" text-anchor="end" font-family="Teko,sans-serif" font-weight="600" font-size="9.5" fill="#fff" data-timer="${k}">${C.dur(C.remaining(q))}</text></g>`);continue}
   if(!lvl&&C.buildable(k)&&!sel){ // a newly unlocked building, ready for its free one-tap build (FEEDBACK 85)
    add(`<g data-act="bld" data-v="${k}" class="bounce" transform="translate(${tcx.toFixed(1)},${(tcy-6).toFixed(1)})"><g class="bnc"><circle r="10" fill="#16a34a" stroke="#0f172a" stroke-width="2"/><path d="M-4.5 4.5 L2 -2 M0 -4.5 L4.5 0 L2 2.5 L-2.5 -2Z" stroke="#fff" stroke-width="2" fill="#fff" stroke-linejoin="round"/></g></g>`);continue}
   const pin0=!sel&&!(lvl&&C.PRODUCERS[k]&&C.bubble(k))&&C.campusPin?C.campusPin(k):null,pins=pin0?[].concat(pin0):[],pin=pins.length?pins:null;   // 1.13 (QA-216, 217); 1.13.02 (QA-265, 267): one per queue, side by side, at one fixed place on every plot
-  pins.forEach((p,i)=>add(`<g data-act="${p.act}" data-v="${p.v}" transform="translate(${(tcx+(i-(pins.length-1)/2)*26).toFixed(1)},${(top[1]-4).toFixed(1)})"><g class="bnc">${C.pinSVG(p.kind)}</g></g>`));
+  pins.forEach((p,i)=>under.push(`<g data-act="${p.act}" data-v="${p.v}" transform="translate(${(tcx+(i-(pins.length-1)/2)*26).toFixed(1)},${(top[1]+12).toFixed(1)})"><g class="bnc">${C.pinSVG(p.kind)}</g></g>`));   // 1.13.03 (QA-286): lower, and drawn under any tap ring
   if((!pin||k==='lab'||k==='training')&&C.readyArrow(k)&&!sel){   // the upgrade arrow sits on the plot's left corner, so it can show beside the queue bubbles // upgrade available: a small green arrow badge on the plot's left corner (1.01: shown even when another building is selected)
    const ax=left[0]+(tcx-left[0])*.3,ay=left[1]+(tcy-left[1])*.3-3;
    add(`<g data-act="bld" data-v="${k}" transform="translate(${ax.toFixed(1)},${ay.toFixed(1)})"><path d="M0 -6.5 L5.5 0 H2.3 V5.5 H-2.3 V0 H-5.5Z" fill="#22c55e" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/></g>`)}
   const amt=lvl&&C.PRODUCERS[k]?C.bubble(k):0;
-  if(amt){const cp=C.PRODUCERS[k]==='cp',cx=tcx,cy=top[1]-18-(sel?26:0);   // collect token (1.13.02: the same fixed place as every campus bubble): round, icon-led, amount underneath
+  if(amt){const cp=C.PRODUCERS[k]==='cp',cx=tcx,cy=top[1]-2-(sel?26:0);   // collect token (1.13.02: the same fixed place as every campus bubble): round, icon-led, amount underneath
    add(`<g data-act="collect" data-v="${k}" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)})"><g class="bnc"><circle r="9.5" fill="${cp?'#0d9488':'#16a34a'}" stroke="#0f172a" stroke-width="2"/><circle r="7" fill="${cp?'#14b8a6':'#22c55e'}"/>${cp?'<path d="M0 -5l1.5 3.1 3.4.4-2.5 2.3.7 3.4L0 2.5l-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z" fill="#fff"/>':'<text y="3.6" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="Nunito">$</text>'}</g><text y="19" text-anchor="middle" font-family="Teko,sans-serif" font-weight="600" font-size="9.5" fill="#fff" ${out()}>${cp?'':'$'}${C.full(amt)}</text></g>`)}
  }
  if(C.selB==='tower'){const w=plotsOf(I,car).find(o=>o.p.k==='water');if(w){const fr=w.corners[2],tp=w.corners[0],cx=(w.corners[0][0]+w.corners[2][0])/2,R=19;   // 1.13 (QA-214, FEEDBACK 264 #4): the tower's ring: Program
   add(`<g pointer-events="none" transform="translate(${cx.toFixed(1)},${(tp[1]-60).toFixed(1)})" font-family="Nunito" font-weight="900" text-anchor="middle" stroke="#0f172a" stroke-width="2.2" paint-order="stroke"><text font-size="10" fill="#fff">Water tower</text></g>`);
   add(`<g class="fixz" data-x="${fr[0].toFixed(1)}" data-y="${fr[1].toFixed(1)}" transform="translate(${fr[0].toFixed(1)},${fr[1].toFixed(1)})"><g data-act="bpop" data-v="proginfo" transform="translate(0,6)"><circle r="${R}" cy="2" fill="#0f172a" opacity=".35"/><circle r="${R}" fill="${C.kRingCol.orange}" stroke="#fff" stroke-width="2.2"/><g transform="translate(${-R*.62},${-R*.62}) scale(${(R*1.24/24).toFixed(3)})">${C.kRingG.program}</g><text y="${R+12}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" stroke="#0f172a" stroke-width="2.2" paint-order="stroke">Program</text></g></g>`)}}
- return parts.join('')}
+ return under.join('')+parts.join('')}
 
 const view4=()=>iso(K4,W4/2,150);
 window.CFC.campusLayers=(car)=>{const I=view4(),C=window.CFC;

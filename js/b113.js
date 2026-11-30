@@ -125,8 +125,14 @@
 (function (C) {
   const A = C.ACTS, LAYOUT = 440;
   C.uiScale = () => { let mode = 'auto'; try { mode = C.acct().uiSize || 'auto'; } catch (e) { } const w = window.innerWidth;
-    return mode === 'normal' || w >= LAYOUT ? 1 : Math.max(.72, Math.round(w / LAYOUT * 1000) / 1000); };
-  C.applyScale = () => { const app = document.getElementById('app'); if (!app) return; const s = C.uiScale(); app.style.zoom = s === 1 ? '' : s; document.documentElement.style.setProperty('--uis', s); };
+    return mode === 'normal' || w >= LAYOUT ? 1 : Math.max(.88, Math.round(w / LAYOUT * 1000) / 1000)   /* 1.13.03 (QA-270, FEEDBACK 271): shrink no further than 88%; screens reflow to fit */; };
+  // 1.13.03 (QA-272, 273): with zoom, iOS kept the app's unzoomed height, so the page scrolled (top bar cut off, spare space below).
+  // Size the app exactly (screen ÷ zoom, in its own units) and lock the page so it can't scroll.
+  C.applyScale = () => { const app = document.getElementById('app'); if (!app) return; const s = C.uiScale(), vv = window.visualViewport, W = innerWidth, H = vv ? vv.height : innerHeight;
+    if (s === 1) { app.style.zoom = ''; app.style.width = ''; app.style.height = ''; app.style.right = ''; app.style.bottom = ''; }
+    else { app.style.zoom = s; app.style.width = (W / s) + 'px'; app.style.height = (H / s) + 'px'; app.style.right = 'auto'; app.style.bottom = 'auto'; app.style.maxWidth = 'none'; }
+    const r = document.documentElement; r.style.setProperty('--uis', s); r.style.overflow = 'hidden'; document.body.style.overflow = 'hidden'; window.scrollTo(0, 0); };
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => C.applyScale());
   window.addEventListener('resize', () => C.applyScale()); window.addEventListener('orientationchange', () => setTimeout(C.applyScale, 200));
   document.addEventListener('DOMContentLoaded', () => C.applyScale()); setTimeout(() => C.applyScale(), 0);
   A.uisize = v => { C.acct().uiSize = v; C.save(); C.applyScale(); C.ui.refresh(); };
@@ -164,6 +170,7 @@
     if (k === 'lab' && C.pbSlots) { const q = car.pbq || [], n = Math.max(C.pbSlots(), q.length), out = [];
       for (let i = 0; i < n; i++) { const r = C.laneItem ? C.laneItem(q, i) : q[i]; out.push(!r ? { kind: 'residle', act: 'bpop', v: 'playbook' } : r.end <= C.now() ? { kind: 'resready', act: 'pbready', v: '' } : { kind: 'resrun', act: 'bpop', v: 'playbook' }); }
       return out; }
+    if (k === 'training' && (car.pre || !C.devOpenSlots)) return null;   // 1.13.03 (QA-287): no training before the season starts
     if (k === 'training' && C.devOpenSlots) { const q = car.devq || [], n = Math.max(C.devOpenSlots(), q.length), out = [];
       for (let i = 0; i < n; i++) { const r = q[i]; out.push(!r ? { kind: 'trainidle', act: 'tab', v: 'squad' } : { kind: 'trainrun', act: 'tab', v: 'squad' }); }
       return out; }
@@ -190,15 +197,16 @@
   mega: `<path d="M3.5 9.5h3.5l9-5v15l-9-5H3.5z" fill="#fff"/><path d="M7 14.5l1.4 5h2.6l-1.2-4.4" fill="#fff"/><path d="M19 9a3.6 3.6 0 0 1 0 6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
   drop: `<path d="M12 3.5c3.4 4.3 6 7.5 6 10.6a6 6 0 0 1-12 0c0-3.1 2.6-6.3 6-10.6z" fill="#fff"/><path d="M9.2 14.6a3 3 0 0 0 2.4 2.6" stroke="C" stroke-width="1.5" fill="none" stroke-linecap="round"/>`,
   cap: `<path d="M12 5l10 4.5-10 4.5L2 9.5z" fill="#fff"/><path d="M6.5 12v4c1.6 1.6 3.4 2.3 5.5 2.3s3.9-.7 5.5-2.3v-4L12 14.5z" fill="#fff"/><path d="M20.5 10v5.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`,
-  note: `<rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="#fff"/><circle cx="12" cy="12" r="3.1" fill="C"/><circle cx="5.6" cy="12" r="1" fill="C"/><circle cx="18.4" cy="12" r="1" fill="C"/>`,
+
+  note: `<rect x="1.5" y="6" width="21" height="12.5" rx="1.8" fill="#fff"/><rect x="3.4" y="7.9" width="17.2" height="8.7" rx="1" fill="none" stroke="C" stroke-width="1"/><text x="12" y="15.7" text-anchor="middle" font-family="Nunito, Arial, sans-serif" font-weight="900" font-size="10" fill="C">$</text><circle cx="5.6" cy="12.2" r="1" fill="C"/><circle cx="18.4" cy="12.2" r="1" fill="C"/>`,
   bars: `<path d="M5 19.5v-5M9.7 19.5V10M14.3 19.5v-7M19 19.5V5" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>`,
     clock: `<circle cx="12" cy="13" r="7.6" fill="none" stroke="#fff" stroke-width="2.3"/><path d="M12 9v4.4l2.8 1.8" stroke="#fff" stroke-width="2.1" fill="none" stroke-linecap="round"/><path d="M9.6 3.6h4.8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`,
   };
   const R = k => C.kRingG[k];
-  C.PATHART = () => ({ att: ['#dc2626', G.attack], def: ['#1d4ed8', G.shield], pos: ['#047857', G.poss], set: ['#ea580c', G.flag], mor: ['#db2777', G.mega], con: ['#0891b2', G.drop],
-    dev: ['#e8772e', R('train')], scout: ['#7c3aed', R('recruit')], acad: ['#4338ca', G.cap], prog: ['#16a34a', G.note], staff: ['#0e7490', R('staff')],
-    ebt: ['#475569', shrink(hammer()) + miniClock('#0ea5e9')], ebc: ['#475569', shrink(hammer()) + miniTag('#f59e0b')], ert: ['#1d4ed8', shrink(R('book')) + miniClock('#0ea5e9')],
-    erc: ['#1d4ed8', shrink(R('book')) + miniTag('#f59e0b')], efu: ['#16a34a', G.note], ean: ['#0d9488', G.bars], ehe: ['#22c55e', shrink(R('med')) + miniClock('#0ea5e9')] });
+  C.PATHART = () => ({ att: ['#dc2626', G.attack], def: ['#2563eb', G.shield], pos: ['#16a34a', G.poss], set: ['#991b1b', G.flag], mor: ['#db2777', G.mega], con: ['#0891b2', G.drop],
+    dev: ['#d97706', R('train')], scout: ['#7c3aed', R('recruit')], acad: ['#1e40af', G.cap], prog: ['#166534', G.note], staff: ['#c026d3', R('staff')],   // 1.13.03: path colours v8.3 (FEEDBACK 272)
+    ebt: ['#7b8798', shrink(hammer()) + miniClock('#0ea5e9')], ebc: ['#3f4b5c', shrink(hammer()) + miniTag('#f59e0b')], ert: ['#2563eb', shrink(R('book')) + miniClock('#0ea5e9')],
+    erc: ['#1e40af', shrink(R('book')) + miniTag('#f59e0b')], efu: ['#166534', G.note], ean: ['#16a34a', G.bars], ehe: ['#65a30d', shrink(R('med')) + miniClock('#0ea5e9')] });
   const DK = { '#dc2626': '#7f1d1d', '#1d4ed8': '#1e3a8a', '#047857': '#064e3b', '#ea580c': '#7c2d12', '#db2777': '#831843', '#0891b2': '#164e63', '#e8772e': '#7c2d12', '#7c3aed': '#4c1d95', '#4338ca': '#312e81', '#16a34a': '#14532d', '#0e7490': '#164e63', '#475569': '#1e293b', '#0d9488': '#134e4a', '#22c55e': '#14532d' };
   // a flat path badge (branch tiles, slot tiles, lists)
   C.pathBadge = (id, s = 40) => { const a = C.PATHART()[id]; if (!a) return ''; const [col, gl] = a;
@@ -220,12 +228,12 @@
   // 1.13.02 (QA-260, 268): the supplied football / coin stack PNGs; the path glyph centred (smaller on the coin stack so the coins still show)
   function node(kind, t, glyph, gcol, st, lv, max = 10) {
     const C2 = 289.03, frac = t === 'green' ? 1 : t === 'grey' ? 0 : lv / max, file = `img/nodes/${kind === 'ball' ? 'football' : 'coin_stack'}_${t === 'grey' ? 'light_grey' : t}.png`;
-    const ring = `<circle cx="50" cy="50" r="46" fill="none" stroke="#1e293b" stroke-width="6" opacity=".8"/>${frac ? `<circle cx="50" cy="50" r="46" fill="none" stroke="${t === 'green' ? '#4ade80' : '#f5b301'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C2 * frac).toFixed(1)} ${C2}" transform="rotate(-90 50 50)"/>` : ''}`;
-    const col = t === 'grey' ? '#8e8f92' : gcol, r = kind === 'ball' ? 19 : 13, sc = r * 2 * .75 / 24;
+    const ring = `<circle cx="50" cy="50" r="46" fill="none" stroke="#1e293b" stroke-width="6" opacity=".8"/>${frac ? `<circle cx="50" cy="50" r="46" fill="none" stroke="${t === 'green' ? '#4ade80' : '#22c55e'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C2 * frac).toFixed(1)} ${C2}" transform="rotate(-90 50 50)"/>` : ''}`;
+    const col = t === 'grey' ? '#8e8f92' : gcol, r = 23, sc = r * 2 * .78 / 24;   // 1.13.03 (QA-295): the same bigger glyph on both
     const disc = `<circle cx="50" cy="${50 + 1.4}" r="${r}" fill="#0f172a" opacity=".35"/><circle cx="50" cy="50" r="${r}" fill="${col}" stroke="#fff" stroke-width="2"/><g transform="translate(${50 - 12 * sc} ${50 - 12 * sc}) scale(${sc})">${glyph.replace(/"C"/g, `"${col}"`)}</g>`;
     const pill = `<rect x="31" y="80" width="38" height="17" rx="8.5" fill="${t === 'green' ? '#166534' : '#0f172a'}" stroke="#fff" stroke-width="1.6"/><text x="50" y="92.6" text-anchor="middle" font-family="Teko" font-weight="600" font-size="15" fill="#fff">${t === 'green' ? 'MAX' : `${lv}/${max}`}</text>`;
     const timer = st === 'run' ? `<g transform="translate(70 2)"><circle cx="13" cy="13" r="12" fill="#3b82f6" stroke="#fff" stroke-width="2"/><g transform="translate(3.4 3) scale(.8)">${G.clock}</g></g>` : '';
-    return `<svg viewBox="0 0 100 100">${ring}<image href="${file}" x="8" y="8" width="84" height="84"/>${disc}${pill}${timer}</svg>`;
+    return `<svg viewBox="0 0 100 100">${ring}<image href="${file}" x="${kind === 'ball' ? 8 : 3}" y="${kind === 'ball' ? 8 : 3}" width="${kind === 'ball' ? 84 : 94}" height="${kind === 'ball' ? 84 : 94}"/>${disc}${pill}${timer}</svg>`;
   }
 
   
@@ -240,7 +248,9 @@
 (function (C) {
   C.TMICO = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="13" r="8.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 9v4.4l2.8 1.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M9.6 2.8h4.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
   const tick = () => document.querySelectorAll('.uc .desc').forEach(d => { const s = d.firstElementChild || (() => { const sp = document.createElement('span'); sp.innerHTML = d.innerHTML; d.innerHTML = ''; d.appendChild(sp); return sp; })();
-    if (s.dataset.tk) return; s.dataset.tk = 1; const over = s.scrollWidth - d.clientWidth + 24; if (over > 4) { s.classList.add('tk'); s.style.setProperty('--dx', -over + 'px'); s.style.setProperty('--t', Math.max(4, over / 22) + 's'); } });
+    if (s.dataset.tk) return; s.dataset.tk = 1; const over = s.scrollWidth - d.clientWidth; if (over > 4) {   // 1.13.03 (QA-292): loops right to left, pauses at the start, never reverses
+      const txt = s.innerHTML, gap = 40; s.innerHTML = `${txt}<span class="tkgap"></span>${txt}`; const w = s.scrollWidth / 2 + gap / 2;
+      s.classList.add('tk'); s.style.setProperty('--dx', -(w) + 'px'); s.style.setProperty('--t', Math.max(5, w / 30) + 's'); } });
   new MutationObserver(() => { try { tick(); } catch (e) { } }).observe(document.documentElement, { childList: true, subtree: true });
 })(window.CFC);
 
@@ -272,7 +282,10 @@
     return C.card13({ pic: C.SESS(84), title: 'Team Session', lv: `+12 ${C.DROP(22)}`, xp: 'Sports Medicine', desc: 'A recovery session for the whole squad: +12 Freshness for everyone below 100%.',
       rows: [[C.kGlyph ? C.kGlyph('squad', 18) : '', 'Players below 100%', n], [C.DROP(), 'Freshness each', '+12'], [C.SESS(), 'Free sessions', `${C.teamN()} · next in ${nextIn()} match${nextIn() > 1 ? 'es' : ''}`]],
       costs: n ? (free ? [[C.SESS(), 'Free session × 1', true]] : [[C.kCoin ? C.kCoin(20) : C.GEM, `${C.full(gold)} / ${C.full(cost)} (10 × ${n} player${n > 1 ? 's' : ''})`, gold >= cost]]) : null,
-      orig: n ? null : 'Everyone is at 100%', btns: [['gry', 'Cancel', 'close'], ['grn', free ? 'Use free session' : `Run session<br>${coin(cost)}`, 'teamgo', '', !n || (!free && gold < cost)]] }); }, { modal: true });
+      orig: n ? null : 'Everyone is at 100%',   // 1.13.03 (QA-293): left blue Free (or grey "Free in N matches"); right, always, gold Run session · Coins
+      btns: [free ? ['upg', 'Free', 'teamfree', '', !n] : ['gry', `Free in ${nextIn()} match${nextIn() > 1 ? 'es' : ''}`, 'teamfree', '', true], ['fin', `Run session<br>${coin(cost)}`, 'teampay', '', !n || gold < cost]] }); }, { modal: true });
+  A.teamfree = () => { const M = C.medState(); if (!(C.teamN() > 0) || !C.teamTired()) return; M.teamN--; C.car().squad.forEach(p => p.energy = Math.min(100, p.energy + 12)); C.save(); C.ui.closeAll(); C.toast('+12 Freshness for the squad (free session)'); C.render(); };
+  A.teampay = () => { const a = C.acct(), cost = C.teamCost(); if (!C.teamTired()) return; if (a.gold < cost) return C.toast('Not enough Coins'); a.gold -= cost; C.car().squad.forEach(p => p.energy = Math.min(100, p.energy + 12)); C.save(); C.ui.closeAll(); C.toast(`+12 Freshness for the squad (${cost} Coins)`); C.render(); };
   A.teamgo = () => { const r = C.teamSession(); C.ui.closeAll(); C.toast(r === true ? '+12 Freshness for the squad' : r === 'fresh' ? 'Everyone is at 100% already' : 'Not enough Coins'); C.render(); };
 
   // ----- multi-buy: a 1-10 slider (QA-247; FEEDBACK 264 #10) -----
@@ -332,8 +345,12 @@
       list: `<div class="costh">${s.xi ? `Cover at ${s.pos}` : 'Not in the XI: no cover needed'}</div>${cv.map((c, i) => `<div class="lr13 ${i ? '' : 'rec'}"><span class="tl face13s">${C.faceOf(c.q)}</span><span class="nm">${C.esc(c.q.fn[0] + '. ' + c.q.ln)} · ${s.pos} ${c.r}<small>${C.tac().bench.includes(c.q.id) ? 'Bench' : 'Squad'} · Freshness ${Math.round(c.q.energy)}%${c.q.pos !== s.pos ? ' · out of position' : ''}</small></span>${c.now ? '<b class="now13">Playing now</b>' : `<button class="go13" data-act="cover13" data-v="${p.id}|${c.q.id}|${s.i}">Into XI</button>`}</div>`).join('')}
         <div class="medbt13">${C.injButtons(p)}</div>`, orig: null, btns: [['upg', 'Close', 'close']] }); }, { modal: true });
   // QA-264: tap a player to use a kit on them; QA-263 (f): the top boxes open their own popups
-  A.kituse13 = v => { const car = C.car(), kits = (car.items && car.items.kit) || 0, p = C.P(v); if (!p) return; if (!kits) return A.buykit13();
-    if (p.energy >= 100) return C.toast('Already at 100%'); const r = C.treat(v, 'kit'); C.toast(r === true ? `${C.esc(p.ln)}: +25 Freshness` : 'No kit used'); C.ui.refresh(); };
+  A.kituse13 = v => { const car = C.car(), kits = (car.items && car.items.kit) || 0, p = C.P(v); if (!p) return; if (!kits) return A.buykit13();   // 1.13.03 (QA-291): confirm first
+    if (p.energy >= 100) return C.toast('Already at 100%');
+    C.ui.open('Recovery Kit', () => C.card13({ pic: `<span class="face13">${C.faceOf(p)}</span>`, title: C.esc(p.fn[0] + '. ' + p.ln), lv: `${Math.round(p.energy)}% <span class="ar">\u25B6\uFE0E</span> ${Math.min(100, Math.round(p.energy) + 25)}%`, xp: 'Freshness',
+      desc: 'Use one recovery kit on this player: +25 Freshness straight away.', rows: [[C.DROP(), 'Freshness', `${Math.round(p.energy)}% <span class="ar">\u25B6\uFE0E</span> <em>${Math.min(100, Math.round(p.energy) + 25)}%</em>`], [C.KITT(), 'Kits left after', `${kits - 1}`]],
+      orig: null, btns: [['gry', 'Cancel', 'close'], ['grn', 'Use kit', 'kitgo13', v]] }), { modal: true }); };
+  A.kitgo13 = v => { const p = C.P(v), r = C.treat(v, 'kit'); C.ui.back(); C.toast(r === true && p ? `${C.esc(p.ln)}: +25 Freshness` : 'No kit used'); C.ui.refresh(); };
   A.medinfo = v => C.ui.open(v === 'kits' ? 'Recovery Kits' : 'Physio Sessions', () => { const car = C.car(), M = C.medState(), kits = (car.items && car.items.kit) || 0;
     return v === 'kits' ? C.card13({ pic: C.KITT(), title: 'Recovery Kits', lv: `${kits} owned`, xp: `+25 ${C.DROP(18)} for one player`, desc: 'Use one on any player, any time: tap them in the Medical Room or on their card.',
         rows: [[C.DROP(), 'Freshness', '+25 straight away'], [C.kCoin ? C.kCoin(18) : '', 'Price', `${C.TREAT.kit} Coins each`]], list: '<div class="lr13"><span class="nm">Also from Daily tasks, chests, events and the Store</span></div>', orig: null, btns: [['gry', 'Close', 'close'], ['fin', 'Buy kits', 'buykit13']] })
@@ -368,7 +385,7 @@
       case '🏗': case '🔨': return hammer(s);
       case '🧢': return B('staff', s);
       case '✉️': case '✍️': return B('recruit', s);
-      case '💵': return ring('#16a34a', '<rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="#fff"/><circle cx="12" cy="12" r="3.1" fill="#16a34a"/>', s);
+      case '💵': return ring('#166534', '<rect x="1.5" y="6" width="21" height="12.5" rx="1.8" fill="#fff"/><rect x="3.4" y="7.9" width="17.2" height="8.7" rx="1" fill="none" stroke="#166534" stroke-width="1"/><text x="12" y="15.7" text-anchor="middle" font-family="Nunito, Arial, sans-serif" font-weight="900" font-size="10" fill="#166534">$</text><circle cx="5.6" cy="12.2" r="1" fill="#166534"/><circle cx="18.4" cy="12.2" r="1" fill="#166534"/>', s);
       case '📋': case '🔬': return B('playbook', s);
       case '👕': case '👀': case '🪑': return B('squad', s);
       case '🏁': case '⚽': case '🏆': case '⭐': return B('match', s);
@@ -386,4 +403,16 @@
     }
     if (BLD.has(e)) return hammer(s);
     return /<svg|<i /.test(String(e)) ? e : B('campus', s); };
+})(window.CFC);
+
+// ---------- 1.13.03 (QA-284, FEEDBACK 271): staff gender follows the squad (the Athletic Director too); no male / female equivalent to choose ----------
+(function (C) {
+  C.staffSync = () => { const car = C.car && C.car(); if (!car || !car.gender) return; const f = car.gender === 'w' ? 1 : 0;
+    if (C.AD) { C.AD.name = f ? 'Linda Haynes' : 'Larry Haynes'; }
+    const S = car.staff; if (!S || !C.swapCoach) return; const all = [...(S.list || []), ...(S.market || []), ...(S.cands || [])];
+    if (all.some(c => (c.female ? 1 : 0) !== f)) { const save = C.save; C.save = () => { }; try { all.forEach(c => { if ((c.female ? 1 : 0) !== f) C.swapCoach(c.id); }); } finally { C.save = save; } C.save(); } };
+  const oFace = C.adFace; C.adFace = () => { const car = C.car && C.car(), col = C.college ? C.college() : { c1: '#334155', c2: '#fff' };
+    if (!car || car.gender === 'w' || !window.faceV4) return oFace ? oFace() : '';
+    return `<svg viewBox="24 12 72 72" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${window.faceV4({ skin: '#e8b796', hair: '#5a3b24', eyes: '#3b6e9e', style: 'sidepart', female: 0, beard: 'stubble', grey: .5, role: 'coach', age: 54, k1: col.c1, k2: col.c2 })}</svg>`; };
+  const oR = C.render; C.render = (...a) => { try { C.staffSync(); } catch (e) { } return oR(...a); };
 })(window.CFC);

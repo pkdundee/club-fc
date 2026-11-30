@@ -55,7 +55,7 @@
 
   // ---------- generation ----------
   function genCoach(r, rar, spec) {
-    const car = C.car(), female = r() < .5, pools = Object.keys(C.POOLS), pool = r() < .7 ? ['us', 'us_hisp', 'us_irish', 'us_ital', 'us_mw'][Math.floor(r() * 5)] : pools[Math.floor(r() * pools.length)], P = C.POOLS[pool];
+    const car = C.car(), female = car && car.gender ? car.gender === 'w' : r() < .5, pools = Object.keys(C.POOLS), pool = r() < .7 ? ['us', 'us_hisp', 'us_irish', 'us_ital', 'us_mw'][Math.floor(r() * 5)] : pools[Math.floor(r() * pools.length)], P = C.POOLS[pool];
     const pk = s => { const a = s.split(/[ |]/); return a[Math.floor(r() * a.length)]; };
     const look = C.makeLook(r, pool, female); look.grey = r() * .5; if (!female && r() < .35) look.beard = 'stubble';
     spec = spec || ['tac', 'dev', 'snc', 'gk', 'rec', 'mot', 'atk', 'pos', 'dfc'][Math.floor(r() * 9)];   // 1.11.01: ten specialisms
@@ -170,7 +170,7 @@
     return `<div class="chero" style="background:radial-gradient(120% 90% at 50% 20%,${C.shade(C.RARITY[c.rar][1], .1)} 0%,${C.shade(C.RARITY[c.rar][1], -.45)} 100%)"><svg class="cport" viewBox="0 0 120 120">${window.faceV4(Object.assign({}, c.look, { role: 'coach', age: c.age, k1: col.c1, k2: col.c2 }))}</svg>
         <div class="nameplate"><b>${C.esc(c.fn)} ${C.esc(c.ln)}</b><div class="tags"><span class="lic big">${C.LICENCE[c.lic]} licence</span><span class="rarp" style="background:${C.RARITY[c.rar][1]}">${C.RARITY[c.rar][0]}</span></div><small class="hometown">${C.SPECS[c.spec][0]} ${C.SPECS[c.spec][1]} · ${c.pers} · age ${c.age}</small></div></div>
       <div class="kpis" style="margin-top:12px"><div class="kpi"><b>${c.level}</b><small>Level / ${cap}</small></div><div class="kpi"><b>${Math.round(C.coachQ(c))}</b><small>Quality</small></div><div class="kpi"><b>${TRAITS[c.spec][0]}${c.trait}</b><small>Trait</small></div><div class="kpi"><b>${C.LICENCE[c.lic]}</b><small>Licence</small></div></div>
-      <button class="btn sm2 sec2" data-act="cswap" data-v="${c.id}" style="margin-top:10px">⇄ ${c.female ? 'Male' : 'Female'} equivalent · same stats</button>
+      
       ${hired ? `<div class="card" style="margin-top:10px"><small class="mutey">XP ${c.xp} / ${C.xpNeed(c)}</small><div class="hbar"><i style="width:${Math.min(100, c.xp / C.xpNeed(c) * 100)}%;background:var(--school2)"></i></div></div>` : ''}
       ${hired && C.starsHTML ? C.starsHTML(c) : ''}<h3 class="jh">What they'd do for you</h3><div class="card"><div class="eff" style="color:var(--fit5)">▶︎ ${C.coachBenefit(c)}</div>${C.coachEffects(c).map(e => `<div class="eff">✔ ${e}</div>`).join('')}<p class="note" style="margin:6px 0 0">${C.SPECS[c.spec][2]}.</p></div>
       ${hired ? `<h3 class="jh">Upgrade</h3>
