@@ -7,7 +7,7 @@
   const STATE_NAMES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
   const PLACES = ['Cedar Hollow', 'Ironwood', 'Silver Lake', 'Fox Run', 'Willow Bend', 'Stone Bridge', 'Red Mesa', 'Clearwater', 'Pine Ridge', 'Hawk Valley', 'Elm Crossing', 'Copper Creek', 'Bramble Hill', 'Mill River', 'Oak Hollow',
     'Briar Glen', 'Falcon Ridge', 'Lone Pine', 'Bluewater', 'Thistle Downs', 'Ember Falls', 'Raven Hill', 'Saddle Creek', 'Highmoor', 'Wren Valley', 'Ashford', 'Northfield Pines', 'Larch Point', 'Sterling Bay', 'Kestrel Point'];
-  const MASCOTS = ['Foxes', 'Hawks', 'Badgers', 'Comets', 'Wolves', 'Herons', 'Bison', 'Lynx', 'Otters', 'Falcons', 'Mustangs', 'Owls', 'Stags', 'Rangers', 'Pioneers', 'Storm', 'Ravens', 'Bobcats'];
+  const MASCOTS = ['Foxes', 'Hawks', 'Badgers', 'Comets', 'Wolves', 'Herons', 'Bison', 'Lynx', 'Otters', 'Falcons', 'Mavericks', 'Owls', 'Hornets', 'Rangers', 'Pioneers', 'Storm', 'Ravens', 'Bobcats'];
   const COLORS = ['#991b1b', '#c2410c', '#b45309', '#15803d', '#0f766e', '#0369a1', '#1e3a8a', '#6d28d9', '#86198f', '#1e293b', '#f8fafc', '#facc15', '#fca5a5', '#93c5fd'];
   // real colleges, conferences and pro clubs are blocked (a short list; names must be original)
   const BLOCK = ['harvard', 'stanford', 'yale', 'princeton', 'duke', 'ucla', 'usc', 'notre dame', 'alabama', 'clemson', 'gonzaga', 'georgetown', 'syracuse', 'villanova', 'michigan', 'ohio state', 'penn state', 'texas a&m', 'florida state',
@@ -46,7 +46,7 @@
 
   C.openProgram = (m = 'new') => { mode = m; const r = C.rng(Date.now() & 0xffffff);
     if (m === 'rename') { const car = C.car(), col = C.college(car); P = { gender: car.gender, state: col.state, names: gen(r), pick: -1, custom: col.full, mascot: col.mascot, abbr: col.abbr, c1: col.c1, c2: col.c2 }; }
-    else { const names = gen(r); P = { gender: 'w', state: STATES[Math.floor(r() * STATES.length)], names, pick: 0, custom: '', mascot: MASCOTS[Math.floor(r() * MASCOTS.length)], abbr: abbrOf(names[0].full), c1: COLORS[Math.floor(r() * 10)], c2: '#f8fafc' }; }
+    else { const names = gen(r); P = { gender: 'w', state: (st => st[Math.floor(r() * st.length)])(STATES.filter(x => !['AK', 'HI'].includes(x))), names, pick: 0, custom: '', mascot: MASCOTS[Math.floor(r() * MASCOTS.length)], abbr: abbrOf(names[0].full), c1: COLORS[Math.floor(r() * 10)], c2: '#f8fafc' }; }
     C.ui.open(m === 'rename' ? 'Rename your program' : 'Your program', html); };
   function html() {
     const nm = chosen() || { full: '', short: '' }, sw = (k, cur) => COLORS.map(c => `<button class="pgc ${cur === c ? 'on' : ''}" style="background:${c}" data-act="${k}" data-v="${c}" aria-label="Color"></button>`).join('');

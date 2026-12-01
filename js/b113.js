@@ -250,7 +250,7 @@
   const tick = () => document.querySelectorAll('.uc .desc').forEach(d => { const s = d.firstElementChild || (() => { const sp = document.createElement('span'); sp.innerHTML = d.innerHTML; d.innerHTML = ''; d.appendChild(sp); return sp; })();
     if (s.dataset.tk) return; s.dataset.tk = 1; const over = s.scrollWidth - d.clientWidth; if (over > 4) {   // 1.13.03 (QA-292): loops right to left, pauses at the start, never reverses
       const txt = s.innerHTML, gap = 40; s.innerHTML = `${txt}<span class="tkgap"></span>${txt}`; const w = s.scrollWidth / 2 + gap / 2;
-      s.classList.add('tk'); s.style.setProperty('--dx', -(w) + 'px'); s.style.setProperty('--t', Math.max(5, w / 30) + 's'); } });
+      s.classList.add('tick14');   /* 1.14.01 (QA-301, 314): not 'tk', the Tactics token class (position absolute) */ s.style.setProperty('--dx', -(w) + 'px'); s.style.setProperty('--t', Math.max(5, w / 30) + 's'); } });
   new MutationObserver(() => { try { tick(); } catch (e) { } }).observe(document.documentElement, { childList: true, subtree: true });
 })(window.CFC);
 

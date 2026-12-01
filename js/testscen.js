@@ -11,6 +11,7 @@
     ['h20', 'HQ 20 · Division II', 'Every building Lv 20, research and coaches to match, a Division II squad. Start of the regular season'],
     ['h25', 'HQ 25 · Division I', 'Every building Lv 25, research and coaches to match, a Division I squad. Start of the regular season'],
     ['h29', 'HQ 29 · Division I', 'Every building Lv 29, research and coaches to match, Economy research as a free player reaching HQ 29 (1.12 test save). Start of the regular season'],
+    ['m15', 'HQ 10 · coach advice and tired starters (1.15)', 'The HQ 10 save in season with a Tactician on staff, a muddled XI (players out of position, so Auto pick and the coach card have something to fix) and two tired starters (55% and 64%), for the kick-off warning'],
     ['m14', 'HQ 10 · training and Team Changes (1.14)', 'The HQ 10 save in season: one plan running, a senior and a low-morale sophomore to see the Training page flags, 3 recovery kits; play a match to try drag to swap and substitute'],
     ['m13', 'HQ 10 · injuries and tasks (1.13)', 'The HQ 10 save with two starters injured (one concussion), a tired squad, and Side tasks ready to claim (two Gym upgrades, two wins): for the Medical Room, the cover and the task bar order'],
     ['h30', 'HQ 30 · Division I, maxed', 'Every building Lv 30 (the top), research nearly complete, a strong Division I squad. Start of the regular season'],
@@ -96,6 +97,10 @@
   const BUILD = {
     c05t: () => campusSave(5, 'tight'), c17t: () => campusSave(17, 'tight'), c17p: () => campusSave(17, 'plenty', 25000000), c25t: () => campusSave(25, 'tight'),
     c29p: () => campusSave(29, 'plenty', 88000000), c30p: () => campusSave(30, 'plenty', 92000000),
+    m15: () => { const car = levelSave(10); const t = C.tac(), xi = t.xi.map(C.P).filter(Boolean);   // 1.15 test save
+      if (xi.length >= 11) { const a = t.xi[2], b = t.xi[9]; t.xi[2] = b; t.xi[9] = a; const c = t.xi[4], d = t.xi[7]; t.xi[4] = d; t.xi[7] = c; xi[1].energy = 55; xi[5].energy = 64; }
+      const S = C.staffState ? C.staffState() : null; if (C.onStaff && !C.onStaff().some(x => x.spec === 'tac') && C.hireTestCoach) C.hireTestCoach('tac');
+      C.save(); return car; },
     m14: () => { const car = levelSave(10); car.items = car.items || {}; car.items.kit = 3;   // 1.14 test save
       const sq = car.squad.slice().sort((a, b) => b.rating - a.rating); if (sq[3]) sq[3].year = 4; const so = sq.find(p => p.year === 2) || sq[5]; if (so) { so.year = Math.max(2, so.year); so.morale = 45; }
       const y = sq.find(p => p.year === 1); if (y && C.startPlan) { const f = Object.keys(C.attrsOf(y))[0]; C.startPlan(y.id, f); } C.save(); return car; },
@@ -116,25 +121,27 @@
   C.openTestScen = () => C.ui.open('Test scenarios', () => {
     const at = C.testBackupAt();
     return `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Loading a scenario replaces the game on this device. Your own save is backed up first, and <b>Restore my save</b> brings it back.</div>
+      ${at ? `<button class="btn full pri" data-act="tscenrestore" style="margin-top:2px">↩ Restore my save</button><p class="note">Backed up ${new Date(at).toLocaleString()}${C.VARIANT !== 'foundation' ? ' (this variant\'s own save)' : ''}. Loading more scenarios keeps this backup.</p>` : `<p class="note"><b>Restore my save</b> appears here once you load a scenario: your save is backed up automatically first${C.VARIANT !== 'foundation' ? ' (each variant keeps its own backup)' : ''}.</p>`}   <!-- 1.14.01 (QA-307): at the top -->
+      <h3 class="jh">Scenarios</h3>
       ${LIST.map(([id, name, sub]) => `<button class="lrow" data-act="tscen" data-v="${id}"><span class="li">🧪</span><span class="lt"><b>${name}</b><small>${sub}</small></span><span class="lr">›</span></button>`).join('')}
-      ${at ? `<button class="btn full pri" data-act="tscenrestore" style="margin-top:10px">↩ Restore my save</button><p class="note">Backed up ${new Date(at).toLocaleString()}. Loading more scenarios keeps this backup.</p>` : '<p class="note">No backup yet: it\'s made when you load your first scenario.</p>'}
       <button class="lrow" data-act="uikit" data-v="0"><span class="li">🎨</span><span class="lt"><b>UI kit</b><small>Every 1.10 component, in three college colour sets</small></span><span class="lr">›</span></button>
       ${variantsHTML()}
-      <p class="note">The test list for this build is TEST_1.12.md.</p>`;
+      <p class="note">The test list for this build is TEST_1.14.md.</p>`;
   });
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v114_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v115_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
-      <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set (a variant with no save starts a new career)'}<br>
+      <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set: a variant with no save starts from a copy of the save you are playing when you switch'}<br>
         <button class="btn sm2 go" data-act="vstartset" style="margin-top:6px">Use the current save as the start point</button></div>
       ${Object.keys(V).map(id => `<button class="lrow" data-act="vswitch" data-v="${id}" ${id === cur ? 'disabled' : ''}><span class="li">${id === cur ? '▶︎' : '⇄'}</span><span class="lt"><b>${C.esc(V[id].name)}${id === cur ? ' (playing)' : ''}</b><small>${C.esc(V[id].desc)}${id !== 'foundation' ? (get(vkey(id)) ? ' · has a save' : ' · no save yet: starts from the start point') : ''}</small></span><span class="lr">›</span></button>`).join('')}
       ${cur !== 'foundation' ? `<button class="btn full danger" data-act="vreset" style="margin-top:8px">Reset ${C.esc(V[cur].name)} to the start point</button>` : ''}`; }
   A.vstartset = () => C.confirm('Set the start point?', '<p class="note">Every variant that has no save yet starts from a copy of the current save. Variants that already have a save keep it (use Reset to start them again).</p>', 'Set', 'vstartsetok', '');
   A.vstartsetok = () => { C.save(); set(START(), get(C.SAVE_KEY) || JSON.stringify(C.db)); set(STARTAT(), String(Date.now())); C.toast('Start point set'); C.ui.refresh(); };
-  const seed = id => { const st = get(START()); if (st) { set(vkey(id), st); set(vkey(id) + '_intro', '1'); } else set(vkey(id), null); };
+  const seed = id => { const st = get(START()) || get(C.SAVE_KEY);   // 1.14.01 (QA-308): with no start point set, a new variant starts from the save you're playing
+    if (st) { set(vkey(id), st); set(vkey(id) + '_intro', '1'); } else set(vkey(id), null); };
   A.vswitch = id => { if (!C.VARIANTS[id] || id === C.VARIANT) return; C.save();
     if (id !== 'foundation' && !get(vkey(id))) seed(id);
     C.noSave = true; set(VKEY, id === 'foundation' ? null : id); location.reload(); };

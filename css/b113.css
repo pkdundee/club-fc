@@ -9,7 +9,7 @@
 /* ---- the description line: one line; long text scrolls like a ticker and returns (QA-230) ---- */
 .uc .desc{white-space:nowrap;overflow:hidden}
 .uc .desc>span{display:inline-block}
-.uc .desc>span.tk{animation:tick13 var(--t,9s) ease-in-out infinite alternate}
+.uc .desc>span.tick14{animation:tick13 var(--t,9s) ease-in-out infinite alternate}
 @keyframes tick13{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--dx,0))}}
 /* stat labels on one line (QA-221) */
 .uc .tr .k{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -194,7 +194,7 @@
 .medtop13>button>svg{width:30px;height:30px}
 /* 1.13.03 (QA-292): the ticker loops one way: the text twice, scrolled by one copy; a pause at the start; clipped, no scroll bar */
 .uc .desc{overflow:hidden!important;white-space:nowrap}
-.uc .desc>span.tk{animation:tick13b var(--t,9s) linear infinite!important;display:inline-block;will-change:transform}
+.uc .desc>span.tick14{animation:tick13b var(--t,9s) linear infinite!important;display:inline-block;will-change:transform}
 .uc .desc .tkgap{display:inline-block;width:40px}
 @keyframes tick13b{0%,15%{transform:translateX(0)}100%{transform:translateX(var(--dx,0))}}
 .modal-bg .uc,.pop-bg .uc{overflow-x:hidden!important}

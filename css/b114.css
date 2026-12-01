@@ -18,3 +18,8 @@
 .trpage14 .tbl14{background:#fff;border-radius:12px;border:1.5px solid #e2e8f0;padding:4px 10px;margin-bottom:10px}
 .trpage14 .bo14{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:13px}.trpage14 .bo14:last-child{border:0}
 .trpage14 .bo14 .bi{flex:none;display:grid}.trpage14 .bo14 .bk{flex:1;font-weight:800;color:#0f172a;min-width:0}.trpage14 .bo14 .bv{font-weight:900;color:#15803d;text-align:right;max-width:46%}
+/* 1.14.01 (QA-301, 314): the popup description keeps its own line above the panel */
+.uc .desc{min-height:17px;line-height:17px}
+/* 1.14.01 (QA-310): RES / SUB pills, a fixed rating column, nothing overlaps at 320-440 */
+.arow{grid-template-columns:44px minmax(0,1fr) 40px 34px 62px!important}.arow.nob{grid-template-columns:minmax(0,1fr) 40px 34px 62px!important}
+.arow .wcol .wtag{padding:0 5px;min-width:32px;text-align:center}.arow .art{text-align:right;white-space:nowrap}

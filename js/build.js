@@ -71,7 +71,12 @@
     let extra = 0; if (m > big * 2) { const n = Math.floor(m / big) - 1; extra = n * P[big]; m -= n * big; }
     if (KN[m] == null) { const best = new Array(m + 1).fill(Infinity); best[0] = 0; for (let i = 1; i <= m; i++) for (const k of ks) best[i] = Math.min(best[i], best[Math.max(0, i - k)] + P[k]); KN[m] = best[m]; }
     return extra + KN[m]; }
+  // 1.14.01 (QA-309): through every Last War figure exactly, a straight line on log-log axes between figures; past the last, the last slope; under the first, in proportion
+  function lwCost(min) { const P = E.finish.lwPoints, L = Math.log; if (min <= P[0][0]) return Math.ceil(P[0][1] * min / P[0][0]);
+    let i = 1; while (i < P.length - 1 && min > P[i][0]) i++; const [x0, y0] = P[i - 1], [x1, y1] = P[i], k = (L(y1) - L(y0)) / (L(x1) - L(x0));
+    return Math.ceil(Math.exp(L(y0) + k * (L(min) - L(x0))) - .01); }
   C.coinsFor = secs => { const m = Math.ceil(secs / 60); if (m <= 0) return 0;
+    if (E.finish.mode === 'lw') return Math.max(E.finish.minCoins, lwCost(secs / 60));
     if (E.finish.mode === 'items') return Math.max(E.finish.minCoins, itemCover(m));
     return Math.max(E.finish.minCoins, Math.ceil(Math.round(m * C.coinRate(m) * 10) / 10)); };
   C.goldToFinish = q => C.coinsFor(C.remaining(q));

@@ -146,6 +146,7 @@
     while (M.ev < m.events.length) {
       const e = m.events[M.ev++];
       if (['goal', 'save', 'miss', 'block', 'yellow', 'red', 'injury', 'sub', 'penalty', 'back', 'claim', 'knock', 'offside'].includes(e.type)) M.lastEvT = m.t;
+      if (e.type === 'swap') { if (e.side === M.my) feed(e); else updPend(); continue; }   // 1.14.01 (QA-299)
       if (e.type === 'goal') { say(line('goal', e)); setTimeout(() => M && M.m && say(line('goal2', e)), 2200 / M.speed); swell(3.2, 4); if (e.side === M.my && M.my === 0) sting(); whistle(1); feed(e); }
       else if (e.type === 'save' || e.type === 'miss') { if (Math.random() < (M.speed === 1 ? .8 : .4)) say(line(e.type, e)); ooh(); swell(1.8, 1.5); }
       else if (e.type === 'offside') { say(line('offside', e)); whistle(1); flag('OFFSIDE', e.side); }
@@ -184,9 +185,9 @@
   C.redForm = f => { C.reshape(M.m, M.my, f); liveLog({ k: 'form', f }); M.redOff = -1; C.$$('.rcf button').forEach(b => b.classList.toggle('pri', b.dataset.v === f)); const n = C.$('#rpitch'); if (n) n.innerHTML = C.livePitchSVG(M.my, -1); };
   C.redGo = () => { const n = C.$('#redc'); if (n) n.remove(); M.playing = true; };
   function say(t) { if (!t) return; const n = C.$('#tick'); if (n) { n.textContent = t; n.classList.remove('tpop'); void n.offsetWidth; n.classList.add('tpop'); } }
-  function feed(e) { if (e.type === 'sub') updPend(); const n = C.$('#mfeed'); if (!n) return; const ic = { goal: '⚽', yellow: '🟨', red: '🟥', injury: '🩹', sub: '🔁', penalty: '🎯' }[e.type];
+  function feed(e) { if (e.type === 'sub' || e.type === 'swap') updPend(); const n = C.$('#mfeed'); if (!n) return; const ic = { goal: '⚽', yellow: '🟨', red: '🟥', injury: '🩹', sub: '🔁', swap: '🔁', penalty: '🎯' }[e.type];
     const who = e.who ? C.sn(e.who.p) : '', mine = e.side === M.my;
-    const txt = `${C.esc(who)}${e.type === 'sub' && e.extra && e.extra.off ? ' for ' + C.esc(e.extra.off.p.ln) : ''}`;   // 1.06 (QA-77): home on the left, away on the right (as the score bar)
+    const txt = e.type === 'swap' && e.extra && e.extra.b ? `${C.esc(e.who.p.ln)} to ${e.who.slot.pos}, ${C.esc(e.extra.b.p.ln)} to ${e.extra.b.slot.pos}` : `${C.esc(who)}${e.type === 'sub' && e.extra && e.extra.off ? ' for ' + C.esc(e.extra.off.p.ln) : ''}`;   // 1.06 (QA-77): home on the left, away on the right (as the score bar)
     n.insertAdjacentHTML('afterbegin', e.side === 1 ? `<div class="r ${mine ? 'me' : ''}">${txt} ${ic} <b>${e.min}'</b></div>` : `<div class="${mine ? 'me' : ''}"><b>${e.min}'</b> ${ic} ${txt}</div>`); }
 
   // kits: home team in home colours; away team switches to its away kit if the two look alike; keepers get a colour nobody else wears
@@ -414,7 +415,7 @@
     M.replaying = false; M.ev = M.m.events.length; M.playing = false; M.last = performance.now(); M.acc = 0; M.lineT = 0; M.fillT = 0; M.kits = kitsFor(M.m.teams);
     if (L.so && M.m.needPens) { shootout(); SO.order = L.so.order.slice(); SO.started = true; SO.silent = true; for (let i = 0; i < L.so.n && !SO.done; i++) soKick(); SO.silent = false; drawShootout(); return; }
     drawLive(); const sc = C.$('#msc'); if (sc) sc.textContent = M.m.score[0] + ' – ' + M.m.score[1];
-    M.m.events.filter(e => ['goal', 'yellow', 'red', 'injury', 'sub', 'penalty'].includes(e.type)).forEach(e => feed(e));
+    M.m.events.filter(e => (['goal', 'yellow', 'red', 'injury', 'sub', 'penalty'].includes(e.type) || (e.type === 'swap' && e.side === M.my))).forEach(e => feed(e));
     say('▶︎ Resumed. Tap play when you are ready.'); if (M.m.ht) halfTime(); M.raf = requestAnimationFrame(loop); };
   C.ACTS.mabandon = () => C.confirm('Abandon the match?', '<p>This match counts as a <b>0–9 forfeit loss</b>: the table, results, form and Director confidence take it like any loss. This can\'t be undone.</p>', 'Abandon (forfeit)', 'mabandonok', '');
   C.ACTS.mabandonok = () => { const L = C.matchLive(); C.ui.closeAll(); if (!L) return; C.openPreMatch(); if (!M) return;

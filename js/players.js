@@ -60,13 +60,19 @@
   C.genPlayer = (r, { gender, pos, rating, rar = 0, year = 1, pool }) => {
     pool = pool || wpick(r, C.POOL_W); const P = C.POOLS[pool];
     const pk = s => { const a = s.split(/[ |]/); return a[Math.floor(r() * a.length)]; };
-    const fn = pk(P[gender === 'w' ? 3 : 2]), ln = pk(P[4]).replace(/^OBrien$/, "O'Brien"), town = P[1].split('|')[Math.floor(r() * P[1].split('|').length)];
+    let fn = pk(P[gender === 'w' ? 3 : 2]), ln = pk(P[4]).replace(/^OBrien$/, "O'Brien"), town = P[1].split('|')[Math.floor(r() * P[1].split('|').length)];
+    // 1.14.01 (QA-311, 323): never a full name already in your squad or on a recruit list; now and then a real sibling (same surname and hometown)
+    const car0 = C.car && C.car(), taken = new Set(); let sib = null;
+    if (car0) { (car0.squad || []).forEach(q => taken.add(q.fn + ' ' + q.ln)); ((car0.rec && car0.rec.list) || []).forEach(q => taken.add(q.fn + ' ' + q.ln));
+      const kin = (car0.squad || []).filter(q => q.pool === pool && !q.sibOf); if (kin.length && r() < .04) { sib = kin[Math.floor(r() * kin.length)]; ln = sib.ln; town = sib.town; } }
+    for (let g = 0; g < 20 && taken.has(fn + ' ' + ln); g++) fn = pk(P[gender === 'w' ? 3 : 2]);
     const keys = pos === 'GK' ? Object.keys(C.GKATTR) : Object.keys(C.ATTR), prof = PROFILE[pos], a = {};
     for (const k of keys) a[k] = C.clamp(Math.round(rating + (prof[k] || 0) + (r() * 8 - 4)), 8, 95);
     const sec = []; if (pos !== 'GK') { const near = Object.keys(POS).filter(q => q !== pos && q !== 'GK' && Math.hypot((POS[pos][0] - POS[q][0]) * .6, POS[pos][1] - POS[q][1]) < .3); const n = 2; /* outfield players: one main position (green) and two alternatives (lime) */ for (let i = 0; i < n && near.length; i++) sec.push(near.splice(Math.floor(r() * near.length), 1)[0]); }
     const p = { id: 'p' + Math.floor(r() * 1e9).toString(36) + Date.now().toString(36).slice(-3), fn, ln, pool, flag: P[0], town, pos, sec, rar, a, year,
       look: C.makeLook(r, pool, gender === 'w'), energy: 100, morale: 70, num: 0, want: r() < .35 ? LIKES[pos][Math.floor(r() * LIKES[pos].length)] : 0,
       schol: 0, acad: false, stars: 0, dev: 0, fitB: {}, lead: Math.round(35 + r() * 55), gpa: +(2.3 + r() * 1.7).toFixed(2), up: 0 };
+    if (sib) { p.sibOf = sib.id; p.look.skin = sib.look.skin; p.look.hair = sib.look.hair; }
     C.ensureAlts(p);
     p.rating = C.calcRating(p); p.pot = C.clamp(p.rating + Math.round((4 + r() * 10) * (1 + rar * .3) * (year <= 2 ? 1.2 : .7)), p.rating + 1, 95);
     return p;

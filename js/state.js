@@ -1,8 +1,8 @@
 // Club FC: save data, careers (save slots), account and the two clocks (Q13, Q27).
 (function (C) {
-  const KEY_BASE = 'clubfc_v114';   // CLUB FC 1.14: its own save; carries over the 1.13 save on first open (1.13 is the rollback build)
+  const KEY_BASE = 'clubfc_v115';   // CLUB FC 1.15: its own save; carries over the 1.14 save on first open (1.14 is the rollback build)
   const KEY = KEY_BASE + (C.VARIANT && C.VARIANT !== 'foundation' ? '__' + C.VARIANT : '');   // 1.11 (B-4): each variant plays on its own save
-  const KEY_PREV = 'clubfc_v113';
+  const KEY_PREV = 'clubfc_v114';
   const KEY_9T = 'clubfc2_p9t'; // phase-9t's save: read only, never written by 1.00
   const FREE_SLOTS = 2;
 
@@ -15,7 +15,9 @@
   C.SAVE_BASE = KEY_BASE;   // 1.11 (B-4): the foundation save; variants copy the shared start point instead of the 1.10 save
   C.load = () => {
     // first open: copy the 1.04 save (and its intro flag) so playtest progress carries over. 1.04's save is only read.
-    try { if (!localStorage.getItem(KEY) && KEY === KEY_BASE) { const old = localStorage.getItem(KEY_PREV); if (old) { localStorage.setItem(KEY, old); if (localStorage.getItem(KEY_PREV + '_intro')) localStorage.setItem(KEY + '_intro', '1'); } } } catch (e) { }
+    try { if (!localStorage.getItem(KEY) && KEY === KEY_BASE) { const old = localStorage.getItem(KEY_PREV); if (old) { localStorage.setItem(KEY, old); if (localStorage.getItem(KEY_PREV + '_intro')) localStorage.setItem(KEY + '_intro', '1'); } }
+      // 1.14.01 (QA-307): a scenario backup made in the previous version comes across too, so Restore my save still works
+      if (KEY === KEY_BASE && !localStorage.getItem(KEY + '_testbackup') && localStorage.getItem(KEY_PREV + '_testbackup')) { localStorage.setItem(KEY + '_testbackup', localStorage.getItem(KEY_PREV + '_testbackup')); localStorage.setItem(KEY + '_testbackup_at', localStorage.getItem(KEY_PREV + '_testbackup_at') || String(Date.now())); } } catch (e) { }
     try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); if (d && d.v === 2) C.db = d; } } catch (e) { /* storage blocked: play without saving */ }
     C.db.account = Object.assign(freshAccount(), C.db.account);
     // 1.03 (FEEDBACK 212): the $2.99 build slot becomes Builder Pack I's queue. The bought research slot is withdrawn (FEEDBACK 170):

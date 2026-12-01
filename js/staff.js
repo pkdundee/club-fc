@@ -52,6 +52,7 @@
     const lk = C.makeLook(C.rng(h), 'us', !!f); c.look = Object.assign({}, c.look, { style: lk.style, female: f, beard: f ? undefined : c.look.beard || lk.beard });
     C.save(); };
   C.onStaff = () => st().on.map(C.coach).filter(Boolean);
+  C.hireTestCoach = spec => { const S = st(), c = genCoach(C.rng(4242), 2, spec); c.level = Math.max(c.level, 20); S.list.push(c); if (S.on.length < C.staffSlots()) S.on.push(c.id); else S.on[S.on.length - 1] = c.id; C.save(); return c; };   // 1.15: test saves only
 
   // ---------- generation ----------
   function genCoach(r, rar, spec) {
