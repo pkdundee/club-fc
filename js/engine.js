@@ -23,8 +23,8 @@
   C.MENTALITY = ['Ultra defensive', 'Defensive', 'Balanced', 'Attacking', 'Ultra attacking'];
   // Men's and women's games differ in pace, range and power only (GENDER-MATCH-GUIDE.md). Injuries, Freshness and rewards are identical.
   C.PROFILES = {
-    m: { run: 1, passRange: 1, passSpeed: 1, passErr: 1, press: 1, shotRange: 1, shotPower: 1, gkReach: 1, aerial: 1 },
-    w: { run: .91, passRange: .85, passSpeed: .9, passErr: 1.1, press: 1.08, shotRange: .85, shotPower: .9, gkReach: .85, aerial: .9 }
+    m: { run: 1, passRange: 1, passSpeed: 1, passErr: 1, press: 1, shotRange: 1, shotPower: 1, gkReach: 1, aerial: 1, tackle: 1, touch: .02 },   // 1.15.02 (QA-331): tackle, touch
+    w: { run: .91, passRange: .85, passSpeed: .9, passErr: 1.1, press: 1.08, shotRange: .85, shotPower: .9, gkReach: .85, aerial: .9, tackle: .68, touch: .05 }
   };
 
   // ---------- setup ----------
@@ -32,7 +32,7 @@
   // 1.15.01 (QA-326): a small calibration per formation, measured with tools/regression/formlab.py, so no formation is much better or worse
   // than the others at equal ratings (target about ±0.3 goals a game). It nudges a formation's play by a few percent; which shape suits a
   // squad still depends on its players. Re-measure and update after engine changes.
-  C.FORM_TUNE = {"4-3-3": 0.027, "4-4-2": 0.052, "3-5-2": -0.031, "5-3-2": -0.043, "4-4-1-1": -0.01, "4-3-2-1": -0.032, "3-4-3": 0.03};   // measured 30 Nov 2026 (results/formlab_v11501_pre.json): about −10% of a formation's goal edge as strength
+  C.FORM_TUNE = {"4-3-3": 0.024, "4-4-2": 0.006, "4-2-3-1": 0.028, "3-5-2": -0.025, "5-3-2": -0.033, "4-4-1-1": 0.031, "4-1-2-1-2": -0.041, "4-3-2-1": -0.018, "3-4-3": -0.011, "5-4-1": 0.03};   // re-measured 1 Dec 2026 for 1.15.02 (results/formlab_v11502_pre.json): about −10% of a formation's goal edge as strength
   C.createMatch = (A, B, seed, opts = {}) => {
     const m = { rng: C.rng(seed || 1), t: 0, half: 1, done: false, ht: false, score: [0, 0], events: [], pause: 0, restart: null, last: [null, null],
       teams: [A, B], ents: [], subs: [[], []], pending: [], knockout: !!opts.knockout, managedPens: !!opts.managedPens, pens: null, stop: false,
@@ -90,7 +90,13 @@
     const def = active(m, 1 - s).filter(e => e.slot.pos !== 'GK'), stayUp = def.filter(e => e.slot.pos === 'ST').slice(0, m.teams[1 - s].ment >= 3 ? 2 : 1);
     def.filter(e => !stayUp.includes(e)).forEach((e, i) => { const [ox, oy] = SP[i % SP.length]; pos.set(e, [PW / 2 + ox * .9 + (i >= SP.length ? 3 : 0), gy + dir * Math.max(3, oy - 1.2)]); });
     m.sp = { r, taker, pos, until: m.t + (r.type === 'corner' ? 8.5 : 4.5) }; return m.sp; }
+  // 1.15.02 (QA-337, Law 14): at a penalty everyone except the taker and the defending keeper stands outside the area and the arc
+  function penPos(m, e) { const P = m.penHold, gy = P.side === 0 ? PL : 0, dir = P.side === 0 ? -1 : 1;
+    if (e.slot.pos === 'GK') return e.side === P.side ? [PW / 2, P.side === 0 ? PL * .45 : PL * .55] : [PW / 2, gy];
+    const xs = clamp(e.slot.x * PW + (e.side === P.side ? 2.5 : -2.5), 6, PW - 6), central = Math.abs(xs - PW / 2) < 10;
+    return [xs, gy + dir * ((central ? 21.5 : 18.5) + (e.i % 3) * 1.2)]; }
   function homePos(m, e) {
+    if (m.penHold && ((m.restart && m.restart.type === 'penalty') || (m.t < m.penHold.until && m.penHold.taker && m.penHold.taker.force === 'pen')) && e !== m.penHold.taker) return penPos(m, e);
     const sp = (m.pause > 0 || (m.sp && m.t < m.sp.until)) ? spPlan(m) : null; if (sp && sp.pos.has(e)) return sp.pos.get(e);
     const T = m.teams[e.side], att = m.poss === e.side, by = e.side === 0 ? m.ball.y / PL : 1 - m.ball.y / PL, bx = e.side === 0 ? m.ball.x / PW : 1 - m.ball.x / PW;
     let depth;
@@ -100,24 +106,29 @@
       if (att) {
         // in possession: the back line steps up with the ball, as far as halfway when camped in their half
         const line = clamp(.14 + (by - .3) * .6 + mt, .1, .48);
-        depth = line + (e.slot.y - .17) * .7 + (e.instr - 2) * .035;
+        depth = line + (e.slot.y - .17) * .58 + (e.instr - 2) * .035;   // 1.15.02 (QA-330): a more compact team (was .7: about 50 m from back line to striker)
         if (['LB', 'RB'].includes(e.slot.pos) && by > .5) depth += .1;            // full-backs overlap
         // 1.15.01 (QA-326, coaching sources in ENGINE_REFERENCE_v1 §1.2): a shape with no wide midfielders or wingers relies on its
         // full-backs for width: they push higher and wider in possession, which leaves space behind them on the counter
         if (['LB', 'RB'].includes(e.slot.pos) && (T._narrow ?? (T._narrow = !(C.FORMATIONS[T.form] || []).some(sl => ['LM', 'RM', 'LW', 'RW'].includes(sl[0])))) && by > .35) depth += .12;
         if (['ST', 'LW', 'RW', 'AM'].includes(e.slot.pos)) depth += .04 + (e.instr - 2) * .02;   // runs in behind
         // 1.14 (QA-280): strikers hold the last line once the ball is past their own third (both strikers in a two)
-        if (e.slot.pos === 'ST' && by > .35 && m.off) depth = Math.max(depth, (m.off[e.side] - 1.5 - (e.instr < 2 ? 6 : 0)) / PL);
+        if (e.slot.pos === 'ST' && by > .5 && m.off) depth = Math.max(depth, (m.off[e.side] - 1.5 - (e.instr < 2 ? 6 : 0)) / PL);
+        // 1.15.02 (QA-330): while the ball is in their own half, forwards stay within reach (no striker stranded on the last line)
+        if (['ST', 'LW', 'RW', 'AM'].includes(e.slot.pos) && by <= .5) depth = Math.min(depth, by + .34);
         // 1.14 (QA-281, 282): midfielders push up behind the attack in the final third; quicker and more attacking players more so
         if (['CM', 'AM', 'LM', 'RM'].includes(e.slot.pos) && by > .55) depth += (e.slot.pos === 'AM' ? .04 : .09) + (T.ment - 2) * .02 + (e.instr - 2) * .025 + ((e.p.a.pac || 45) - 50) / 1500;
       } else {
         // out of possession: drop off quickly. Edge of the box with the ball in midfield, inside it when they attack deep.
-        const line = clamp(by - .34 + mt, .06, .36);
+        // 1.15.02 (QA-330): the back line holds near the edge of its box unless the ball is in or at the box; midfielders stay in
+        // front of the defence (they screen it, they don't join it), so there's never a crowd of ten in the box
+        const inBoxB = by < .2, line = clamp(by - .34 + mt, inBoxB ? .05 : .165, .36), g0 = C.POSGROUP(e.slot.pos);
         depth = line + (e.slot.y - .17) * .42 + (e.instr - 2) * .02;
+        if (g0 === 'mid' || ['LW', 'RW'].includes(e.slot.pos)) depth = Math.max(depth, line + .07, inBoxB ? .14 : .24);
         // defenders stay goal-side of the deepest runner (never left behind by an attacker who is onside)
         // defenders drop with the deepest runner, holding a line level with them (so a mistimed run is still offside)
         // they react once a runner is a couple of metres past, so a mistimed run can still be caught offside
-        if (e.slot.y < .3) { const run = m.deep[e.side] / PL + .005; if (depth > run + .02) depth = Math.max(run, line - .1, .04); }
+        if (e.slot.y < .3) { const run = m.deep[e.side] / PL + .005; if (depth > run + .02) depth = Math.max(run, inBoxB ? .04 : .155, line - .1); }
       }
       depth = clamp(depth, .04, .93);
       // attackers hold on the offside line (MATCH-ENGINE-GUIDE §4); 'lean' makes a few runs mistimed
@@ -169,7 +180,8 @@
     k.x = clamp(r.x, .5, PW - .5); k.y = clamp(r.y, 0, PL); k.vx = k.vy = 0; m.ball.x = k.x; m.ball.y = k.y; own2(m, k);
     if (r.type === 'corner') { k.dec = .4; k.force = 'cross'; }
     else if (r.type === 'freekick' && Math.hypot(PW / 2 - r.x, goalY(r.side) - r.y) < 28) { k.dec = .5; k.force = m.rng() < .45 ? 'shot' : null; k.fk = k.force === 'shot'; }
-    else if (r.type === 'penalty') { k.x = PW / 2; k.y = r.side === 0 ? PL - 11 : 11; m.ball.x = k.x; m.ball.y = k.y; k.dec = .8; k.force = 'pen'; }
+    else if (r.type === 'penalty') { k.x = PW / 2; k.y = r.side === 0 ? PL - 11 : 11; m.ball.x = k.x; m.ball.y = k.y; k.dec = .8; k.force = 'pen'; m.penHold = { until: m.t + 1.5, side: r.side, taker: k };   // QA-337
+      for (const e of active(m)) if (e !== k && !(e.slot.pos === 'GK' && e.side !== r.side)) { const h = penPos(m, e); e.x = h[0]; e.y = h[1]; e.vx = e.vy = 0; } }
     else k.dec = .35 + m.rng() * .3;
   }
   // ball leaving the pitch: who restarts and how
@@ -212,8 +224,8 @@
   const GRP = p => p === 'GK' ? 'gk' : ['CB'].includes(p) ? 'cb' : ['LB', 'RB'].includes(p) ? 'fb' : p === 'DM' ? 'dm' : p === 'CM' ? 'cm' : p === 'AM' ? 'am' : ['LM', 'RM', 'LW', 'RW'].includes(p) ? 'w' : 'st';
   // who each position likes to pass to (position playbooks)
   const ROLE = { gk: { cb: .8, fb: .6, dm: .5, cm: .2, w: 0, am: -.2, st: -.4 }, cb: { dm: .5, cm: .5, fb: .4, cb: .1, w: .1, am: .1, st: 0, gk: -1.2 },
-    fb: { w: .6, cm: .3, dm: .2, am: .3, st: .1, cb: 0 }, dm: { cm: .4, am: .4, w: .2, fb: .2, st: .2, cb: 0 }, cm: { am: .5, st: .5, w: .4, cm: .1, fb: .1, dm: 0 },
-    am: { st: .6, w: .4, cm: .1 }, w: { st: .5, am: .5, cm: .2, fb: .1 }, st: { am: .4, w: .4, cm: .4, st: .3 } };
+    fb: { w: .6, cm: .3, dm: .2, am: .3, st: .1, cb: .3 }, dm: { cm: .4, am: .4, w: .2, fb: .3, st: .2, cb: .35 }, cm: { am: .5, st: .45, w: .4, cm: .35, fb: .25, dm: .3, cb: .15 },
+    am: { st: .6, w: .4, cm: .2 }, w: { st: .4, am: .5, cm: .35, fb: .2 }, st: { am: .45, w: .2, cm: .45, st: 0 } };   // 1.15.02: forwards link with midfield, not only each other
 
   function decide(m, e) {
     const side = e.side, gy = goalY(side), d = Math.hypot(e.x - PW / 2, gy - e.y), T = m.teams[side];
@@ -231,7 +243,11 @@
     const shootP = xg ? clamp((read / thr - .7) * .2, 0, .75) : 0;
     // long shots (about a third of real shots come from outside the box, ENGINE_REFERENCE_v1 §2): a good striker with a clear sight of goal has a go
     const longP = xg && d > 17 && d < 30 && ang > .3 ? .035 * Math.pow(eff(m, e, 'sho') / 60, 2) * (.7 + ((T.cv || {}).chance ?? .5) * .6) * (1 + (T.ment - 2) * .15) : 0;
-    if (m.rng() < shootP || m.rng() < longP) return shoot(m, e, d);
+    // 1.15.02 (QA-334): in the box with a sight of goal, a forward or midfielder shoots about 80% of the time (keeper and accuracy decide the rest)
+    const inBoxA = Math.abs(goalY(side) - e.y) < 16.5 && Math.abs(e.x - PW / 2) < 20.16, boxP = inBoxA && ang >= .3 && xg > .065 && e.slot.pos !== 'GK' ? .8 * (.85 + ((T.cv || {}).chance ?? .5) * .3) * (GRP(e.slot.pos) === 'cb' ? .6 : 1) : 0;
+    // QA-347: through on goal (no outfield defender between him and the goal line)
+    e._thru = GRP(e.slot.pos) === 'st' && prog > .6 && !active(m, 1 - side).some(o => o.slot.pos !== 'GK' && (side === 0 ? o.y > e.y : o.y < e.y) && Math.abs(o.x - e.x) < 18);
+    if (m.rng() < Math.max(shootP, boxP) || m.rng() < longP) return shoot(m, e, d);
     // 1.15.01 (QA-326): cross when there's someone to aim at. With only one team-mate in the box a winger cuts in, cuts it back or passes instead
     if (prog > .7 && wide) { const gyc = goalY(side), inBox = active(m, side).filter(t => t !== e && t.slot.pos !== 'GK' && Math.abs(t.y - gyc) < 18 && Math.abs(t.x - PW / 2) < 20).length;
       if (m.rng() < (ang < .26 ? .5 : .16) * clamp((inBox - .5) / 2, .12, 1.1)) return cross(m, e); }
@@ -239,6 +255,9 @@
     if (prog > .55 && press > 2.5 && m.rng() < .35 + (eff(m, e, 'dri') - 40) / 150) { e.dec = .5 + m.rng() * .5; e.carry = 1; return; }  // run at them
     // 1.14 (QA-279, 281): a forward with space doesn't lay it back: they carry it at the defence (better dribblers more often) or shoot
     if (c && (c.fwd < -3 || (e.slot.pos === 'ST' && c.t.slot.pos === 'ST' && c.fwd < 4 && !c.thru)) && ['ST', 'LW', 'RW', 'AM'].includes(e.slot.pos) && press > 1.5 && m.rng() < (press > 2.5 ? .6 : .2) + (eff(m, e, 'dri') - 45) / 120) { e.dec = .45 + m.rng() * .4; e.carry = 1; return; }
+    // 1.15.02 (QA-330, 332): an attacker with no good pass keeps the ball and takes on his man (and can be tackled), rather than
+    // passing sideways to another forward for the sake of it
+    if (c && c._sc != null && ['ST', 'LW', 'RW', 'AM', 'LM', 'RM'].includes(e.slot.pos) && c._sc < 1.1 && !c.thru && m.rng() < .75) { e.dec = .45 + m.rng() * .45; e.carry = 1; return; }
     if (c && (press < 4 || m.rng() < .75)) return pass(m, e, c);
     e.dec = .4 + m.rng() * .6; e.carry = 1;
   }
@@ -264,7 +283,17 @@
       // 1.14 (QA-279, 282): better passers look forward more; forwards rarely play it back unless pressed; no ping-pong back to the passer
       const fwdW = (1 + .12 * (T.ment - 2)) * (.8 + (e.p.a.pas || 45) / 250), atk = ['st', 'w', 'am'].includes(g);
       const ret = t === e.gotFrom && m.t - (e.gotAt || -99) < 5 ? (press < 2.5 ? -2 : -3.2) : 0;
-      const sc = o.fwd / 10 * fwdW + safety * 3 * riskW + ((ROLE[g] || {})[GRP(t.slot.pos)] || 0) + (cut ? -.2 : back ? (press < 3 ? (atk ? -1.4 : -.3) : (atk ? -2.6 : -1.8)) : 0) + ret + (g === 'st' && GRP(t.slot.pos) === 'st' && o.fwd < 4 ? -2.2 : 0) + (m.rng() - .5) * .7;   // strikers don't square it to each other
+      // 1.15.02 (QA-332, 333): build through midfield. Gaining ground counts up to about 20 m a pass (a 40 m ball isn't twice as good),
+      // a long ball over 32 m is a riskier choice unless the receiver is free, and defenders and midfielders look for a midfielder first
+      const longPen = o.dist > 32 && !(o.open > 9 && o.lane > 3) ? -.9 : 0, tg = GRP(t.slot.pos), buildUp = prog < .45 && ['cb', 'fb', 'dm', 'gk'].includes(g) && ['dm', 'cm', 'am', 'fb'].includes(tg) ? .45 : 0;
+      // forwards under pressure don't play it back to a marked team-mate: they hold it and can be tackled (QA-332)
+      if (atk && back && press < 2.5 && o.open < 5 && !cut) continue;
+      // 1.15.02 (QA-330, 334): attackers don't keep the ball among themselves near the box: a pass to another forward has to
+      // go forward or set up a clearly better chance
+      const fw2 = atk && ['st', 'w'].includes(tg) && prog <= .58 && o.fwd < 8 && o.open < 10 ? -1.1 : atk && ['st', 'w'].includes(tg) && prog > .58 && o.fwd < 4 ? (chanceXG(m, t, Math.hypot(t.x - PW / 2, goalY(side) - t.y), goalAngle(t)) > chanceXG(m, e, Math.hypot(e.x - PW / 2, goalY(side) - e.y), goalAngle(e)) + .05 ? 0 : -1.9) : 0;
+      // QA-347: a striker through on goal: shoot, carry on, or his strike partner; nothing else
+      if (e._thru && !(tg === 'st' && o.fwd > -4)) continue;
+      const sc = Math.min(o.fwd, 20) / 10 * fwdW + longPen + buildUp + fw2 + safety * 3 * riskW + ((ROLE[g] || {})[GRP(t.slot.pos)] || 0) + (cut ? -.2 : back && atk && ['cm', 'dm', 'am', 'fb'].includes(tg) && o.open > 6 && o.lane > 2 ? -.35 : back ? (press < 3 ? (atk ? -1.4 : ['cm', 'dm', 'fb'].includes(g) && ['cb', 'fb', 'dm'].includes(tg) ? .1 : -.3) : (atk ? -2.6 : prog < .62 && ['cm', 'dm', 'fb'].includes(g) && ['cb', 'fb', 'dm'].includes(tg) && o.open > 7 ? -.6 : -1.8)) : 0) + ret + (g === 'st' && GRP(t.slot.pos) === 'st' && o.fwd < 4 ? -2.2 : 0) + (m.rng() - .5) * .7;   // strikers don't square it to each other
       if (sc > bs) { bs = sc; best = o; }
       // through ball: a runner near the line with space behind the defence
       if (['st', 'w', 'am'].includes(GRP(t.slot.pos)) && !o.offs && m.off && depthOf(side, t.y) > m.off[side] - 4 && depthOf(side, e.y) < m.off[side] - 3) {
@@ -274,7 +303,7 @@
           if (ts > bs) { bs = ts; best = Object.assign({}, o, { thru: { x: px, y: py }, dist: Math.hypot(px - e.x, py - e.y) }); } }
       }
     }
-    return best || fallback;
+    if (best) best._sc = bs; return best || fallback;
   }
   // goalkeeper distribution, in the order coaches teach it (guide §6)
   function gkDistribute(m, e) {
@@ -356,7 +385,9 @@
         if (o && od < rd && od < 4) { if (o.slot.pos === 'GK') { o.st.sv++; say(m, o.side, 'claim', o); } else o.st.int++; o.x = f.tx; o.y = f.ty; b.x = f.tx; b.y = f.ty; own2(m, o); o.dec = .5; return; }
         f.from.st.pc++; m.st.cmp[f.from.side]++; m.last[f.from.side] = { e: f.from, t: m.t }; f.tgt.gotFrom = f.from; f.tgt.gotAt = m.t; f.tgt.x = f.tx; f.tgt.y = f.ty; b.x = f.tx; b.y = f.ty; own2(m, f.tgt); f.tgt.dec = .3 + m.rng() * .3; f.tgt.carry = 1; return;
       }
-      if (f.res === 'ok') { f.from.st.pc++; m.st.cmp[f.from.side]++; m.last[f.from.side] = { e: f.from, t: m.t }; f.tgt.gotFrom = f.from; f.tgt.gotAt = m.t; }
+      if (f.res === 'ok') { f.from.st.pc++; m.st.cmp[f.from.side]++; m.last[f.from.side] = { e: f.from, t: m.t }; f.tgt.gotFrom = f.from; f.tgt.gotAt = m.t;
+        // 1.15.02 (QA-331): a heavy first touch under pressure gives the ball away; better dribblers less often; more often in the women's game
+        const [po, pd] = nearest(m, 1 - f.tgt.side, f.tgt.x, f.tgt.y); if (po && pd < 1.8 && f.tgt.slot.pos !== 'GK' && m.rng() < (m.prof.touch ?? .02) * (1.6 - eff(m, f.tgt, 'dri') / 100)) { say(m, f.tgt.side, 'loose', f.tgt, { by: po }); b.x = po.x; b.y = po.y; own2(m, po); po.dec = .4; return; } }
       if (f.res === 'int') { f.tgt.st.int++; say(m, f.tgt.side, 'int', f.tgt); }
       if (f.res === 'int') { f.tgt.x = b.x; f.tgt.y = b.y; } else { b.x = f.tgt.x; b.y = f.tgt.y; }
       own2(m, f.tgt); f.tgt.dec = .35 + m.rng() * .6; f.tgt.carry = 0; return;
@@ -394,7 +425,7 @@
     else if (card < yP) { def.yc++; m.st.yc[def.side]++; if (def.yc >= 2) send(m, def, 'red2'); else { def.bin = 5 * HALF / 45; def.st.yc = 1; say(m, def.side, 'yellow', def); } }
     if (m.rng() < .012) hurt(m, att);
     const inBox = Math.abs(att.y - goalY(att.side)) < 16.5 && Math.abs(att.x - PW / 2) < 20;
-    if (inBox && m.rng() < .045) { say(m, att.side, 'penalty', att, { by: def }); return stoppage(m, 'penalty', att.side, PW / 2, att.side === 0 ? PL - 11 : 11, 3); }
+    if (inBox && m.rng() < .045) { say(m, att.side, 'penalty', att, { by: def }); m.penHold = { until: m.t + 6, side: att.side, taker: null }; return stoppage(m, 'penalty', att.side, PW / 2, att.side === 0 ? PL - 11 : 11, 3); }
     say(m, att.side, 'foul', att, { by: def });
     stoppage(m, 'freekick', att.side, att.x, att.y, 1.8);
   }
@@ -493,7 +524,7 @@
             // A well-drilled defence (the coach's shape) keeps a second man close.
             const cover = active(m, o.side).filter(z => z !== o && z.slot.pos !== 'GK' && Math.hypot(z.x - e.x, z.y - e.y) < 7).length, wideCh = Math.abs(e.x - PW / 2) > 19;
             const cf = (C.DBG || {}).nocover ? 1 : clamp(1 + .22 * cover * (.6 + ((m.teams[o.side].cv || {}).shape ?? .5) * .8) - (wideCh && cover === 0 ? .3 : 0), .65, 1.9);
-            if (m.rng() < dt * 2.6 * deep * (1 + (2 - ment) * .1) * cf) {
+            if (m.rng() < dt * 2.6 * .72 * (m.prof.tackle ?? 1) * deep * (1 + (2 - ment) * .1) * cf) {   // 1.15.02 (QA-331): fewer tackles overall; the men's game tackles more than the women's
               const r = m.rng(), win = de / (de + dr * 1.1 / Math.min(1.3, cf));
               if (r < .15 + (o.energy < 45 ? .04 : 0)) foul(m, o, e);
               else if (r < .15 + win * .55) { o.st.tk++; say(m, o.side, 'tackle', o, { on: e }); if (m.rng() < .25) outOfPlay(m, e.x < PW / 2 ? -1 : PW + 1, e.y, o.side); else { own2(m, o); o.dec = .3 + m.rng() * .4; o.carry = 0; } }

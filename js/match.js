@@ -16,7 +16,8 @@
     throw: ['🎙 Duane: Throw-in to {t}.', '🎙 Duane: Out for a throw.', '📊 Bev: Throw-in. Underrated part of the game, I say.'],
     goalkick: ['🎙 Duane: Goal kick.', '🎙 Duane: Goal kick, {t} will restart.'],
     foul: ['🎙 Duane: Free kick! {o} brings down {p}.', '🎙 Duane: Whistle. {o} was late on {p}.', '🎙 Duane: Foul by {o}. Free kick to {t}.', '📊 Bev: That\'s foul number {f} for {ot}.', '🎙 Duane: {p} goes down under the challenge from {o}. Free kick.'],
-    tackle: ['🎙 Duane: Great tackle from {p}!', '🎙 Duane: {p} wins it back!', '🎙 Duane: Strong in the challenge, {p}.'],
+    tackle: ['🎙 Duane: Great tackle from {p}!', '🎙 Duane: {p} wins it back!', '🎙 Duane: Strong in the challenge, {p}.', '🎙 Duane: {p} nicks it off {o}!', '📊 Bev: {o} dispossessed. {p} had that planned.'],
+    loose: ['🎙 Duane: Heavy touch from {p}, and {o} pounces!', '🎙 Duane: {p} can\'t control it. {o} takes it away.', '📊 Bev: That first touch from {p}. We\'ll work on it Tuesday.', '🎙 Duane: Loose ball, and {o} is first to it.'],
     int: ['🎙 Duane: Read it well, {p} intercepts.', '🎙 Duane: Cut out by {p}!', '🎙 Duane: {p} steps in and steals it.'],
     shape: ['📊 Bev: {t} change shape: {form} now.', '🎙 Duane: {t} reorganise into a {form}.'],
     block: ['🎙 Duane: Blocked! Great body on the line from {o}!', '📊 Bev: {o} with the block. Selfless. Possibly painful.'],
@@ -40,7 +41,7 @@
       poss: Math.round(m.st.poss[M.my] / (m.st.poss[0] + m.st.poss[1] || 1) * 100), sh1: m.st.shots[M.my], sh2: m.st.shots[1 - M.my], local: M.locals };
     st.poss2 = 100 - st.poss;
     if (e && e.side >= 0) { st.c = m.st.corners[e.side]; st.ot = T[1 - e.side].short; st.f = m.st.fouls[1 - e.side]; st.form = e.extra && e.extra.form || ''; }
-    if (e) { st.p = nm(e.who); st.t = e.side >= 0 ? T[e.side].short : ''; st.o = e.extra ? nm(e.extra.by || e.extra.off) : ''; st.k = e.extra && e.extra.gk ? nm(e.extra.gk) : nm(e.who); st.a = e.extra && e.extra.assist ? nm(e.extra.assist) : '';
+    if (e) { st.p = nm(e.who); st.t = e.side >= 0 ? T[e.side].short : ''; st.o = e.extra ? nm(e.extra.by || e.extra.off || e.extra.on) : ''; st.k = e.extra && e.extra.gk ? nm(e.extra.gk) : nm(e.who); st.a = e.extra && e.extra.assist ? nm(e.extra.assist) : '';
       st.g = e.who ? e.who.st.g : 0; st.s = e.side >= 0 ? m.st.shots[e.side] : 0; st.sv = e.extra && e.extra.gk ? e.extra.gk.st.sv : e.who ? e.who.st.sv : 0; }
     else st.t = T[M.my].short;
     let arr = L[type]; if (!arr) return null;
@@ -147,14 +148,14 @@
       const e = m.events[M.ev++];
       if (['goal', 'save', 'miss', 'block', 'yellow', 'red', 'injury', 'sub', 'penalty', 'back', 'claim', 'knock', 'offside'].includes(e.type)) M.lastEvT = m.t;
       if (e.type === 'swap') { if (e.side === M.my) feed(e); else updPend(); continue; }   // 1.14.01 (QA-299)
-      if (e.type === 'goal') { say(line('goal', e)); setTimeout(() => M && M.m && say(line('goal2', e)), 2200 / M.speed); swell(3.2, 4); if (e.side === M.my && M.my === 0) sting(); whistle(1); feed(e); }
+      if (e.type === 'goal') { if (C.goalFlash) C.goalFlash(e, m.teams[e.side], e.side === M.my); say(line('goal', e)); setTimeout(() => M && M.m && say(line('goal2', e)), 2200 / M.speed); swell(3.2, 4); if (e.side === M.my && M.my === 0) sting(); whistle(1); feed(e); }
       else if (e.type === 'save' || e.type === 'miss') { if (Math.random() < (M.speed === 1 ? .8 : .4)) say(line(e.type, e)); ooh(); swell(1.8, 1.5); }
       else if (e.type === 'offside') { say(line('offside', e)); whistle(1); flag('OFFSIDE', e.side); }
       else if (e.type === 'corner') { if (M.speed <= 5 || Math.random() < .5) say(line('corner', e)); flag('CORNER', e.side); }
       else if (e.type === 'throw') { if (Math.random() < (M.speed === 1 ? .3 : .1)) say(line('throw', e)); flag('THROW-IN', e.side); }
       else if (e.type === 'goalkick') { if (Math.random() < .15) say(line('goalkick', e)); flag('GOAL KICK', e.side); }
       else if (e.type === 'foul') { if (Math.random() < (M.speed === 1 ? .7 : .35)) say(line('foul', e)); whistle(1); flag('FREE KICK', e.side); }
-      else if ((e.type === 'tackle' || e.type === 'int') && M.speed === 1 && Math.random() < .25 && m.t - (M.lastEvT || 0) > 6) say(line(e.type, e));
+      else if (['tackle', 'int', 'loose'].includes(e.type) && Math.random() < (M.speed === 1 ? .45 : .25) && m.t - (M.lastEvT || 0) > 4) say(line(e.type, e));   // 1.15.02 (QA-335): tackles and lost possession in the commentary
       else if (e.type === 'shape') say(line('shape', e));
       else if (['block', 'yellow', 'red', 'injury', 'knock', 'sub', 'back', 'claim', 'penalty'].includes(e.type)) { const k = e.type === 'penalty' ? 'pen' : e.type; if (e.type !== 'claim' || Math.random() < .3) say(line(k, e)); if (['yellow', 'red', 'penalty'].includes(e.type)) whistle(1); if (['yellow', 'red', 'injury', 'sub', 'penalty'].includes(e.type)) feed(e); }
       else if (e.type === 'ht') { say(line('ht')); whistle(2); }
@@ -185,7 +186,7 @@
   C.redForm = f => { C.reshape(M.m, M.my, f); liveLog({ k: 'form', f }); M.redOff = -1; C.$$('.rcf button').forEach(b => b.classList.toggle('pri', b.dataset.v === f)); const n = C.$('#rpitch'); if (n) n.innerHTML = C.livePitchSVG(M.my, -1); };
   C.redGo = () => { const n = C.$('#redc'); if (n) n.remove(); M.playing = true; };
   function say(t) { if (!t) return; const n = C.$('#tick'); if (n) { n.textContent = t; n.classList.remove('tpop'); void n.offsetWidth; n.classList.add('tpop'); } }
-  function feed(e) { if (e.type === 'sub' || e.type === 'swap') updPend(); const n = C.$('#mfeed'); if (!n) return; const ic = { goal: '⚽', yellow: '🟨', red: '🟥', injury: '🩹', sub: '🔁', swap: '🔁', penalty: '🎯' }[e.type];
+  function feed(e) { if (e.type === 'sub' || e.type === 'swap') updPend(); const n = C.$('#mfeed'); if (!n) return; const ic = { goal: '⚽', yellow: '🟨', red: '🟥', injury: C.INJX ? C.INJX(14) : '🩹', sub: '🔁', swap: '🔁', penalty: '<i class="pen15">PEN</i>' }[e.type];
     const who = e.who ? C.sn(e.who.p) : '', mine = e.side === M.my;
     const txt = e.type === 'swap' && e.extra && e.extra.b ? `${C.esc(e.who.p.ln)} to ${e.who.slot.pos}, ${C.esc(e.extra.b.p.ln)} to ${e.extra.b.slot.pos}` : `${C.esc(who)}${e.type === 'sub' && e.extra && e.extra.off ? ' for ' + C.esc(e.extra.off.p.ln) : ''}`;   // 1.06 (QA-77): home on the left, away on the right (as the score bar)
     n.insertAdjacentHTML('afterbegin', e.side === 1 ? `<div class="r ${mine ? 'me' : ''}">${txt} ${ic} <b>${e.min}'</b></div>` : `<div class="${mine ? 'me' : ''}"><b>${e.min}'</b> ${ic} ${txt}</div>`); }
@@ -565,15 +566,17 @@
     if (!r) return '<p class="note">No report.</p>';
     const fr = (f => f && f.friendly ? f : null)(C.sea().fx.find(x => x.md === r.md && (x.h === 0 || x.a === 0)));   // 1.06 (QA-79)
     const S = C.sea(), th = S.teams[r.h], ta = S.teams[r.a], my = r.my, win = Math.sign((my === 0 ? r.hs - r.as : r.as - r.hs)) || (r.pens ? Math.sign(my === 0 ? r.pens[0] - r.pens[1] : r.pens[1] - r.pens[0]) : 0);
-    const ev = r.ev.map(e => `<div class="rev ${e.side === 0 ? '' : 'r'}"><b>${e.min}'</b> ${{ goal: '⚽', red: '🟥', yellow: '🟨', injury: '🩹', penalty: '🎯' }[e.type]} ${C.esc(e.who)}</div>`).join('');
+    // 1.15.02 (QA-339, 340, 342): substitutions listed; a penalty reads "PEN" with its outcome; the v8.1 injury glyph
+    const ic = t => ({ goal: '⚽', red: '🟥', yellow: '🟨', injury: C.INJX ? C.INJX(14) : '', penalty: '<i class="pen15">PEN</i>', sub: '<i class="sub15">SUB</i>' }[t] || '');
+    const ev = r.ev.filter(e => !(e.type === 'goal' && r.ev.some(p => p.type === 'penalty' && p.side === e.side && p.pen === 'scored' && e.min - p.min >= 0 && e.min - p.min <= 2 && p.who === e.who))).map(e => `<div class="rev ${e.side === 0 ? '' : 'r'}"><b>${e.min}'</b> ${ic(e.type)} ${e.type === 'sub' ? `${C.esc(e.who)} on${e.off ? ', ' + C.esc(e.off) + ' off' : ''}` : e.type === 'penalty' ? `${C.esc(e.who)} won a penalty · <b>${e.pen === 'scored' ? 'scored ⚽' : 'missed'}</b>` : C.esc(e.who)}</div>`).join('');
     const mine = r.rated.filter(x => x.side === my).sort((a, b) => b.r - a.r);
     const gains = (r.gains || []).map(([id, g, old]) => { const p = C.P(id); if (!p) return ''; const rt = old == null ? '' : (old !== p.rating ? ` ${old} → <b class="gup">${p.rating}</b>` : ` ${p.rating}`) + ' ·'; return `<div class="gain">▲ ${C.esc(p.ln)}${rt || ':'} ${Object.keys(g).map(k => k === 'pos' ? 'more at home at ' + g[k] : (C.attrsOf(p)[k] || ['', k])[1] + ' +' + g[k]).join(', ')}</div>`; }).join('');
     return `<div class="rhd ${win > 0 ? 'w' : win < 0 ? 'l' : 'd'}"><div>${C.crestSVG(th.c1, th.c2, th.abbr.slice(0, 2), 44)}<b>${C.esc(th.name)}</b></div><div class="rsc">${r.hs} – ${r.as}${r.pens ? `<small>${r.pens[0]}–${r.pens[1]} on penalties</small>` : ''}<small>${win > 0 ? 'Win' : win < 0 ? 'Defeat' : 'Draw'}</small></div><div>${C.crestSVG(ta.c1, ta.c2, ta.abbr.slice(0, 2), 44)}<b>${C.esc(ta.name)}</b></div></div>
       ${ev ? `<div class="revs">${ev}</div>` : ''}
-      ${r.potm ? `<div class="potm">🏅 Player of the Match: <b>${C.esc(r.potm.n)}</b></div>` : ''}
+      ${r.potm ? `<div class="potm">🏅 Player of the Match: <span class="potm15" style="background:${r.potm.c1 || (r.potm.side === 0 ? th : ta).c1};color:${r.potm.c2 || (r.potm.side === 0 ? th : ta).c2}"><b>${C.esc(r.potm.abbr || (r.potm.side === 0 ? th : ta).abbr)}</b> ${C.esc(r.potm.n)}</span></div>` : ''}
       <h3 class="jh">Team stats</h3><div class="card">${statBars(r.stats, my)}</div>
       <h3 class="jh">Your players</h3><div class="card rated">${mine.map(x => `<button class="srow" data-act="player" data-v="${x.id}"><span><span class="pchip" style="background:var(--school)">${x.pos}</span> ${C.esc(x.n)} ${x.g ? '⚽'.repeat(x.g) : ''}${x.a ? ' 🅰️'.repeat(x.a) : ''}</span><b class="rt ${x.r >= 7.5 ? 'hi' : x.r < 6 ? 'lo' : ''}">${x.r.toFixed(1)}</b></button>`).join('')}</div>
-      ${(r.injuries && r.injuries.length) || r.flu ? `<h3 class="jh">Medical</h3><div class="card">${(r.injuries || []).map(i => `<div class="eff">${i[1]} ${C.esc(i[0])}: ${C.esc(i[2])} · ${i[3] === 'season' ? 'out for the season' : 'out ' + i[3] + ' match' + (i[3] > 1 ? 'es' : '')}</div>`).join('')}${r.flu ? `<div class="eff">🤒 Flu bug: ${r.flu.map(C.esc).join(', ')} miss the next match</div>` : ''}<button class="btn full sec2" data-act="medical" style="margin-top:8px">🩺 Medical Room</button></div>` : ''}
+      ${(r.injuries && r.injuries.length) || r.flu ? `<h3 class="jh">Medical</h3><div class="card">${(r.injuries || []).map(i => `<div class="eff">${C.INJX ? C.INJX(16) : i[1]} ${C.esc(i[0])}: ${C.esc(i[2])} · ${i[3] === 'season' ? 'out for the season' : 'out ' + i[3] + ' match' + (i[3] > 1 ? 'es' : '')}</div>`).join('')}${r.flu ? `<div class="eff">🤒 Flu bug: ${r.flu.map(C.esc).join(', ')} miss the next match</div>` : ''}<button class="btn full sec2" data-act="medical" style="margin-top:8px">🩺 Medical Room</button></div>` : ''}
       ${gains ? `<h3 class="jh">Development</h3><div class="card">${gains}</div>` : ''}
       ${fresh ? `${C.advice('snc')}<div class="card fin"><div>${r.gate ? `<i class="cashi"></i> Gate income <b>+${C.full(r.gate)}</b>` : '🚌 Away game'}</div>${r.bc ? `<div>📺 Broadcast money <b>+${C.full(r.bc)}</b></div>` : ''}${r.repUp ? `<div>⭐ Reputation <b>+${r.repUp.toFixed(1)}</b></div>` : ''}${fr ? '' : `<div><i class="cpi"></i> Coaching Points <b>+${r.cp || 0}</b></div>`}${(r.staffUps || []).map(u => `<div>🧑‍🏫 ${C.esc(u)}</div>`).join('')}${fr ? `<div>⚽ ${C.fxLabel(fr).long}</div>` : `<div>🏛 Director confidence <b>${r.conf > 0 ? '▲' : r.conf < 0 ? '▼' : '='}</b></div><div>📊 ${S.end ? 'Season over' : 'Now ' + C.ord(C.myPos()) + ' in the table'}</div>`}</div>
         <button class="btn full pri" data-act="close">Continue</button>` : ''}`;
