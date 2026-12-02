@@ -29,6 +29,7 @@
     knock: ['🎙 Duane: {p} takes a knock but plays on.'],
     sub: ['🎙 Duane: Change for {t}: {p} on, {o} off.', '📊 Bev: Fresh legs. {p} has been stretching since kick-off.'],
     claim: ['🎙 Duane: {k} comes and claims it. Confident!'],
+    clear: ['🎙 Duane: Headed clear by {p}.', '🎙 Duane: {p} rises and heads it away. Cleared!', '📊 Bev: {p} wins it in the air. That\'s the job description.', '🎙 Duane: Hacked away by {p}!'],   // 1.15.03 (QA-351)
     offside: ['🎙 Duane: Flag\'s up! {p} was offside.', '📊 Bev: Offside. The assistant referee has been waiting all half for that.', '🎙 Duane: {p} went too early. Offside.'],
     ht: ['🎙 Duane: That\'s half-time! {score}.', '📊 Bev: Halftime. The pep band has been warming up for this.'],
     ft: ['🎙 Duane: FULL TIME! {score}!', '📊 Bev: And that\'s the ball game. I\'ll have the stats sheet out by Tuesday.'],
@@ -157,6 +158,7 @@
       else if (e.type === 'foul') { if (Math.random() < (M.speed === 1 ? .7 : .35)) say(line('foul', e)); whistle(1); flag('FREE KICK', e.side); }
       else if (['tackle', 'int', 'loose'].includes(e.type) && Math.random() < (M.speed === 1 ? .45 : .25) && m.t - (M.lastEvT || 0) > 4) say(line(e.type, e));   // 1.15.02 (QA-335): tackles and lost possession in the commentary
       else if (e.type === 'shape') say(line('shape', e));
+      else if (e.type === 'clear') { if (Math.random() < (M.speed === 1 ? .35 : .12)) say(line('clear', e)); }
       else if (['block', 'yellow', 'red', 'injury', 'knock', 'sub', 'back', 'claim', 'penalty'].includes(e.type)) { const k = e.type === 'penalty' ? 'pen' : e.type; if (e.type !== 'claim' || Math.random() < .3) say(line(k, e)); if (['yellow', 'red', 'penalty'].includes(e.type)) whistle(1); if (['yellow', 'red', 'injury', 'sub', 'penalty'].includes(e.type)) feed(e); }
       else if (e.type === 'ht') { say(line('ht')); whistle(2); }
       else if (e.type === 'ft') { say(line('ft')); whistle(3); }

@@ -1,0 +1,6 @@
+/* CLUB FC 1.16 (SCOPE_1.16): the world */
+/* the National Championship bracket names each champion's region */
+.cytie span .natreg { display: block; font-size: 10px; font-weight: 700; opacity: .65; line-height: 1.1; }
+/* College Map: two rows of chips (region, tier) and the conference ring in the legend */
+.mapchips + .mapchips { margin-top: 4px; }
+.maplegend i.rv { background: none; border: 1.5px dashed #dc2626; border-radius: 50%; }

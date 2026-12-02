@@ -13,10 +13,13 @@
   // while you're in it, so no AI college ever moves between tiers. The spare changes only through the faux AI promotion (startNextSeason).
   C.ensureConf = car => {
     if (car.conf && car.conf.tier === car.tier) { if (!car.conf.region) { car.conf.name = C.regionOf(C.college(car).state) + ' Conference'; car.conf.region = 1; } return car.conf; }
-    const N = C.CONF_SIZE[car.tier] || 8, r = C.rng(((car.created & 0xffffff) ^ (car.tier * 92821)) >>> 0);
-    let ids = C.COLLEGES.filter(c => c.tier === car.tier && c.id !== car.college).map(c => c.id).map(v => [r(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]).slice(0, N);
-    if (ids.length < N) ids = ids.concat(C.collegesAt(car.tier, [car.college, ...ids]).map(c => c.id).slice(0, N - ids.length));
-    car.conf = { tier: car.tier, ids, out: ids[Math.floor(r() * ids.length)], name: C.regionOf(C.college(car).state) + ' Conference', region: 1 };   // 1.05: your state's region
+    const N = C.CONF_SIZE[car.tier] || 8, r = C.rng(((car.created & 0xffffff) ^ (car.tier * 92821)) >>> 0), reg = C.regionOf(C.college(car).state);
+    // 1.16 (QA-316, 318): your conference is your region's colleges at your tier (46 a region: 12, 10, 8, 8, 8). A region's tier has exactly
+    // the conference's size, so one sits out as the spare while you're in it; if your own college is one of them, there's no spare.
+    let ids = C.COLLEGES.filter(c => !c.custom && c.tier === car.tier && c.region === reg && c.id !== car.college).map(c => c.id).map(v => [r(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]).slice(0, N);
+    const spare = ids.length >= N;
+    if (ids.length < N - 1) ids = ids.concat(C.collegesAt(car.tier, [car.college, ...ids]).filter(c => !c.custom).map(c => c.id).slice(0, N - 1 - ids.length));
+    car.conf = { tier: car.tier, ids, out: spare ? ids[Math.floor(r() * ids.length)] : -1, name: reg + ' Conference', region: 2 };   // 1.05: your state's region; 1.16: its own colleges
     return car.conf;
   };
   C.hqOkFor = tier => C.level('hq') >= (C.TIER_GATE[tier] || 0);
@@ -36,7 +39,8 @@
     // 1.06 (QA-80): 5 friendlies, never against your own conference: 3 easier (4-8 below you), 1 even (-2..+1), 1 a little harder (+2..+4),
     // in the order easier, easier, even, easier, harder. The guest is the college outside your conference nearest that strength.
     if (car.pre) { const me = C.xiRating ? C.xiRating(car) : car.job.rating, used = new Set();
-      const pool = C.COLLEGES.filter(c => !c.custom && c.id !== car.college && !conf.ids.includes(c.id) && Math.abs(c.tier - car.tier) <= 1);
+      let pool = C.COLLEGES.filter(c => !c.custom && c.id !== car.college && !conf.ids.includes(c.id) && Math.abs(c.tier - car.tier) <= 1);
+      const near = pool.filter(c => c.region === C.regionOf(col.state)); if (near.length >= 8) pool = near;   // 1.16: friendlies against colleges from your region
       const want = [-4 - Math.floor(r() * 5), -4 - Math.floor(r() * 5), -2 + Math.floor(r() * 4), -4 - Math.floor(r() * 5), 2 + Math.floor(r() * 3)];
       const guests = want.map(d => { const tgt = me + d; const c = pool.filter(x => !used.has(x.id)).sort((x, y) => Math.abs(C.collegeRating(x.id, car.season) - tgt) - Math.abs(C.collegeRating(y.id, car.season) - tgt) || x.id - y.id)[0]; used.add(c.id); return [c, tgt]; });
       guests.forEach(([c, tgt], k) => { teams.push({ guest: 1, col: c.id, name: c.short, abbr: c.abbr, c1: c.c1, c2: c.c2, rating: tgt, form: Object.keys(C.FORMATIONS)[Math.floor(r() * 5)], ment: 2, seed: Math.floor(r() * 1e9) });
@@ -195,9 +199,10 @@
     const fin0 = S.fx.find(f => f.md === R + 2 && f.ko && !f.po && f.hs != null), tw = fin0 ? winnerOf(fin0) : S.regTable[0], tl = fin0 ? (tw === fin0.h ? fin0.a : fin0.h) : S.regTable[1];
     const champ = tw === 0 && car.tier > 1 && (S.regPos === 3 || S.regPos === 4) ? tl : tw;   // 1.07 (QA-98): the tournament winner qualifies; never in both the play-off and the National Championship
     const cp = (tbl.find(t => t.i === champ) || { pts: 0 }).pts, field = [{ ti: champ, pts: cp, rating: S.teams[champ].rating }];
-    const taken = new Set(S.teams.map(t => String(t.name).toLowerCase()).concat(C.COLLEGES.map(c => String(c.short).toLowerCase()))), names = (C.genCollegeNames ? C.genCollegeNames(r, 30) : []).filter(nm => !taken.has(String(nm.short).toLowerCase())).slice(0, 7),   /* 1.06 (QA-99): never a name already in the game */ pal = ['#991b1b', '#c2410c', '#15803d', '#0f766e', '#0369a1', '#1e3a8a', '#6d28d9', '#86198f', '#1e293b', '#b45309'];
-    NREG().filter(g => g !== mine).slice(0, 7).forEach((g, k) => { const nm = names[k] || { full: g + ' College', short: g }, st = C.REGIONS[g][Math.floor(r() * C.REGIONS[g].length)];
-      S.teams.push({ guest: 1, natc: 1, region: g, state: st, name: nm.short, full: nm.full, abbr: nm.full.split(/\s+/).map(w => w[0]).join('').toUpperCase().slice(0, 3), c1: pal[Math.floor(r() * pal.length)], c2: '#f8fafc',
+    // 1.16 (QA-316): each other region's champion is one of that region's own colleges at your tier (one of its three strongest)
+    NREG().filter(g => g !== mine).slice(0, 7).forEach((g, k) => { const top = C.COLLEGES.filter(c => !c.custom && c.region === g && c.tier === car.tier).sort((x, y) => C.collegeRating(y.id, car.season) - C.collegeRating(x.id, car.season) || x.id - y.id).slice(0, 3),
+        c = top[Math.floor(r() * top.length)];
+      S.teams.push({ guest: 1, natc: 1, region: g, state: c.state, col: c.id, name: c.short, full: c.full, abbr: c.abbr, c1: c.c1, c2: c.c2,
         rating: base + 4 + Math.floor(r() * 5), form: Object.keys(C.FORMATIONS)[Math.floor(r() * 5)], ment: 2, seed: Math.floor(r() * 1e9) });
       field.push({ ti: S.teams.length - 1, pts: Math.round(R * (1.9 + r() * .7)), rating: S.teams[S.teams.length - 1].rating }); });
     field.sort((a, b) => b.pts - a.pts || b.rating - a.rating).forEach((x, i) => x.seed = i + 1);
@@ -232,7 +237,7 @@
       else { const semi = S.fx.find(f => f.po && !f.pof && (f.h === 0 || f.a === 0)), fin2 = S.fx.find(f => f.pof);
         if (semi) { if (semi.wo != null) why = 'hq'; else if (fin2 && fin2.hs != null) { promo = winnerOf(fin2) === 0; why = promo ? '' : 'playoff'; } else why = 'playoff'; } } }
     // the AI college shown as promoted (faux, SCOPE_1.04 s4): the best-placed AI in the top 2, otherwise an AI play-off winner
-    let aiUp = null; if (car.tier > 1 && !S.legacy && S.regTable) { const c = S.regTable.slice(0, 2).find(i => i !== 0); aiUp = c != null ? c : null; }   // lower-league AI sides never win the play-off (QA-56)
+    let aiUp = null; if (car.tier > 1 && !S.legacy && S.regTable && !(car.conf && car.conf.out === -1)) {   /* 1.16: no spare (your college is one of the region's) = no faux promotion */ const c = S.regTable.slice(0, 2).find(i => i !== 0); aiUp = c != null ? c : null; }   // lower-league AI sides never win the play-off (QA-56)
     // 1.05: the National Championship: simulated if you weren't in it; rewards by the round you reached (x the tier step)
     let nat = null; if (!S.legacy && S.regTable) { if (!S.nat) { natField(); natRound(R + 3, (() => { const by = k => S.nat.field.find(x => x.seed === k).ti; return [[by(1), by(8)], [by(4), by(5)], [by(2), by(7)], [by(3), by(6)]]; })()); }
       if (S.fx.some(f => f.nat && f.hs == null) || !S.fx.some(f => f.nat && f.natf && f.hs != null)) simNat();   // 1.07: play it out to the final (before, a play-off season stopped after the quarter-finals)

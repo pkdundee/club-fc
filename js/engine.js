@@ -32,7 +32,7 @@
   // 1.15.01 (QA-326): a small calibration per formation, measured with tools/regression/formlab.py, so no formation is much better or worse
   // than the others at equal ratings (target about ±0.3 goals a game). It nudges a formation's play by a few percent; which shape suits a
   // squad still depends on its players. Re-measure and update after engine changes.
-  C.FORM_TUNE = {"4-3-3": 0.024, "4-4-2": 0.006, "4-2-3-1": 0.028, "3-5-2": -0.025, "5-3-2": -0.033, "4-4-1-1": 0.031, "4-1-2-1-2": -0.041, "4-3-2-1": -0.018, "3-4-3": -0.011, "5-4-1": 0.03};   // re-measured 1 Dec 2026 for 1.15.02 (results/formlab_v11502_pre.json): about −10% of a formation's goal edge as strength
+  C.FORM_TUNE = {"4-3-3": -0.021, "4-4-2": -0.003, "4-2-3-1": -0.005, "3-5-2": -0.033, "5-3-2": -0.012, "4-1-4-1": 0.026, "4-4-1-1": 0.018, "4-1-2-1-2": -0.02, "4-3-2-1": 0.009, "3-4-3": 0.008, "5-4-1": 0.044};   // re-measured 1 Dec 2026 for 1.15.03: interpolated between two formation-lab runs (results/formlab_v11503.json and _verified.json) to a zero goal edge
   C.createMatch = (A, B, seed, opts = {}) => {
     const m = { rng: C.rng(seed || 1), t: 0, half: 1, done: false, ht: false, score: [0, 0], events: [], pause: 0, restart: null, last: [null, null],
       teams: [A, B], ents: [], subs: [[], []], pending: [], knockout: !!opts.knockout, managedPens: !!opts.managedPens, pens: null, stop: false,
@@ -86,7 +86,7 @@
     const taker = r.type === 'corner' ? at.filter(e => !['CB', 'ST'].includes(e.slot.pos)).sort((a, b) => (b.p.a.pas || 0) - (a.p.a.pas || 0))[0] : null;
     const box = up.filter(e => e !== taker).slice(0, r.type === 'corner' ? 6 : 4);
     const SP = [[near * 4, 5], [-near * 4, 6], [0, 11], [0, 5.5], [-near * 9, 9], [near * 2, 16]];   // near post, far post, penalty spot, 6-yard centre, back post, edge
-    const pos = new Map(); box.forEach((e, i) => { const [ox, oy] = SP[i]; pos.set(e, [PW / 2 + ox, gy + dir * oy]); });
+    const pos = new Map(); box.forEach((e, i) => { const [ox, oy] = SP[i]; pos.set(e, [PW / 2 + ox, gy + dir * oy]); e.spUp = 1; });
     const def = active(m, 1 - s).filter(e => e.slot.pos !== 'GK'), stayUp = def.filter(e => e.slot.pos === 'ST').slice(0, m.teams[1 - s].ment >= 3 ? 2 : 1);
     def.filter(e => !stayUp.includes(e)).forEach((e, i) => { const [ox, oy] = SP[i % SP.length]; pos.set(e, [PW / 2 + ox * .9 + (i >= SP.length ? 3 : 0), gy + dir * Math.max(3, oy - 1.2)]); });
     m.sp = { r, taker, pos, until: m.t + (r.type === 'corner' ? 8.5 : 4.5) }; return m.sp; }
@@ -97,15 +97,15 @@
     return [xs, gy + dir * ((central ? 21.5 : 18.5) + (e.i % 3) * 1.2)]; }
   function homePos(m, e) {
     if (m.penHold && ((m.restart && m.restart.type === 'penalty') || (m.t < m.penHold.until && m.penHold.taker && m.penHold.taker.force === 'pen')) && e !== m.penHold.taker) return penPos(m, e);
-    const sp = (m.pause > 0 || (m.sp && m.t < m.sp.until)) ? spPlan(m) : null; if (sp && sp.pos.has(e)) return sp.pos.get(e);
+    const sp = (m.pause > 0 || (m.sp && m.t < m.sp.until && m.poss === m.sp.r.side)) ? spPlan(m) : null;   // 1.15.03 (QA-355): once it's cleared, everyone goes back to their shape if (sp && sp.pos.has(e)) return sp.pos.get(e);
     const T = m.teams[e.side], att = m.poss === e.side, by = e.side === 0 ? m.ball.y / PL : 1 - m.ball.y / PL, bx = e.side === 0 ? m.ball.x / PW : 1 - m.ball.x / PW;
     let depth;
-    if (e.slot.pos === 'GK') depth = .02 + Math.max(0, by - .5) * .12;
+    if (e.slot.pos === 'GK') depth = .02 + Math.max(0, by - .5) * (att ? (C.sweeperGK(e.p) ? .42 : .14) : .12);   // 1.15.03 (QA-350): a keeper who commands his box comes out as a sweeper when his team attacks; a shot-stopper stays nearer his line
     else {
       const mt = (T.ment - 2) * .03;
       if (att) {
         // in possession: the back line steps up with the ball, as far as halfway when camped in their half
-        const line = clamp(.14 + (by - .3) * .6 + mt, .1, .48);
+        const line = clamp((by <= .5 ? .14 + (by - .3) * .6 : by <= .66 ? .26 + (by - .5) * 1.1 : .436 + (by - .66) * 1.2) + mt, .1, .62);   // 1.15.03 (QA-350): camped in the final third, the back line pushes past halfway
         depth = line + (e.slot.y - .17) * .58 + (e.instr - 2) * .035;   // 1.15.02 (QA-330): a more compact team (was .7: about 50 m from back line to striker)
         if (['LB', 'RB'].includes(e.slot.pos) && by > .5) depth += .1;            // full-backs overlap
         // 1.15.01 (QA-326, coaching sources in ENGINE_REFERENCE_v1 §1.2): a shape with no wide midfielders or wingers relies on its
@@ -227,6 +227,9 @@
     fb: { w: .6, cm: .3, dm: .2, am: .3, st: .1, cb: .3 }, dm: { cm: .4, am: .4, w: .2, fb: .3, st: .2, cb: .35 }, cm: { am: .5, st: .45, w: .4, cm: .35, fb: .25, dm: .3, cb: .15 },
     am: { st: .6, w: .4, cm: .2 }, w: { st: .4, am: .5, cm: .35, fb: .2 }, st: { am: .45, w: .2, cm: .45, st: 0 } };   // 1.15.02: forwards link with midfield, not only each other
 
+  // 1.15.03 (QA-353): how well a player chooses (reads receivers, defenders, space): passing and vision, the coach's chance selection and research
+  const dsk = (m, e) => clamp((eff(m, e, 'pas') - 35) / 45 + (((m.teams[e.side].cv || {}).chance ?? .5) - .5) * .3, 0, 1);
+  const crossAcc = (m, e) => clamp(.3 + (eff(m, e, 'pas') - 40) / 90 + ((m.teams[e.side].bonus || {}).set || 0) - (nearest(m, 1 - e.side, e.x, e.y)[1] < 2 ? .1 : 0), .15, .88);
   function decide(m, e) {
     const side = e.side, gy = goalY(side), d = Math.hypot(e.x - PW / 2, gy - e.y), T = m.teams[side];
     const prog = depthOf(side, e.y) / PL, wide = Math.abs(e.x - PW / 2) > 17, f = e.force; e.force = null;
@@ -250,7 +253,11 @@
     if (m.rng() < Math.max(shootP, boxP) || m.rng() < longP) return shoot(m, e, d);
     // 1.15.01 (QA-326): cross when there's someone to aim at. With only one team-mate in the box a winger cuts in, cuts it back or passes instead
     if (prog > .7 && wide) { const gyc = goalY(side), inBox = active(m, side).filter(t => t !== e && t.slot.pos !== 'GK' && Math.abs(t.y - gyc) < 18 && Math.abs(t.x - PW / 2) < 20).length;
-      if (m.rng() < (ang < .26 ? .5 : .16) * clamp((inBox - .5) / 2, .12, 1.1)) return cross(m, e); }
+      // 1.15.03 (QA-351, 353): a low-skilled winger crosses anyway; a skilled one weighs his own crossing and who's in the box against their defenders
+      const k = dsk(m, e), box = active(m, side).filter(t => t !== e && t.slot.pos !== 'GK' && Math.abs(t.y - gyc) < 18 && Math.abs(t.x - PW / 2) < 20), dbx = active(m, 1 - side).filter(t => t.slot.pos !== 'GK' && Math.abs(t.y - gyc) < 18 && Math.abs(t.x - PW / 2) < 20);
+      const aBest = box.reduce((a, t) => Math.max(a, eff(m, t, 'phy') * .5 + eff(m, t, 'sho') * .3), 0), dAvg = dbx.length ? dbx.reduce((a, t) => a + eff(m, t, 'def') * .6 + eff(m, t, 'phy') * .4, 0) / dbx.length : 30;
+      const qual = clamp(.55 + (aBest * 1.6 - dAvg) / 40, .2, 1.6) * clamp(crossAcc(m, e) / .55, .3, 1.5), wing = ['LW', 'RW', 'LM', 'RM'].includes(e.slot.pos) ? 1 + (1 - k) * .35 : 1;
+      if (m.rng() < (ang < .26 ? .5 : .16) * clamp((inBox - .5) / 2, .12, 1.1) * wing * (1 + k * (qual - 1))) return cross(m, e); }
     const c = choosePass(m, e, prog, press);
     if (prog > .55 && press > 2.5 && m.rng() < .35 + (eff(m, e, 'dri') - 40) / 150) { e.dec = .5 + m.rng() * .5; e.carry = 1; return; }  // run at them
     // 1.14 (QA-279, 281): a forward with space doesn't lay it back: they carry it at the defence (better dribblers more often) or shoot
@@ -271,7 +278,7 @@
   function choosePass(m, e, prog, press = 9) {
     const side = e.side, T = m.teams[side], g = GRP(e.slot.pos), longOK = g === 'gk' || (g === 'cb' && (e.p.a.pas || 0) >= 50);
     const maxD = (longOK ? 55 : 32) * m.prof.passRange, riskW = prog < .33 ? 1.4 : prog < .66 ? 1 : .6, offMiss = .05 + Math.max(0, 50 - (e.p.a.pas || 40)) / 500;
-    let best = null, bs = -1e9, fallback = null, fb = 1e9;
+    let best = null, bs = -1e9, fallback = null, fb = 1e9; const k = dsk(m, e), noise = .45 + (1 - k) * .75, fcap = 20 + (1 - k) * 8;   // 1.15.03 (QA-353)
     for (const t of active(m, side)) {
       if (t === e) continue; const o = option(m, e, t); if (o.dist < 4 || o.dist > maxD) continue;
       if (t.slot.pos === 'GK' && !(press < 3 && prog < .33)) continue;            // back to the keeper only when pressed deep
@@ -293,7 +300,7 @@
       const fw2 = atk && ['st', 'w'].includes(tg) && prog <= .58 && o.fwd < 8 && o.open < 10 ? -1.1 : atk && ['st', 'w'].includes(tg) && prog > .58 && o.fwd < 4 ? (chanceXG(m, t, Math.hypot(t.x - PW / 2, goalY(side) - t.y), goalAngle(t)) > chanceXG(m, e, Math.hypot(e.x - PW / 2, goalY(side) - e.y), goalAngle(e)) + .05 ? 0 : -1.9) : 0;
       // QA-347: a striker through on goal: shoot, carry on, or his strike partner; nothing else
       if (e._thru && !(tg === 'st' && o.fwd > -4)) continue;
-      const sc = Math.min(o.fwd, 20) / 10 * fwdW + longPen + buildUp + fw2 + safety * 3 * riskW + ((ROLE[g] || {})[GRP(t.slot.pos)] || 0) + (cut ? -.2 : back && atk && ['cm', 'dm', 'am', 'fb'].includes(tg) && o.open > 6 && o.lane > 2 ? -.35 : back ? (press < 3 ? (atk ? -1.4 : ['cm', 'dm', 'fb'].includes(g) && ['cb', 'fb', 'dm'].includes(tg) ? .1 : -.3) : (atk ? -2.6 : prog < .62 && ['cm', 'dm', 'fb'].includes(g) && ['cb', 'fb', 'dm'].includes(tg) && o.open > 7 ? -.6 : -1.8)) : 0) + ret + (g === 'st' && GRP(t.slot.pos) === 'st' && o.fwd < 4 ? -2.2 : 0) + (m.rng() - .5) * .7;   // strikers don't square it to each other
+      const sc = Math.min(o.fwd, fcap) / 10 * fwdW + longPen + buildUp + fw2 + safety * 3 * riskW + ((ROLE[g] || {})[GRP(t.slot.pos)] || 0) + (cut ? -.2 : back && atk && ['cm', 'dm', 'am', 'fb'].includes(tg) && o.open > 6 && o.lane > 2 ? -.35 : back ? (press < 3 ? (atk ? -1.4 : ['cm', 'dm', 'fb'].includes(g) && ['cb', 'fb', 'dm'].includes(tg) ? .1 : -.3) : (atk ? -2.6 : prog < .62 && ['cm', 'dm', 'fb'].includes(g) && ['cb', 'fb', 'dm'].includes(tg) && o.open > 7 ? -.6 : -1.8)) : 0) + ret + (g === 'st' && GRP(t.slot.pos) === 'st' && o.fwd < 4 ? -2.2 : 0) + k * .5 * clamp((o.open - 4) / 6, -1, 1) + (m.rng() - .5) * noise;   // strikers don't square it to each other
       if (sc > bs) { bs = sc; best = o; }
       // through ball: a runner near the line with space behind the defence
       if (['st', 'w', 'am'].includes(GRP(t.slot.pos)) && !o.offs && m.off && depthOf(side, t.y) > m.off[side] - 4 && depthOf(side, e.y) < m.off[side] - 3) {
@@ -344,8 +351,10 @@
     const side = e.side, gy = goalY(side), box = active(m, side).filter(t => t !== e && Math.abs(t.y - gy) < 18 && t.slot.pos !== 'GK');
     m.st.passes[side]++; e.st.pa++; const b = m.ball; b.owner = null; if (m.trace) m.trace.push({ t: m.t, k: 'cross', side, from: e.p.ln, fpos: e.slot.pos });
     const aw = t => Math.pow(Math.max(5, (t.p.a.phy || 40) + (t.p.a.sho || 30) * .4), 2), tot = box.reduce((a, t) => a + aw(t), 0); let pick = m.rng() * tot, tgt0 = null; for (const t of box) { pick -= aw(t); if (pick <= 0) { tgt0 = t; break; } }   // 1.14: aim for the best in the air
-    const tgt = box.length ? (tgt0 || box[0]) : null, tx = tgt ? tgt.x : PW / 2 + (m.rng() - .5) * 12, ty = gy - dirOf(side) * (6 + m.rng() * 6);
-    b.fl = { type: 'cross', fx: b.x, fy: b.y, tx, ty, t: 0, dur: .9, from: e, tgt, h: 1 };
+    const tgt = box.length ? (tgt0 || box[0]) : null, acc = m.rng() < crossAcc(m, e);   // 1.15.03 (QA-351): the crosser's skill decides whether it finds the target
+    let tx = tgt ? tgt.x : PW / 2 + (m.rng() - .5) * 12, ty = gy - dirOf(side) * (6 + m.rng() * 6);
+    if (!acc) { tx = clamp(tx + (m.rng() - .5) * 18, 6, PW - 6); ty = gy - dirOf(side) * (2 + m.rng() * 13); }
+    b.fl = { type: 'cross', fx: b.x, fy: b.y, tx, ty, t: 0, dur: .9, from: e, tgt: acc ? tgt : null, h: 1, bad: !acc };
   }
   function shoot(m, e, d, pen) {
     const side = e.side, gk = gkOf(m, 1 - side), s = shotSkill(m, e), g = keepSkill(m, gk), T = m.teams[side];
@@ -392,13 +401,18 @@
       if (f.res === 'int') { f.tgt.x = b.x; f.tgt.y = b.y; } else { b.x = f.tgt.x; b.y = f.tgt.y; }
       own2(m, f.tgt); f.tgt.dec = .35 + m.rng() * .6; f.tgt.carry = 0; return;
     }
+    if (f.type === 'loose') { b.x = f.tx; b.y = f.ty; const [n] = nearest(m, null, f.tx, f.ty); if (n) { if (Math.hypot(n.x - f.tx, n.y - f.ty) < 6) { n.x = f.tx; n.y = f.ty; } own2(m, n); n.dec = .35 + m.rng() * .3; n.carry = 0; } return; }
     if (f.type === 'cross') {
       const side = f.from.side, gk = gkOf(m, 1 - side);
       if (gk && Math.abs(f.ty - gk.y) < 9 && m.rng() < .25 + eff(m, gk, 'crs') / 250) { gk.st.sv++; own2(m, gk); b.x = gk.x; b.y = gk.y; gk.dec = 1.2; say(m, gk.side, 'claim', gk); return; }
+      if (gk && f.bad && Math.abs(f.ty - gk.y) < 7 && m.rng() < .35) { gk.st.sv++; own2(m, gk); b.x = gk.x; b.y = gk.y; gk.dec = 1.2; say(m, gk.side, 'claim', gk); return; }
       const att = f.tgt && f.tgt.on ? f.tgt : nearest(m, side, f.tx, f.ty)[0], [def] = nearest(m, 1 - side, f.tx, f.ty);
       const aw = att ? (eff(m, att, 'phy') * .5 + eff(m, att, 'sho') * .3) * m.prof.aerial : 10, dw = def ? eff(m, def, 'def') * .6 + eff(m, def, 'phy') * .4 : 10;
-      if (att && m.rng() < aw * (1 + ((m.teams[side].bonus || {}).set || 0)) / (aw + dw * 2)) { f.from.st.pc++; m.st.cmp[side]++; m.last[side] = { e: f.from, t: m.t }; att.x = f.tx; att.y = f.ty; b.x = att.x; b.y = att.y; att.header = true; return shoot(m, att, Math.hypot(att.x - PW / 2, goalY(side) - att.y)); }
-      if (def) { def.st.clr++; const r = m.rng(); if (r < .3) return stoppage(m, 'corner', side, f.tx < PW / 2 ? 0 : PW, goalY(side), 2.2); if (r < .55) return outOfPlay(m, f.tx < PW / 2 ? -1 : PW + 1, f.ty, 1 - side);
+      if (att && m.rng() < aw * (1 + ((m.teams[side].bonus || {}).set || 0)) / (aw + dw * 2) * (f.bad ? .3 : 1)) { f.from.st.pc++; m.st.cmp[side]++; m.last[side] = { e: f.from, t: m.t }; att.x = f.tx; att.y = f.ty; b.x = att.x; b.y = att.y; att.header = true; return shoot(m, att, Math.hypot(att.x - PW / 2, goalY(side) - att.y)); }
+      // 1.15.03 (QA-351): a defender who wins it heads or kicks it clear: out for a corner or throw, or a loose ball to the edge of the box
+      // (often a second ball for the attacking midfielders); he only occasionally brings it down and keeps it
+      if (def) { def.st.clr++; say(m, def.side, 'clear', def); const r = m.rng(); if (r < .3) return stoppage(m, 'corner', side, f.tx < PW / 2 ? 0 : PW, goalY(side), 2.2); if (r < .5) return outOfPlay(m, f.tx < PW / 2 ? -1 : PW + 1, f.ty, 1 - side);
+        if (r < .85) { const cy = goalY(side) - dirOf(side) * (19 + m.rng() * 12), cx = clamp(f.tx + (m.rng() - .5) * 20, 8, PW - 8); b.x = f.tx; b.y = f.ty; b.fl = { type: 'loose', fx: f.tx, fy: f.ty, tx: cx, ty: cy, t: 0, dur: .8, h: 1 }; return; }
         own2(m, def); b.x = def.x; b.y = def.y; def.dec = .3; return; }
       return stoppage(m, 'goalkick', 1 - side, PW / 2, side === 0 ? PL - 5.5 : 5.5);
     }
@@ -487,6 +501,7 @@
   }
 
   // ---------- one step ----------
+  C._homePos = (m, e) => homePos(m, e);   // labs only (tools/regression)
   C.stepMatch = (m) => {
     if (m.done || m.ht) return;
     const dt = DT; m.t += dt; m.st.poss[m.poss] += dt;
@@ -544,7 +559,10 @@
         if (e === p1 && !b.fl) moveTo(e, b.x, b.y, sp * 1.05 * m.prof.press, dt);
         else if (e === p2) { const gy = goalY(m.poss); moveTo(e, (b.x + PW / 2) / 2, b.y + (gy - b.y) * .25, sp * .9, dt); }
         else if (e.slot.pos === 'GK') { const gl = e.side === 0 ? 0 : PL, h = homePos(m, e); moveTo(e, clamp(PW / 2 + (b.x - PW / 2) * .18, PW / 2 - 3.5, PW / 2 + 3.5), h[1], sp, dt); }
-        else { const h = homePos(m, e); moveTo(e, h[0], h[1], sp * .85, dt); }
+        else { const h = homePos(m, e); let k2 = .85;
+          if (m.poss === e.side && C.POSGROUP(e.slot.pos) === 'def' && Math.abs(h[1] - e.y) > 6) k2 = 1.1;   // 1.15.03 (QA-350): the back line squeezes up behind an attack
+          if (e.spUp) { if (m.poss !== e.side && Math.abs(h[1] - e.y) > 6) k2 = 1.12; else if (Math.abs(h[1] - e.y) < 6 || m.poss === e.side && !(m.sp && m.t < m.sp.until)) e.spUp = 0; }   // 1.15.03 (QA-355): centre-backs who went up for a set piece sprint back when it's cleared
+          moveTo(e, h[0], h[1], sp * k2, dt); }
       }
     }
     if (m.half === 1 && m.t >= HALF) { m.half = 2; m.ht = true; m.t = HALF; say(m, -1, 'ht', ''); applySubs(m); manage(m); m.ball.fl = null; kickoff(m, 1); }

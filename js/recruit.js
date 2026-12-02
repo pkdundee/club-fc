@@ -37,7 +37,7 @@
   const isJC = () => C.car().job.type === 'juco', isAcad = () => C.car().job.type === 'acad';
   C.R = id => rec().list.find(r => r.id === id);
   const round5 = v => Math.round(v / 5) * 5, floor5 = v => Math.floor(v / 5) * 5;
-  const rivals = () => C.COLLEGES.filter(c => c.id !== C.car().college && Math.abs(c.tier - C.car().tier) <= 1).map(c => c.short);
+  const rivals = () => { const car = C.car(), reg = C.regionOf(C.college(car).state), all = C.COLLEGES.filter(c => !c.custom && c.id !== car.college && Math.abs(c.tier - car.tier) <= 1), near = all.filter(c => c.region === reg); return (near.length >= 6 ? near : all).map(c => c.short); };   // 1.16: rival offers come from your region
 
   // ---------- generation ----------
   function genRecruit(r, src, sub, posFix) {

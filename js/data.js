@@ -66,7 +66,7 @@
   C.tierBase = t => C.ECON.tierRating[t] + 2;   // T5 42 (a new squad), T4 50, T3 57, T2 64, T1 71
   const hash = n => { let h = (n + 1) * 2654435761 >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return h >>> 0; };
   const OFF = {}; C.collegeOffset = id => { if (OFF[id] != null) return OFF[id]; const c = C.COLLEGES[id]; if (!c || c.custom) return 0;
-    const same = C.COLLEGES.filter(x => x.tier === c.tier && !x.custom).sort((a, b) => hash(a.id) - hash(b.id)), n = same.length;
+    const same = C.COLLEGES.filter(x => x.tier === c.tier && !x.custom && x.region === c.region).sort((a, b) => hash(a.id) - hash(b.id)), n = same.length;   // 1.16: spread within each region's tier, so every conference has the full range
     same.forEach((x, i) => OFF[x.id] = Math.round(-5 + 12 * i / Math.max(1, n - 1))); return OFF[id]; };
   C.collegeRating = (id, season) => { const c = C.COLLEGES[id]; return C.tierBase(c.tier) + C.collegeOffset(id) + ((hash(id * 31 + (season || 0)) % 3) - 1); };   // +/-1 each season
   C.TIER_GATE = { 4: 10, 3: 15, 2: 20, 1: 25 };

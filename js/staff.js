@@ -43,24 +43,26 @@
   // ---------- state ----------
   const st = () => { const car = C.car(); if (!car.staff) { car.staff = { list: [ray()], on: ['ray'], market: [], mNext: 0, items: { manual: 5, credits: 10, books: 2 } }; } return car.staff; };
   C.staffState = st;
-  function ray() { return { id: 'ray', fn: 'Ray', ln: 'Sullivan', female: 0, age: 52, spec: 'gen', rar: 1, level: 5, lic: 1, trait: 1, xp: 0, pers: 'Old-school', look: { skin: '#efc4a4', hair: '#5a3b24', eyes: '#4b3621', style: 'sidepart', female: 0, beard: 'stubble', grey: .6 }, salary: 0 }; }
+  function ray() { return { id: 'ray', fn: 'Ray', ln: 'Sullivan', female: 0, age: 45, spec: 'gen', rar: 1, level: 5, lic: 1, trait: 1, xp: 0, pers: 'Old-school', grp: 'light', look: Object.assign({}, C.RAY_LOOK), salary: 0 }; }   // 1.16: Ray is 45
   C.coach = id => st().list.find(c => c.id === id);
   // every coach has a male and a female equivalent with identical stats, costs and specialities (round 5); only the name, portrait and pronouns change
   C.swapCoach = id => { const S = st(), c = S.list.find(x => x.id === id) || S.market.find(x => x.id === id) || (S.cands || []).find(x => x.id === id); if (!c) return;
     const f = c.female ? 0 : 1, P = C.POOLS.us, names = P[f ? 3 : 2].split(' '), h = [...(c.fn + c.ln)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
     c.fn = c.id === 'ray' ? (f ? 'Rae' : 'Ray') : names[h % names.length]; c.female = f;
-    const lk = C.makeLook(C.rng(h), 'us', !!f); c.look = Object.assign({}, c.look, { style: lk.style, female: f, beard: f ? undefined : c.look.beard || lk.beard });
+    if (c.id === 'ray') c.look = Object.assign({}, f ? C.RAE_LOOK : C.RAY_LOOK);   // 1.16: the other gender keeps the skin, hair and eyes
+    else { const lk = C.look5(C.rng(h), !!f, true, c.age, c.grp || C.groupOf(c)); c.look = Object.assign(lk, { skin: c.look.skin, hair: c.look.hair, eyes: c.look.eyes }); }
     C.save(); };
   C.onStaff = () => st().on.map(C.coach).filter(Boolean);
   C.hireTestCoach = spec => { const S = st(), c = genCoach(C.rng(4242), 2, spec); c.level = Math.max(c.level, 20); S.list.push(c); if (S.on.length < C.staffSlots()) S.on.push(c.id); else S.on[S.on.length - 1] = c.id; C.save(); return c; };   // 1.15: test saves only
 
   // ---------- generation ----------
   function genCoach(r, rar, spec) {
-    const car = C.car(), female = car && car.gender ? car.gender === 'w' : r() < .5, pools = Object.keys(C.POOLS), pool = r() < .7 ? ['us', 'us_hisp', 'us_irish', 'us_ital', 'us_mw'][Math.floor(r() * 5)] : pools[Math.floor(r() * pools.length)], P = C.POOLS[pool];
+    // 1.16: coaches are the heroes: 25–45, and of every 12 generated, 4 white, 4 Hispanic, 3 light brown, 1 black; the name follows the group
+    const car = C.car(), female = car && car.gender ? car.gender === 'w' : r() < .5, grp = C.nextCoachGroup(car && car.staff ? car.staff : {}), pool = C.poolFromGroup(r, grp), P = C.POOLS[pool];
     const pk = s => { const a = s.split(/[ |]/); return a[Math.floor(r() * a.length)]; };
-    const look = C.makeLook(r, pool, female); look.grey = r() * .5; if (!female && r() < .35) look.beard = 'stubble';
+    const age = 25 + Math.floor(r() * 21), look = C.look5(r, female, true, age, grp);
     spec = spec || ['tac', 'dev', 'snc', 'gk', 'rec', 'mot', 'atk', 'pos', 'dfc'][Math.floor(r() * 9)];   // 1.11.01: ten specialisms
-    return { id: 'c' + Math.floor(r() * 1e9).toString(36), fn: pk(P[female ? 3 : 2]), ln: pk(P[4]).replace(/^OBrien$/, "O'Brien"), female: female ? 1 : 0, age: 28 + Math.floor(r() * 30), spec, rar, level: 1 + Math.floor(r() * 4) + rar * 2, lic: 0, trait: 1, xp: 0, pers: PERS[Math.floor(r() * 5)], look, flag: P[0] };
+    return { id: 'c' + Math.floor(r() * 1e9).toString(36), fn: pk(P[female ? 3 : 2]), ln: pk(P[4]).replace(/^OBrien$/, "O'Brien"), female: female ? 1 : 0, age, grp, spec, rar, level: 1 + Math.floor(r() * 4) + rar * 2, lic: 0, trait: 1, xp: 0, pers: PERS[Math.floor(r() * 5)], look, flag: P[0] };
   }
   function pickRar(r, boost = 0) { const w = ODDS.map((v, i) => v * (i >= 2 ? 1 + boost : 1)), t = w.reduce((s, v) => s + v, 0); let x = r() * t; for (let i = 0; i < 5; i++) { x -= w[i]; if (x <= 0) return i; } return 0; }
 

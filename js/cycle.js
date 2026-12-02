@@ -40,10 +40,10 @@
     C.ui.open('The postseason', () => `<div class="cyhero sm"><b>${pos <= 4 ? `🎟 You're in the conference tournament (${C.ord(pos)})` : `League over: ${C.ord(pos)}`}</b><p>${pos <= 4 ? 'Every match from here is a knockout: rest tired players and use a team session before each one.' : 'Your season continues with the transfer window and recruiting once the postseason is played.'}</p></div>${C.postCardHTML()}<button class="btn full pri" data-act="back">Got it</button>`); }
 
   // ================= QA-98: the National Championship announcement and bracket =================
-  C.bracketHTML = () => { const Se = S(); if (!Se.nat) return ''; const nm = i => esc(Se.teams[i].name), seed = i => (Se.nat.field.find(x => x.ti === i) || {}).seed || '';
+  C.bracketHTML = () => { const Se = S(); if (!Se.nat) return ''; const reg = i => `<small class="natreg">${esc(Se.teams[i].region || C.regionOf(C.college().state))}</small>`, nm = i => esc(Se.teams[i].name), seed = i => (Se.nat.field.find(x => x.ti === i) || {}).seed || '';
     const rounds = [...new Set(Se.fx.filter(f => f.nat).map(f => f.md))].sort((a, b) => a - b), title = ['Quarter-finals', 'Semi-finals', 'Final'];
     return `<div class="card cybr"><b>🏆 National Championship</b>${rounds.map((md, r) => `<div class="cyrnd"><small>${title[r] || ''}</small>${Se.fx.filter(f => f.nat && f.md === md).map(f => { const me = f.h === 0 || f.a === 0, done = f.hs != null;
-      return `<div class="cytie ${me ? 'me' : ''}"><span>(${seed(f.h)}) ${nm(f.h)}</span><b>${done ? `${f.hs}–${f.as}${f.pens ? ` <small>p ${f.pens[0]}–${f.pens[1]}</small>` : ''}` : 'v'}</b><span>${nm(f.a)} (${seed(f.a)})</span></div>`; }).join('')}</div>`).join('')}</div>`; };
+      return `<div class="cytie ${me ? 'me' : ''}"><span>(${seed(f.h)}) ${nm(f.h)}${reg(f.h)}</span><b>${done ? `${f.hs}–${f.as}${f.pens ? ` <small>p ${f.pens[0]}–${f.pens[1]}</small>` : ''}` : 'v'}</b><span>${nm(f.a)} (${seed(f.a)})${reg(f.a)}</span></div>`; }).join('')}</div>`).join('')}</div>`; };
   function openNatAnn() { C.ui.open('National Championship', () => `<div class="cyhero"><b>🎉 You're in the National Championship!</b><p>The 8 conference tournament winners, seeded by league points. The higher seed hosts the quarter-final and semi-final; the final is on neutral ground. Big day, Coach.</p></div>${C.bracketHTML()}<button class="btn full pri" data-act="back">Let's go</button>`); }
 
   // ================= QA-101: the promotion deadline =================
