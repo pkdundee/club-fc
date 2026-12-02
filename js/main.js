@@ -10,7 +10,7 @@
     if (col) { r.setProperty('--school', col.c1); r.setProperty('--school2', lum(col.c2) > .55 ? (lum(col.c1) < .5 ? col.c1 : '#ea580c') : col.c2); } };
 
   let e2 = null;
-  C.BUILD = 'CLUB FC 1.16 · 2 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
+  C.BUILD = 'CLUB FC 1.17 · 2 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
   // actions that spend something: show a preview first, act only once confirmed
   const NEEDS_OK = { signjob: 1, firstpick: 1, buyweekly: 1, buydeal: 1, buy: 1, buypack: 1, cmanual: 1, clic: 1, ctrait: 1, treatc: 1, buykitc: 1, teamsess: 1, chire: 1 };
   function preview(a, v) {
@@ -39,6 +39,7 @@
   C.act = (a, v) => act(a, v);
   function act(a, v, el) {
     const car = C.car();
+    if (!(el && el.dataset.ok) && C.buyPop117 && C.buyPop117(a, v)) return;   // 1.17 (QA-313): every purchase confirms in the popup style
     if (NEEDS_OK[a] && !(el && el.dataset.ok)) { const pv = preview(a, v); if (pv) return C.confirm(pv[0], pv[1], pv[2], a, v); }
     if (el && el.dataset.ok) C.ui.back();
     if (C.drawerOpen && a !== 'drawer' && a !== 'drawertab') { C.drawerOpen = false; const d = C.$('.drawer'); if (d) d.remove(); }   // any action from the drawer closes it
