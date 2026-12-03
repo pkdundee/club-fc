@@ -511,9 +511,10 @@
     updPend(); C.ui.refresh(); }
   C.matchDrag = dragDo;   // for the regression harness
   document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('.tmatch [data-dg]'); if (!t || !M || !M.m) return;
-    DG = { k: t.dataset.dg, el: t, x: ev.clientX, y: ev.clientY, on: false, gh: null, over: null }; }, true);
+    DG = { k: t.dataset.dg, el: t, x: ev.clientX, y: ev.clientY, on: false, gh: null, over: null, t0: Date.now() }; }, true);
   document.addEventListener('pointermove', ev => { if (!DG) return; const dx = ev.clientX - DG.x, dy = ev.clientY - DG.y;
     if (!DG.on && Math.hypot(dx, dy) < 9) return;
+    if (!DG.on && DG.k[0] !== 'e' && DG.el.closest('.btok, .bench, [class*="bench"]') && Math.abs(dx) > Math.abs(dy) && Date.now() - DG.t0 < 300) { DG = null; return; }   // 1.19 (QA-358): sideways on the bench scrolls
     if (!DG.on) { DG.on = true; const r = DG.el.getBoundingClientRect(), g = DG.el.cloneNode(true); g.className += ' dgghost'; g.removeAttribute('data-dg'); g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;transform:none;pointer-events:none;z-index:9999;opacity:.9`; document.body.appendChild(g); DG.gh = g; DG.r = r; DG.el.classList.add('dgsrc'); }
     ev.preventDefault(); DG.gh.style.left = (DG.r.left + dx) + 'px'; DG.gh.style.top = (DG.r.top + dy) + 'px';
     const o = dgAt(ev.clientX, ev.clientY), ok = o && o !== DG.el && (DG.k[0] === 'e' || o.dataset.dg[0] === 'e') ? o : null;

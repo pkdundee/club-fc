@@ -1,8 +1,8 @@
 // Club FC: save data, careers (save slots), account and the two clocks (Q13, Q27).
 (function (C) {
-  const KEY_BASE = 'clubfc_v118';   // CLUB FC 1.18: its own save; carries over the 1.17 save on first open (1.17 is the rollback build)
+  const KEY_BASE = 'clubfc_v119';   // CLUB FC 1.19: its own save; carries over the 1.18 save on first open (1.18 is the rollback build)
   const KEY = KEY_BASE + (C.VARIANT && C.VARIANT !== 'foundation' ? '__' + C.VARIANT : '');   // 1.11 (B-4): each variant plays on its own save
-  const KEY_PREV = 'clubfc_v117';
+  const KEY_PREV = 'clubfc_v118';
   const KEY_9T = 'clubfc2_p9t'; // phase-9t's save: read only, never written by 1.00
   const FREE_SLOTS = 2;
 

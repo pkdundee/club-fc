@@ -87,7 +87,7 @@
     ['Why are my players tired?', 'Matches use Freshness. Rest a player for a match (bench or out of the squad) to bring it back. The Gym, Conditioning research and recovery kits help.', 'season'],
     ['What is the Medical Room?', 'On the Sports Medicine building (and the Squad tab): treat injuries with physio, specialist treatment or rushing a player back, and use recovery kits.', 'season'],
     ['What happens with a yellow card?', 'The player goes off for 5 minutes (a college sin bin), then comes back. Two yellows make a red.', 'matchday'],
-    ['How do I change my line-up?', 'Tap the <i class="xoi"></i> Tactics button on the next-match banner (Home or Matchday), the Tactics tile on Home, or Squad → Tactics. It is your default setup for every match. 11 formations to choose from.', 'matchday']
+    ['How do I change my line-up?', 'Tap <b>Play</b> on the next-match banner (Home or Matchday) and set them before kick-off, or use the Tactics tile on Home, or the Tactics button at the top of Squad. It is your default setup for every match. 11 formations to choose from.', 'matchday']
   ];
   let q = '';
   C.openAsk = () => { q = ''; if (C.car()) { C.car().seen.ask = 1; C.save(); } C.ui.open('Help', askHTML); };

@@ -68,6 +68,8 @@
   A.pgc2 = v => { sync(); P.c2 = v; C.ui.refresh(); };
   A.pgstart = () => { sync(); const nm = chosen();
     if (!nm || nm.full.length < 3) return C.toast('Choose or type a college name');
+    { const lc = x => String(x || '').trim().toLowerCase(), f = lc(nm.full), sh = lc(nm.short);   // 1.19 (QA-368): a typed name can't be one of the 368 colleges
+      if (C.COLLEGES.some(c => !c.custom && (lc(c.full) === f || lc(c.short) === sh || lc(c.short) === f))) return C.toast('That name is taken: try another'); }
     if (!P.mascot) return C.toast('Choose a mascot');
     if (!/^[A-Z]{2,4}$/.test(P.abbr)) return C.toast('The abbreviation needs 2 to 4 letters');
     if (C.nameRude(nm.full) || C.nameRude(P.mascot) || C.abbrRude(P.abbr)) return C.toast('Please choose a different name');

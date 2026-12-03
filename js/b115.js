@@ -99,8 +99,9 @@
     t.bench = t.bench.filter(Boolean); C.tac(); C.save();
     const pa = C.P(A0), pb = C.P(B0); C.toast(pa && pb ? `${pa.ln} ↔ ${pb.ln}` : 'Moved'); C.ui.refresh(); if (C.preRefresh) C.preRefresh(); }
   C.tacDrag = tacSwap;   // for the regression harness
-  document.addEventListener('pointerdown', ev => { const el = node(ev.target); if (!el) return; DG = { k: keyOf(el), el, x: ev.clientX, y: ev.clientY, on: false }; }, true);
+  document.addEventListener('pointerdown', ev => { const el = node(ev.target); if (!el) return; DG = { k: keyOf(el), el, x: ev.clientX, y: ev.clientY, on: false, t0: Date.now() }; }, true);
   document.addEventListener('pointermove', ev => { if (!DG) return; const dx = ev.clientX - DG.x, dy = ev.clientY - DG.y; if (!DG.on && Math.hypot(dx, dy) < 9) return;
+    if (!DG.on && DG.k[0] === 'b' && Math.abs(dx) > Math.abs(dy) && Date.now() - DG.t0 < 300) { DG = null; return; }   // 1.19 (QA-358): a sideways swipe on the bench scrolls it; drag up (or hold first) to pick a sub up
     if (!DG.on) { DG.on = true; const r = DG.el.getBoundingClientRect(), g = DG.el.cloneNode(true); g.classList.add('dgghost'); g.removeAttribute('data-act'); g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;transform:none;pointer-events:none;z-index:9999;opacity:.9`; document.body.appendChild(g); DG.gh = g; DG.r = r; DG.el.classList.add('dgsrc'); }
     ev.preventDefault(); DG.gh.style.left = (DG.r.left + dx) + 'px'; DG.gh.style.top = (DG.r.top + dy) + 'px';
     const o = node(document.elementFromPoint(ev.clientX, ev.clientY)), ok = o && o !== DG.el && !(DG.k[0] === 'b' && keyOf(o)[0] === 'b') ? o : null;

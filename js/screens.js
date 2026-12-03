@@ -64,6 +64,7 @@
       </div>
       <div class="side tr9">
         ${kq('events', C.kTileBtn('events', '#f5a524', '#b45309'), C.evOnlyClaimable(), 'Events')}
+        ${C.tnIcon19 ? kq('tnopen', C.tnIcon19(), C.tnDot ? C.tnDot() : 0, 'Tournament') : ''}
         ${car.pre ? sq('preseason', 'list', 'Pre-season', C.preTasksLeft ? C.preTasksLeft() : 0, 'linear-gradient(160deg,#4ade80,#15803d)') : ''}
         ${C.fwActive() ? sq('firstweek', 'cal', 'Week 1', C.fwClaimable(), 'linear-gradient(160deg,#fb923c,#c2410c)') : ''}
         ${C.portalOpen() ? sq('portalgo', 'door', 'Portal', true, 'linear-gradient(160deg,#c084fc,#7e22ce)') : ''}
@@ -175,7 +176,7 @@
     const S = C.sea(), f = C.myFixture();
     if (!f) return `<div class="gameday"><span class="gdc">🏆</span><div class="vs"><div><small>SEASON ${S.n} · ${S.end ? 'FINISHED ' + C.ord(S.end.pos).toUpperCase() : 'WAITING'}</small>${S.end && S.end.champ ? 'Tournament champions!' : S.end && S.end.pos === 1 ? 'Conference champions!' : 'Season review'}</div></div><button class="go" data-act="tab" data-v="season">Review</button></div>`;
     const opp = S.teams[f.h === 0 ? f.a : f.h], xi = C.tac().xi.map(C.P).filter(Boolean), e = Math.round(xi.reduce((s, p) => s + p.energy, 0) / (xi.length || 1));
-    return `<div class="gameday">${C.crestSVG(opp.c1, opp.c2, opp.abbr.slice(0, 2), 34)}<div class="vs"><div><small>${C.fxLabel(f).up} · ${f.n ? 'NEUTRAL' : f.h === 0 ? 'HOME' : 'AWAY'} · <i class="dropi"></i> ${e}%</small>vs ${C.esc(opp.name)} ${C.oppRatingChip(opp.rating)}</div></div><button class="gotac" data-act="tactics" aria-label="Tactics"><i class="xoi"></i></button><button class="go" data-act="prematch">▶︎ Play</button></div>`;
+    return `<div class="gameday">${C.crestSVG(opp.c1, opp.c2, opp.abbr.slice(0, 2), 34)}<div class="vs"><div><small>${C.fxLabel(f).up} · ${f.n ? 'NEUTRAL' : f.h === 0 ? 'HOME' : 'AWAY'} · <i class="dropi"></i> ${e}%</small>vs ${C.esc(opp.name)} ${C.oppRatingChip(opp.rating)}</div></div><button class="go" data-act="prematch">▶︎ Play</button></div>`;
   }
 
   let dragged = false;
@@ -381,7 +382,7 @@
     const part = C.powerParts().find(x => x[0] === k);
     C.ui.open(part[2] + ' Power', () => `<div class="card powhd"><small>${part[1]} ${part[2]}</small><b><i class="ppi"></i> ${part[3].toLocaleString()}</b></div><div class="card srows">${list.sort((a, b) => b[2] - a[2]).map(r => `<div class="srow"><span>${r[0]}</span><b>${r[1]} · <span class="mutey">${r[2].toLocaleString()}</span></b></div>`).join('') || '<p class="note">Nothing yet.</p>'}</div>
       ${k === 'items' ? '<p class="note">Speed-ups, Coins and Booster $ don\'t count: they\'re spent, not owned strength.</p>' : ''}<button class="btn full pri" data-act="${go[0]}" data-v="${go[1]}">Go</button>`, { popup: true }); };
-  C.openProgramInfo = () => C.ui.open('Program', () => {
+  C.programInfoHTML = () => {   // 1.19: the body is reused under Program standing (b119.js)
     const car = C.car(), col = C.college(), t = C.table().find(x => x.i === 0);
     const rows = [['🪜', 'Tier', C.tierLabel()], ['⭐', 'Reputation', C.rep() + ' / 100'], ['🧳', 'Program level', C.programLevel()], ['🧱', 'Building cap', 'Lv ' + C.maxLevel('training')],
       ['📋', 'Playbook levels', C.pbTotal()],
@@ -391,7 +392,8 @@
       ${(parts => { const tot = parts.reduce((s, x) => s + x[3], 0) || 1; return `<div class="card powhd"><small>Program Power</small><b><i class="ppi"></i> ${tot.toLocaleString()}</b></div>
       <div class="card powbr">${parts.map(([k, ic, nm, v]) => `<button class="powrow" data-act="powpart" data-v="${k}"><span>${ic} ${nm}</span><i class="powbar"><i style="width:${Math.round(v / tot * 100)}%"></i></i><b>${v.toLocaleString()}</b><em>›</em></button>`).join('')}</div>`; })(C.powerParts())}
       <div class="card srows" style="margin-top:12px">${rows.map(r => `<div class="srow"><span>${r[0]} ${r[1]}</span><b>${r[2]}</b></div>`).join('')}</div>`;
-  });
+  };
+  C.openProgramInfo = () => C.ui.open('Program', C.programInfoHTML);
 
   // ================= upgrade card (Last War layout, Q29) =================
   C.openBuilding = k => C.ui.open(C.BUILDINGS[k].name, () => upgradeCard(k), { modal: true });
