@@ -63,7 +63,8 @@
   const nextBuy = X => !X.has1 ? 1 : !X.has2 ? 2 : 0;
   C.evNextBuy = () => nextBuy(C.evx());
   function evTabs() { const E = C.curEvent(), n = C.evClaimable(), cal = C.isVip() && C.lo().vipDay !== C.todayKey() ? 1 : 0;
-    return `<div class="evmenu ev17">${[['event', E.th.name.replace(' Event', ''), n], ['cal', 'Calendar', cal]].map(([k, nm, d]) => `<button class="${evTab === k ? 'on' : ''}" data-act="evtab" data-v="${k}">${k === 'event' ? C.evArt(E.th.id, 'evmini17') : ''}<span class="evt">${esc(nm)}</span>${d ? `<em>${d}</em>` : ''}</button>`).join('')}</div>`; }
+    const tabs = [['event', E.th.name.replace(' Event', ''), n], ['cal', 'Calendar', cal]].concat(C.tnHTML ? [['tn', 'Tournament', C.tnDot()]] : []);   // 1.18: the State Tournament
+    return `<div class="evmenu ev17">${tabs.map(([k, nm, d]) => `<button class="${evTab === k ? 'on' : ''}" data-act="evtab" data-v="${k}">${k === 'event' ? C.evArt(E.th.id, 'evmini17') : k === 'tn' && C.tnArt ? C.tnArt('state', 'evmini17') : ''}<span class="evt">${esc(nm)}</span>${d ? `<em>${d}</em>` : ''}</button>`).join('')}</div>`; }
   C.evBanner = (cls = '') => { const X = C.evx(), E = C.curEvent(), th = E.th, a = C.EVART[th.id] || C.EVART.recruiting, nb = nextBuy(X), ms = (E.start + EVD()) * D - Date.now();
     return `<div class="evban17 ${cls}" style="background:linear-gradient(135deg,${a.c1},${a.c2})">${C.evArt(th.id, 'evart17')}<h3>${esc(th.name)}</h3><span class="evchip17">⏱ ${left(ms)} left · Day ${E.today + 1} of ${EVD()}</span><p>Claim the free reward every day.</p>
       ${nb ? `<div class="unl17"><b>Unlock ${nb === 1 ? 'Advanced' : 'Premium'} Rewards</b>${C.pill(nb === 1 ? '$4.99' : '$9.99', 'evbuy', nb, { worth: trackVal(th, nb === 1 ? 'p1' : 'p2') })}</div>` : '<div class="unl17"><b>All rewards unlocked</b></div>'}</div>`; };
@@ -74,7 +75,8 @@
     return `${C.evBanner()}<h3 class="jh">Daily rewards</h3><div class="evgrid17"><div class="prow3 head"><b class="pday">Day</b><span>Free</span><span class="h1">Advanced</span><span class="h2">Premium</span></div>${rows}</div>
       <p class="note">Claim the free reward on the day. Advanced and Premium open every reward up to today; any you don't collect are mailed to you when the event ends.</p>`; }
   const evFoot = () => { if (evTab !== 'event') return ''; const n = C.evClaimable(); return `<button class="claimall17" data-act="evall" ${n ? '' : 'disabled'}>Claim All${n ? `<em>${n}</em>` : ''}</button>`; };
-  C.openEvents = t => { if (t === 'missions') return C.openMissions(); if (t) evTab = t === 'cal' ? 'cal' : 'event'; C.ui.open('Events', () => evTabs() + (evTab === 'cal' ? C.calHTML117() : evHTML()), { foot: evFoot }); };
+  C.openEvents = t => { if (t === 'missions') return C.openMissions(); if (t) evTab = t === 'cal' ? 'cal' : t === 'tn' && C.tnHTML ? 'tn' : 'event'; C.ui.open('Events', () => evTabs() + (evTab === 'cal' ? C.calHTML117() : evTab === 'tn' ? C.tnHTML() : evHTML()), { foot: evFoot }); };
+  C.evTabNow = () => evTab;
   A.evtab = v => { evTab = v; C.ui.refresh(); };
   A.evopen = () => { evTab = 'event'; C.ui.closeAll(); C.openEvents(); };
   A.evbuy = (v, el) => { const n = +v, X = C.evx(), E = C.curEvent(), th = E.th; if (n === 2 && !X.has1) return C.toast('Unlock Advanced first');
