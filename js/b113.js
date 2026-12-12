@@ -411,7 +411,7 @@
 // ---------- 1.13.03 (QA-284, FEEDBACK 271): staff gender follows the squad (the Athletic Director too); no male / female equivalent to choose ----------
 (function (C) {
   C.staffSync = () => { const car = C.car && C.car(); if (!car || !car.gender) return; const f = car.gender === 'w' ? 1 : 0;
-    if (C.AD) { C.AD.name = f ? 'Linda Haynes' : 'Larry Haynes'; }
+    if (C.AD) { C.AD.name = f ? 'Linda Whitfield' : 'Larry Whitfield'; }
     const S = car.staff; if (!S || !C.swapCoach) return; const all = [...(S.list || []), ...(S.market || []), ...(S.cands || [])];
     if (all.some(c => (c.female ? 1 : 0) !== f)) { const save = C.save; C.save = () => { }; try { all.forEach(c => { if ((c.female ? 1 : 0) !== f) C.swapCoach(c.id); }); } finally { C.save = save; } C.save(); } };
   const oFace = C.adFace; C.adFace = () => { const car = C.car && C.car(), col = C.college ? C.college() : { c1: '#334155', c2: '#fff' };

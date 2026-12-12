@@ -521,7 +521,7 @@
     ['bcamp', '🏗', 'Build your 7 starting buildings', c => ['stadium', 'training', 'med', 'lab', 'recruit', 'media', 'dorms'].every(k => c.b[k] >= 1), 'tab', 'campus'],
     ['hq5', '🏛', "Upgrade the Coaches' Office to Lv 5", c => c.b.hq >= 5, 'dgo', 'hq'],
     ['research', '📋', 'Start Playbook research', c => (meta().ms.research || 0) >= 1, 'playbook', ''],
-    ['coach2', '🧢', 'Hire 2 coaches', c => (C.staffState().list || []).length >= 2, 'tab', 'staff'],
+    ['coach2', '🧢', "Recruit at the Coaches' Office", c => !!(c.h121 && c.h121.draws >= 1), 'recruit121', ''],   // 1.21: Recruit replaces hiring (the free daily draw)
     ['squadrev', '👀', 'Review your squad', c => !!meta().ms.squadview, 'tab', 'squad'],
     ['offer', '✉️', 'Make a scholarship offer to a recruit', c => (meta().ms.offers || 0) >= 1, 'tab', 'recruit'],
     ['roster', '👕', 'Sign to 22 with every position covered', c => c.squad.length >= C.PRE_MIN && C.coverageOK(c), 'tab', 'recruit'],
@@ -530,7 +530,7 @@
   const preList = car => car.season > 1 || car.preLite ? PRE.filter(t => t[0] === 'roster' || t[0] === 'friendlies') : PRE;   // 1.08 (QA-104): every Pre-season needs the roster
   C.preNext = () => { const car = C.car(); return preList(car).find(t => !t[3](car)) || null; };   // 1.06 (QA-78): the task bar follows Pre-season
   C.preTasksLeft = () => { const car = C.car(); return preList(car).filter(t => !t[3](car)).length; };
-  const preReady = car => preList(car).every(t => t[3](car)) && car.squad.length >= C.PRE_MIN && C.coverageOK(car) && (car.season > 1 || car.preLite || (C.staffState().list || []).length >= 2);
+  const preReady = car => preList(car).every(t => t[3](car)) && car.squad.length >= C.PRE_MIN && C.coverageOK(car);   // 1.21: the coach task (a Recruit) is in the list; no second coach needed
   C.openPreseason = () => C.ui.open('Pre-season', () => {
     const car = C.car(), n = car.squad.length, ok = preReady(car), cap = C.rosterCap(car), left = Math.max(0, cap - n), cv = C.coverage(car), first = !(car.season > 1 || car.preLite);
     const cov = Object.keys(C.COVER).map(k => `<span class="${cv[k] >= C.COVER[k] ? '' : 'short'}">${({ gk: 'GK', def: 'DEF', mid: 'MID', fwd: 'FWD' })[k]} ${cv[k]}/${C.COVER[k]}</span>`).join(' · ');

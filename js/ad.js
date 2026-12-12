@@ -1,6 +1,6 @@
 // Club FC: the athletic director's office (Q8, Q21a) and the Coach's First Week event (Q13).
 (function (C) {
-  const AD = { name: 'Linda Haynes', title: 'Athletic Director' };
+  const AD = { name: 'Linda Whitfield', title: 'Athletic Director' };
   const GOAL = { 3: 'Top 4 and reach the conference final', 2: 'Finish in the top half', 1: 'Stay out of the bottom 2' };
   C.AD = AD;
   C.goalText = () => { const car = C.car(); return car ? GOAL[car.job.stars] || '' : ''; };   // 1.07 (QA-103)

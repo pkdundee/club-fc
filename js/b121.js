@@ -1,0 +1,418 @@
+// CLUB FC 1.21 (SCOPE_1.21, FEEDBACK 390-404): Coaches as Heroes, part 1.
+// The 24 roster coaches as heroes: Recruit (tickets, a free draw a day, x1 / x10, an Ultra every 50 recruits), levels with milestone
+// caps, tiers (stars) with Hexes, skills with skill books, Awareness, attributes and power (Last War's numbers, COACH_ECONOMY_v1 v1.2,
+// PROVISIONAL); the staff boost in matches (a full staff = +12 rating), the style edge and set bonus, AI programs with style-matched
+// staffs; the coach screens from COACH_SCREENS_MOCKUP_v8 (approved, FEEDBACK 399) and Icon Sheet v10 (FEEDBACK 400); the Athletic
+// Director renamed Whitfield with a painted portrait in school colours (FEEDBACK 401-403). Kit comes in 1.22 (its slots show, locked).
+// Data: js/coaches121.js (v1-planning/mockups/export_coaches121.py) and js/coach121cfg.js (tools/regression/model_v1/coach121_export.py).
+(function (C) {
+  const A = C.ACTS, esc = C.esc, CO = C.CO, R = C.ROSTER || [], BY = {}; R.forEach(r => { BY[r.k] = r; });
+  const D = 864e5, RL = { Ultra: 'G', Elite: 'P', Pro: 'B' }, OLDR = { Ultra: 4, Elite: 2, Pro: 0 }, ORDER = { Ultra: 0, Elite: 1, Pro: 2 };
+  const KITC = { Ultra: 'gold', Elite: 'purple', Pro: 'blue' }, RCOL = { Ultra: '#f5b301', Elite: '#a855f7', Pro: '#3b82f6' };
+  const BEATS = { Press: 'Possession', Possession: 'Counter', Counter: 'Press' };   // D14
+  const AWM = { Ultra: 1, Elite: .5, Pro: .25 };   // FEEDBACK 395: Awareness by rarity (Last War's Expertise)
+  const GEN = { Ultra: 'hexU', Elite: 'hexE', Pro: 'hexP' }, GENR = { hexU: 'Ultra', hexE: 'Elite', hexP: 'Pro' };
+  const ATTR = ['Attack', 'Defense', 'Fitness', 'Composure'], CLS = { Attack: 0, Defense: 1, Fitness: 2, Mind: 3 }, TILT = { Press: 2, Possession: 3, Counter: 0 };
+  const car = () => C.car && C.car(), g0 = () => { const c = car(); return c && c.gender === 'w' ? 'w' : 'm'; };
+  const img = (k, kind) => `img/coaches/${k}_${g0()}_${kind}.webp`;
+  const inv = () => C.meta().inv, num = k => inv()[k] || 0;
+  const hq = () => { try { return C.level('hq') || 1; } catch (e) { return 1; } };
+  const fmt = v => v >= 1e9 ? (Math.round(v / 1e8) / 10) + 'B' : v >= 1e6 ? (Math.round(v / 1e5) / 10) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : Math.round(v).toLocaleString();
+  const hash = s => [...String(s)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
+  const near = (T, L) => { const ks = Object.keys(T).map(Number).sort((a, b) => a - b); let v = T[ks[0]]; for (const k of ks) if (k <= L) v = T[k]; return v; };
+  const interp = (T, x) => { const ks = Object.keys(T).map(Number).sort((a, b) => a - b); if (x <= ks[0]) return T[ks[0]];
+    for (let i = 1; i < ks.length; i++) if (x <= ks[i]) return T[ks[i - 1]] + (T[ks[i]] - T[ks[i - 1]]) * (x - ks[i - 1]) / (ks[i] - ks[i - 1]); return T[ks[ks.length - 1]]; };
+
+  // ================= state =================
+  const H = () => { const c = car(); if (!c.h121) c.h121 = { draws: 0, bar: 0, chief: 0, free: '', buys: {}, seen: {} }; return c.h121; };
+  C.hero121 = H;
+  const st = () => C.staffState();
+  const ownC = k => (st().list || []).find(c => c.rc === k);
+  const R_ = c => BY[c && c.rc] || BY.sullivan;
+  const cap = (L = hq()) => { let v = 40; for (const [h, l] of CO.caps) if (L >= h) v = l; return v; };
+  const capName = (L = hq()) => { let n = 'D'; CO.caps.forEach(([h], i) => { if (L >= h) n = ['D', 'C', 'B', 'A', 'Pro'][i]; }); return n; };
+  const nextCap = (L = hq()) => CO.caps.find(([h]) => h > L);
+  const starsOf = c => Math.floor((c.ht || 0) / 5), tierIn = c => (c.ht || 0) % 5;
+  const tierCost = c => (c.ht || 0) >= 25 ? 0 : CO.tier[starsOf(c)];
+  const skCap = c => CO.skcap[starsOf(c)];
+  const xpNext = c => c.level >= 150 ? 0 : CO.xp[c.level + 1];
+  const medNext = (c, L) => { const t = CO.med[R_(c).rar]; return L >= 30 ? 0 : t[L + 1]; };
+  const awPct = (r, stars) => stars >= 2 ? 5 * (stars - 1) * AWM[r.rar] : 0;
+
+  // ================= attributes and power (spec §5, COACH_ECONOMY §3) =================
+  // index P = 10 + (LVMAX - 10)(L - 1)/149 + STMAX x tiers/25 (+ kit in 1.22); shown x20, split by class (40%) and style (+5%)
+  const idx = (r, L, t) => 10 + (CO.lvmax[r.rar] - 10) * (Math.max(1, L) - 1) / 149 + CO.stmax[r.rar] * t / 25;
+  const weights = r => { const w = [.2, .2, .2, .2]; w[CLS[r.cls]] += .2; w[TILT[r.style]] += .05; const s = w.reduce((a, b) => a + b, 0); return w.map(x => x / s); };
+  const attrsAt = (r, L, t, sk = 0) => { const P = idx(r, L, t) * 20 * (1 + sk * .002), aw = awPct(r, Math.floor(t / 5)) / 100;
+    return weights(r).map((w, i) => Math.round(P * w * (i === 2 ? 1 : 1 + aw))); };
+  C.coachAttrs = c => { const r = R_(c); return attrsAt(r, c.level, c.ht || 0, (c.s1 || 1) + (c.s2 || 1)); };
+  C.coachPower = c => C.coachAttrs(c).reduce((a, b) => a + b, 0);
+  C.staffPower = () => C.onStaff().reduce((s, c) => s + C.coachPower(c), 0);
+  const FULLP = attrsAt({ rar: 'Ultra', cls: 'Mind', style: 'Counter' }, 150, 25, 60).reduce((a, b) => a + b, 0) / 20 + 100;   // + a full kit's 100 (1.22)
+  // off the pitch (D17, scope Q2): the 1.20 specialism keeps working, its strength from power (Ray at Lv 5 ~ 38, a built Ultra ~ 93)
+  C.coachQ = c => { if (!c || !c.rc) return 20; const P = C.coachPower(c) / 20; return Math.min(100, 30 + 70 * Math.sqrt(Math.max(0, P - 10) / (FULLP - 110))); };
+
+  // ================= the staff boost in matches (FEEDBACK 392: a full staff = +12) =================
+  const shareOf = P => CO.full_boost * P / (4 * FULLP);
+  const teamStyle = list => { const n = {}; list.forEach(x => n[x.style] = (n[x.style] || 0) + 1); let best = null; list.forEach(x => { if (!best || n[x.style] > n[best]) best = x.style; }); return best; };
+  const boost = (list, oppStyle) => { // list: [{style, P}]
+    let pts = 0; for (const x of list) pts += shareOf(x.P) * (oppStyle && BEATS[x.style] === oppStyle ? 1.2 : 1);   // the edge (D16): +20% on its own share
+    const set = list.length >= 4 && list.every(x => x.style === list[0].style); if (set) pts *= 1.1;   // the style set bonus
+    return { pts, set, style: teamStyle(list) }; };
+  const myList = () => C.onStaff().filter(c => c.rc).map(c => ({ k: c.rc, style: R_(c).style, cls: R_(c).cls, P: C.coachPower(c) / 20, c }));
+  C.myStaffBoost = oppStyle => boost(myList(), oppStyle);
+  // AI programs (FEEDBACK 392): a style-matched staff, built like a mid spender at their level (COACH_ECONOMY §3.4)
+  const STY = ['Press', 'Possession', 'Counter'];
+  // what the rewards afford by each HQ, spread over 4 coaches (Coach XP and Hexes from HQ rewards and the daily gift): the AI's level and tiers
+  const CUM = {};
+  const AFF = (() => { const xpTo = L => { let s = 0; for (let i = 2; i <= L; i++) s += CO.xp[i]; return s; }, out = {}; let cx = 0, hx = 0, sb = 0, tk = 0;
+    for (let L = 1; L <= 30; L++) { const h = CO.hq[L] || {}, d = near(CO.daily, L) || {}, span = Math.max(0, (CO.day[L + 1] != null ? CO.day[L + 1] : CO.day[L] + 1) - CO.day[L]);
+      cx += (h.cxp || 0) + (d.cxp || 0) * span; hx += (h.hex || 0) + (d.hex || 0) * span; sb += (h.sbk || 0) + (d.sbk || 0) * span; tk += (h.rtk || 0) + (d.rtk || 0) * span;
+      CUM[L] = { cxp: Math.round(cx), hex: Math.round(hx), sbk: Math.round(sb), rtk: Math.round(tk) };
+      let lv = 1; while (lv < 150 && 4 * xpTo(lv + 1) <= cx) lv++; let t = 0, left = hx / 4; while (t < 25 && left >= CO.tier[Math.floor(t / 5)]) { left -= CO.tier[Math.floor(t / 5)]; t++; }
+      out[L] = { lv, t }; } return out; })();
+  C.AFF121 = AFF;
+  C.aiStaff = (seed, L = hq()) => { L = Math.max(1, Math.min(30, L)); const style = STY[hash(seed) % 3], M = CO.ai_mid, golds = Math.round(interp(M.gold, L)), tiers = AFF[L].t, stars = Math.floor(tiers / 5), lv = Math.min(cap(L), AFF[L].lv);
+    const pool = (rar, s) => R.filter(r => r.rar === rar && r.style === s && r.k !== 'navarro'), out = [];
+    const take = (rar, n) => { const a = pool(rar, style).concat(R.filter(r => r.rar === rar && r.style !== style)); for (const r of a) { if (out.length >= 4 || n <= 0) break; if (!out.includes(r)) { out.push(r); n--; } } };
+    take('Ultra', golds); take('Elite', 4 - out.length);
+    return out.map(r => ({ k: r.k, style: r.style, cls: r.cls, lv, stars, P: attrsAt(r, lv, tiers, 2).reduce((a, b) => a + b, 0) / 20 })); };
+  const avgR = T => { const xs = (T.xi || []).filter(Boolean); return xs.length ? xs.reduce((a, p) => a + (p.rating || 50), 0) / xs.length : 55; };
+  const cvFrom = list => { const sum = [0, 0, 0, 0]; list.forEach(x => { const r = BY[x.k]; if (!r) return; weights(r).forEach((w, i) => sum[i] += x.P * w); });
+    const v = (i, extra) => +Math.min(.95, .35 + .6 * Math.sqrt(Math.min(1, sum[i] / (FULLP * .45 * 1.1))) + extra).toFixed(3), n = s => list.filter(x => x.style === s).length * .015;
+    return { shape: v(1, n('Counter')), width: v(0, n('Possession') * .5), chance: v(0, n('Counter')), press: v(2, n('Press')), patience: v(3, n('Possession')) }; };
+  const styleOfTeam = T => T && T.st121 ? T.st121.style : T && T.mine121 ? teamStyle(myList()) : STY[hash((T && (T.name || T.abbr)) || '') % 3];
+  function apply121(T, O) {
+    if (!T) return; const mine = !!T.mine121, list = mine ? myList() : (T.ai121 || C.aiStaff(T.name || T.abbr || 'x'));
+    const b = boost(list, styleOfTeam(O)); T.bonus = Object.assign({}, T.bonus || {});
+    if (T._121 != null) T.bonus.all = (T.bonus.all || 0) - T._121;
+    const add = b.pts / avgR(T); T._121 = add; T.bonus.all = (T.bonus.all || 0) + add;
+    T.st121 = { style: b.style, pts: b.pts, set: b.set, n: list.length };
+    if (list.length) T.cv = cvFrom(list);
+  }
+  const oCM = C.createMatch; C.createMatch = (TA, TB, seed, opts) => { try { apply121(TA, TB); apply121(TB, TA); } catch (e) { console.error(e); } return oCM(TA, TB, seed, opts); };
+  const oMy = C.myTeam; C.myTeam = home => { const T = oMy(home); T.mine121 = true; return T; };
+  const oOpp = C.oppTeam; C.oppTeam = ti => { const T = oOpp(ti), S = C.sea && C.sea(), t = S && S.teams[ti]; T.ai121 = C.aiStaff((t && (t.seed || t.name)) || T.name); return T; };
+  C.myCoachVars = () => cvFrom(myList());
+  // the old matchday specialisms (Tactician, Attacking, Possession, Defensive, Goalkeeper) are replaced by the staff boost; S&C keeps injuries and fatigue
+  const oTB = C.teamBonus; C.teamBonus = () => { const f = C.staffF, MD = ['tac', 'atk', 'pos', 'dfc', 'gk']; C.staffF = s => MD.includes(s) ? 0 : f(s); try { return oTB(); } finally { C.staffF = f; } };
+  C.staffF = spec => { let v = 0; for (const c of C.onStaff()) { const q = C.coachQ(c) / 100; if (c.spec === spec) v = Math.max(v, q * (1 + ((c.trait || 1) - 1) * .08)); else if (c.spec === 'gen') v = Math.max(v, q * .4); } return v; };
+  // the pre-match "Your edge" lines: your staff and theirs
+  const oEdge = C.edgeLines; C.edgeLines = () => { let out = []; try { out = oEdge().filter(x => !/^<svg class="kspec/.test(String(x.ic)) || /Strength/.test(x.t)); } catch (e) { }
+    const f = C.myFixture && C.myFixture(), ti = f ? (f.h === 0 ? f.a : f.h) : null, S = C.sea && C.sea(), t = ti != null && S ? S.teams[ti] : null;
+    const them = t ? C.aiStaff(t.seed || t.name) : null, ts = them ? teamStyle(them) : null, me = C.myStaffBoost(ts);
+    out.push({ ic: '🧢', t: `Your coaches: ${me.style || '-'} staff, +${me.pts.toFixed(1)} rating${me.set ? ' (style set)' : ''}${ts && me.style && BEATS[me.style] === ts ? ` · ${me.style} beats ${ts}` : ''}` });
+    if (them) { const tb = boost(them, me.style); out.push({ ic: '🧢', t: `${esc(t.name)}'s coaches: ${tb.style} staff, +${tb.pts.toFixed(1)} rating` }); }
+    return out; };
+
+  // ================= items: Coach XP, skill books, Recruit tickets, Hexes, Kit parts =================
+  const NAMES = { cxp: ['📗', 'Coach XP'], sbk: ['📕', 'Skill books'], rtk: ['🎟', 'Recruit tickets'], hexU: ['⬟', 'Ultra Hexes'], hexE: ['⬟', 'Elite Hexes'], hexP: ['⬟', 'Pro Hexes'], kitp: ['🔩', 'Kit parts'] };
+  const isMine = k => !!NAMES[k] || /^hx_/.test(k);
+  const nameOf = k => NAMES[k] ? NAMES[k][1] : /^hx_/.test(k) ? `Coach ${BY[k.slice(3)] ? BY[k.slice(3)].sur : '?'} Hexes` : k;
+  // the old coach items become the new ones (scope §6, §8). Rates shown in the What's new mail.
+  const RATE = { manual: ['cxp', 1000], books: ['sbk', 100], badge: ['hexE', 1] };
+  const splitHex = n => { const u = Math.round(n * .5), e = Math.round(n * .4); return { hexU: u, hexE: e, hexP: Math.max(0, n - u - e) }; };
+  const conv = r => { if (!r) return r; const o = {}; const add = (k, v) => { if (v) o[k] = (o[k] || 0) + v; };
+    for (const k in r) { const v = r[k];
+      if (RATE[k]) add(RATE[k][0], v * RATE[k][1]);
+      else if (k === 'credits') add('rtk', Math.max(1, Math.round(v / 10)));
+      else if (k === 'hex') Object.entries(splitHex(v)).forEach(([a, b]) => add(a, b));
+      else if (k === 'coach') { const free = R.filter(x => x.rar === 'Elite' && !ownC(x.k)); if (free.length) add('hx_' + free[hash(C.todayKey()) % free.length].k, 10 * v); else add('hexE', 10 * v); }
+      else add(k, v); }
+    return o; };
+  C.conv121 = conv;
+  const oGive = C.giveReward; C.giveReward = r => { if (!r) return oGive(r); r = conv(r); const rest = {}, c = car();
+    for (const k in r) { if (isMine(k)) { if (c) inv()[k] = (inv()[k] || 0) + r[k]; } else rest[k] = r[k]; }
+    oGive(rest); if (c) unlockFromHexes(); };
+  const oText = C.rwText; C.rwText = r => { r = conv(r || {}); const mine = [], rest = {};
+    for (const k in r) { if (isMine(k)) mine.push(`${NAMES[k] ? NAMES[k][0] : '⬢'} ${k === 'cxp' || k === 'sbk' ? fmt(r[k]) : r[k]} ${nameOf(k)}`); else rest[k] = r[k]; }
+    return [Object.keys(rest).length ? oText(rest) : '', ...mine].filter(Boolean).join(' · '); };
+  const oName = C.rewardName; C.rewardName = k => isMine(k) ? nameOf(k) : oName(k);
+  const oTiles = C.itemTiles; C.itemTiles = r => oTiles(conv(r));
+  const oInvT = C.invTileHTML; C.invTileHTML = x => isMine(x.k) ? itemTile(x.k, x.n) : oInvT(x);
+  const oInfo = C.itemInfo; C.itemInfo = k => isMine(k) ? ['', nameOf(k), INFO(k)] : oInfo ? oInfo(k) : null;
+  const INFO = k => k === 'cxp' ? 'Levels up a coach (Level tab).' : k === 'sbk' ? 'Upgrades a coach\'s skills (Skills tab).' : k === 'rtk' ? 'One Recruit at the Coaches\' Office.'
+    : GENR[k] ? `Promotes any ${GENR[k]} coach (Tier tab).` : k === 'kitp' ? 'Kept for the Kit Room (coming next).' : '10 recruit this coach; after that they promote them (Tier tab).';
+  // tiles: the own Hex is a hexagon with the painted face; the generic Hex an empty pentagon in the rarity colour (FEEDBACK 395)
+  const HEXP = '50,4 90,27 90,73 50,96 10,73 10,27';
+  C.ownHexSVG = (k, s = 40) => { const r = BY[k], id = 'oh' + k + s, c = { Ultra: ['#fde68a', '#f59e0b', '#b45309'], Elite: ['#e9d5ff', '#a855f7', '#6b21a8'], Pro: ['#bfdbfe', '#3b82f6', '#1e3a8a'] }[r ? r.rar : 'Elite'];
+    return `<svg viewBox="0 0 100 100" width="${s}" height="${s}" class="hex121"><defs><clipPath id="${id}c"><polygon points="${HEXP}"/></clipPath><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs>
+      <polygon points="${HEXP}" fill="url(#${id})"/><image href="${r ? img(k, 'p') : ''}" x="12" y="10" width="76" height="86" preserveAspectRatio="xMidYMin slice" clip-path="url(#${id}c)"/><polygon points="${HEXP}" fill="none" stroke="#0f172a" stroke-width="6"/><polygon points="${HEXP}" fill="none" stroke="${c[0]}" stroke-width="2.5" transform="translate(50 50) scale(.88) translate(-50 -50)"/></svg>`; };
+  C.genHexSVG = (rar, s = 40) => (C.HEXGEN[RL[rar]] || '').replace('<svg ', `<svg width="${s}" height="${s}" class="hex121" `);
+  const artSvg = svg => () => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  function itemTile(k, n) { const A2 = C.kArt;
+    if (k === 'cxp') return C.kTile('green', A2.xp, fmt(n), null);
+    if (k === 'sbk') return C.kTile('purple', A2.book, fmt(n), null);
+    if (k === 'rtk') return C.kTile('purple', artSvg(`<svg>${C.COBADGE.ticket}</svg>`), '', n);
+    if (k === 'kitp') return C.kTile('grey', artSvg(`<svg>${C.COBADGE.headset}</svg>`), '', n);
+    if (GENR[k]) return C.kTile(KITC[GENR[k]], artSvg(C.genHexSVG(GENR[k])), '', n);
+    if (/^hx_/.test(k)) { const r = BY[k.slice(3)]; return C.kTile(r ? KITC[r.rar] : 'grey', artSvg(C.ownHexSVG(k.slice(3))), '', n); }
+    return C.kTile('grey', () => '', '', n); }
+  C.item121 = itemTile;
+
+  // ================= a coach: create, recruit with 10 Hexes, migrate (scope §8) =================
+  const mkCoach = (k, extra = {}) => { const r = BY[k], g = g0(), v = r[g];
+    return Object.assign({ id: k === 'sullivan' ? 'ray' : 'h' + k, rc: k, fn: k === 'sullivan' ? (g === 'w' ? 'Rae' : 'Ray') : v.fn, ln: r.sur, female: g === 'w' ? 1 : 0, age: v.age,
+      spec: r.spec, rar: OLDR[r.rar], level: 1, xp: 0, lic: 0, trait: 1, ht: 0, s1: 1, s2: 1, look: { rc: k, g }, pers: 'Calm', salary: 0, h121: 1 }, extra); };
+  function unlockFromHexes() { const S = st(), I = inv(); let joined = null;
+    for (const r of R) { const key = 'hx_' + r.k; if (ownC(r.k) || (I[key] || 0) < 10) continue; I[key] -= 10; const c = mkCoach(r.k); S.list.push(c); if (S.on.length < C.staffSlots()) S.on.push(c.id); joined = c;
+      C.toast && setTimeout(() => C.toast(`🎉 Coach ${r.sur} "${r.nick}" joins your staff`), 50); }
+    if (joined) C.save(); return joined; }
+  C.unlock121 = unlockFromHexes;
+  function migrate() { const c = car(); if (!c || !c.staff) return; const S = st(), Hh = H(); if (Hh.mig) return;
+    if (C.rosterSync) try { C.rosterSync(); } catch (e) { }
+    const seen = {}, keep = [];
+    for (const x of S.list || []) { const k = x.rc || (x.id === 'ray' ? 'sullivan' : null); if (!k || !BY[k]) continue;
+      if (seen[k]) { inv()['hx_' + k] = (inv()['hx_' + k] || 0) + 10; continue; }   // the same named coach twice: 10 of its Hexes
+      seen[k] = 1; const r = BY[k], oldR = x.rar || 0;
+      x.rc = k; x.spec = r.spec; x.rar = OLDR[r.rar]; x.ht = Math.min(20, oldR * 5); x.level = Math.max(1, Math.min(cap(), x.level || 1)); x.xp = 0;
+      x.s1 = Math.max(1, Math.min(CO.skcap[starsOf(x)], x.trait || 1)); x.s2 = 1; x.lic = 0; x.h121 = 1; keep.push(x); }
+    if (!keep.some(x => x.rc === 'sullivan')) keep.unshift(mkCoach('sullivan', { level: 5 }));
+    S.list = keep; S.on = (S.on || []).filter(id => keep.some(x => x.id === id)); if (!S.on.length) S.on = [keep[0].id];
+    const old = S.items || {}, I = inv(), got = {};
+    if (old.manual) { I.cxp = (I.cxp || 0) + old.manual * 1000; got.cxp = old.manual * 1000; }
+    if (old.books) { I.sbk = (I.sbk || 0) + old.books * 100; got.sbk = old.books * 100; }
+    if (old.credits) { const t = Math.max(1, Math.round(old.credits / 10)); I.rtk = (I.rtk || 0) + t; got.rtk = t; }
+    if (I.badge) { I.hexE = (I.hexE || 0) + I.badge; got.hexE = I.badge; delete I.badge; }
+    S.items = { manual: 0, credits: 0, books: 0 }; S.market = []; S.cands = null;
+    // the coach rewards of the HQ levels already passed (their tasks were claimed before coaches had rewards), as a new player at this HQ gets them
+    // (and the daily gift for the days a player takes to reach it): the same totals the AI staffs are built from
+    const M = C.meta(), L0 = Math.max(1, Math.min(30, hq())), back = conv(CUM[L0] || {}); for (const n in CO.named) { if (+n > L0) continue; const nm = CO.named[n]; if (!keep.some(x => x.rc === nm)) back['hx_' + nm] = (back['hx_' + nm] || 0) + 10; }
+    Object.entries(back).forEach(([k, v]) => { I[k] = (I[k] || 0) + v; got[k] = (got[k] || 0) + v; });
+    Hh.mig = { at: C.now(), got }; I.rtk = (I.rtk || 0) + 10; got.rtk = (got.rtk || 0) + 10;   // 10 tickets to try Recruit
+    setTimeout(unlockFromHexes, 0);
+    if ((c.b && c.b.hq > 1) || (c.season || 1) > 1 || (C.meta().ms.match || 0) > 0) whatsNew(got);   // a carried save; a new career needs no "what changed"
+    C.save(); }
+  function whatsNew(got) { if (!C.meta) return; const M = C.meta(); M.inbox = M.inbox || [];
+    const lines = Object.entries(got).map(([k, v]) => `${nameOf(k)}: ${fmt(v)}`).join('<br>') || 'Nothing to convert.';
+    const body = `<b>Coaches are heroes.</b> All 24 coaches are in the game, Ultra, Elite and Pro. Recruit them at the Coaches' Office with tickets (one free draw a day), and an Ultra coach is guaranteed every 50 recruits.<br><br>
+      <b>Grow them:</b> Coach XP for levels (cap ${cap()} now, rising at HQ 15, 20, 25 and 30), Hexes for tiers (5 tiers a star), skill books for skills. A full staff of four adds up to +12 rating in matches, more when your coaches' style beats the opponent's.<br><br>
+      <b>Your coaches kept their levels.</b> Their old rarity became stars. Coaching Search, the coaching market, licences and Clinic Credits are gone. Your items were converted (manual = 1,000 Coach XP, Trait Book = 100 skill books, 10 Clinic Credits = 1 ticket, Coaching Badge = 1 Elite Hex). You also get the coach rewards of the Coaches' Office levels you have already reached, and 10 tickets to start:<br>${lines}<br><br>
+      Kit for coaches comes in the next build. The Athletic Director is now ${esc(C.AD ? C.AD.name : 'Whitfield')}.`;
+    if (C.mail) C.mail('director', '🧢', "What's new in 1.21: Coaches as Heroes", body, null); }
+  // a new career starts with Ray / Rae only (scope §1)
+  C.openFirstCoach = then => { const S = st(); S.list = [mkCoach('sullivan', { level: 5 })]; S.on = ['ray']; S.market = []; H().mig = { at: C.now(), got: {} }; C.save(); if (then) then(); };
+  C.refreshMarket = () => { }; C.search = () => 'gone'; C.hire = () => false;
+  C.staffAfterMatch = win => { const d = near(CO.daily, hq()) || {}, base = Math.max(300, Math.round((d.cxp || (CO.hq[Math.max(2, Math.min(29, hq()))] || {}).cxp || 3000) / 20));
+    const n = Math.round(base * (win > 0 ? 1.5 : 1)); inv().cxp = num('cxp') + n; C.save(); return [`📗 +${fmt(n)} Coach XP`]; };
+  C.hireTestCoach = spec => { const r = R.find(x => x.spec === spec && !ownC(x.k)) || R.find(x => !ownC(x.k)); if (!r) return null; const c = mkCoach(r.k, { level: 20 }); const S = st(); S.list.push(c); if (S.on.length < C.staffSlots()) S.on.push(c.id); C.save(); return c; };
+
+  // ================= growth actions =================
+  C.coachUp = id => { const c = C.coach(id); if (!c) return 'gone'; if (c.level >= cap()) return 'cap'; const n = xpNext(c); if (num('cxp') < n) return 'xp';
+    inv().cxp -= n; c.level++; C.save(); return true; };
+  C.coachUpMax = id => { let k = 0; while (C.coachUp(id) === true) k++; return k; };
+  C.coachTier = (id, kind) => { const c = C.coach(id); if (!c) return 'gone'; const r = R_(c), need = tierCost(c); if (!need) return 'max';
+    const key = kind === 'own' ? 'hx_' + r.k : GEN[r.rar]; if (num(key) < need) return 'hex'; inv()[key] -= need; c.ht = (c.ht || 0) + 1; C.save(); return c.ht % 5 === 0 ? 'star' : true; };
+  C.coachSkill = (id, s) => { const c = C.coach(id); if (!c) return 'gone'; const L = c['s' + s] || 1; if (L >= skCap(c)) return 'cap'; const n = medNext(c, L); if (num('sbk') < n) return 'books';
+    inv().sbk -= n; c['s' + s] = L + 1; if (s === 1) c.trait = Math.min(5, 1 + Math.floor((L + 1) / 6)); C.save(); return true; };
+
+  // ================= Recruit (spec §7) =================
+  const today = () => C.todayKey();
+  const cday = () => { const c = car(); return Math.max(1, Math.floor((C.now() - (c.created || C.now())) / D) + 1); };
+  const SCHED = [['grant', 0, 1], ['navarro', 1, 0], ['hayes', 8, 22], ['bell', 8, 22], ['tanaka', 15, 29], ['larsen', 15, 29], ['monroe', 22, 36], ['marchetti', 22, 36], ['brooks', 29, 43], ['singh', 29, 43], ['vasquez', 36, 50], ['ortega', 36, 50]];
+  C.REL121 = SCHED;
+  const inDrop = () => { const d = cday(), b = H().buys; return SCHED.filter(([k, s, dr]) => k === 'navarro' ? !!b.navarro : dr && d >= dr).map(x => x[0]); };
+  const onSale = () => { const d = cday(); return SCHED.filter(([k, s]) => s && d >= s); };
+  const pickUltra = rnd => { const pool = inDrop(); if (!pool.length) return 'grant'; const d = cday(), last = Math.max(...SCHED.filter(x => pool.includes(x[0])).map(x => x[0] === 'navarro' ? 0 : x[2]));
+    const fresh = pool.filter(k => { const s = SCHED.find(x => x[0] === k); return k !== 'navarro' && s[2] === last && last > 1; }), old = pool.filter(k => !fresh.includes(k));
+    if (fresh.length && old.length) return rnd() < .5 ? fresh[Math.floor(rnd() * fresh.length)] : old[Math.floor(rnd() * old.length)];
+    return pool[Math.floor(rnd() * pool.length)]; };
+  const ELITES = () => R.filter(r => r.rar === 'Elite').map(r => r.k), PROS = () => R.filter(r => r.rar === 'Pro').map(r => r.k);
+  const amt = (k, m) => { const L = Math.max(2, Math.min(29, hq())), h = CO.hq[L] || CO.hq[2], d = near(CO.daily, hq()) || {};
+    return k === 'cxp' ? Math.max(500, Math.round((d.cxp || h.cxp) / 8)) * m : Math.max(20, Math.round((d.sbk || h.sbk) / 8)) * m; };
+  // [chance %, item] (spec §7.2)
+  const TABLE = [[2, 'U'], [8, 'E'], [12, 'P'], [1, 'hexU'], [5, 'hexE'], [10, 'hexP'], [40, 'cxp'], [15, 'sbk'], [7, 'kitp']];
+  function drawOne(rnd) { let x = rnd() * 100;
+    for (const [p, it] of TABLE) { x -= p; if (x > 0) continue;
+      if (it === 'U') return { k: 'hx_' + pickUltra(rnd), n: 1, rar: 'Ultra' };
+      if (it === 'E') { const a = ELITES(); return { k: 'hx_' + a[Math.floor(rnd() * a.length)], n: 1 + (rnd() < .5 ? 1 : 0), rar: 'Elite' }; }
+      if (it === 'P') { const a = PROS(); return { k: 'hx_' + a[Math.floor(rnd() * a.length)], n: 2, rar: 'Pro' }; }
+      if (GENR[it]) return { k: it, n: it === 'hexP' ? 2 : 1, rar: GENR[it] };
+      if (it === 'cxp' || it === 'sbk') { const z = rnd(), m = z < .6 ? 1 : z < .9 ? 2 : 5; return { k: it, n: amt(it, m), rar: m >= 5 ? 'Elite' : 'Pro' }; }
+      return { k: 'kitp', n: 20, rar: 'Pro' }; }
+    return { k: 'cxp', n: amt('cxp', 1), rar: 'Pro' }; }
+  C.recruit = n => { const Hh = H(), free = n === 1 && Hh.free !== today(), cost = free ? 0 : n;
+    if (num('rtk') < cost) return 'tickets'; if (cost) inv().rtk -= cost; if (free) Hh.free = today();
+    const rnd = C.rng((C.now() ^ hash(car().id) ^ (Hh.draws * 7919)) & 0x7fffffff), out = [];
+    for (let i = 0; i < n; i++) { Hh.draws++; Hh.bar++; let it = drawOne(rnd);
+      const goal = Hh.chief ? 100 : 50;
+      if (Hh.bar >= goal) { Hh.bar = 0; const k = Hh.chief ? pickUltra(rnd) : 'grant', have = num('hx_' + k), own = ownC(k);
+        it = { k: 'hx_' + k, n: own ? 10 : Math.max(1, 10 - have), rar: 'Ultra', bar: true }; Hh.chief = 1; }
+      out.push(it); }
+    if (n >= 10 && !out.some(x => x.rar === 'Ultra' || x.rar === 'Elite')) { const a = ELITES(); out[n - 1] = { k: 'hx_' + a[Math.floor(rnd() * a.length)], n: 1, rar: 'Elite' }; }   // Draw 10x: an Elite item or better
+    const r = {}; out.forEach(x => r[x.k] = (r[x.k] || 0) + x.n); const before = new Set(st().list.map(c => c.rc)); C.giveReward(r);
+    const joined = st().list.filter(c => !before.has(c.rc)).map(c => c.rc);
+    if (C.fwEvent) try { C.fwEvent('recruit'); } catch (e) { } C.save(); return { items: out, joined }; };
+  // release packs (spec §7.3): Titan first ($4.99); from day 8 two Ultras a week, $4.99 (the coach) / $19.99 (the coach + 2 stars)
+  SCHED.filter(x => x[1]).forEach(([k]) => { const r = BY[k];
+    C.PACKS['cb_' + k] = { name: `Coach ${r.sur} "${r.nick}"`, icon: '🧢', price: '$4.99', r: { ['hx_' + k]: 10 }, coach: k };
+    C.PACKS['cs_' + k] = { name: `Coach ${r.sur} "${r.nick}" + 2 stars`, icon: '🧢', price: '$19.99', r: { ['hx_' + k]: 85 }, coach: k }; });
+  const oBuy = C.buyPack; C.buyPack = id => { const P = C.PACKS[id]; if (P && P.coach) { H().buys[P.coach] = 1; C.giveReward(P.r); C.save(); return true; } return oBuy(id); };
+
+  // ================= rewards (COACH_ECONOMY §4): HQ tasks, named Hexes, the daily login gift =================
+  for (const n in CO.hq) { const t = C.MAIN.find(x => x[0] === 'hq' + n); if (!t) continue; const nm = CO.named[n]; t[4] = Object.assign({}, t[4], CO.hq[n], nm ? { ['hx_' + nm]: 10 } : {}); }
+  { const t = C.MAIN.find(x => x[0] === 'coach'); if (t) { t[2] = "Recruit at the Coaches' Office"; t[3] = () => (car().h121 && car().h121.draws) >= 1; t[4] = { cash: 2000, rtk: 5 }; t[5] = 'recruit121'; t[6] = ''; } }
+  const syncGift = () => { const G = C.GIFT; if (!G || !car()) return; ['cxp', 'sbk', 'rtk', 'hexU', 'hexE', 'hexP'].forEach(k => delete G[k]); Object.assign(G, conv(near(CO.daily, hq()) || {})); };
+  const oCG = C.claimGift; if (oCG) C.claimGift = () => { syncGift(); return oCG(); };
+  const oDC = C.dailyClaim; if (oDC) C.dailyClaim = i => { syncGift(); return oDC(i); };
+
+  // ================= screens =================
+  const SKN = c => R_(c).sk;   // [move, team boost, special, 'Awareness'] (Icon Sheet v10)
+  const ICO = (n, s) => (C.SKICON[n] || '').replace('<svg ', `<svg width="${s}" height="${s}" `);
+  const BALLS = (c, s = 15) => { const t = c.ht || 0; return `<span class="balls121">${[0, 1, 2, 3, 4].map(i => (C.BALLSVG[Math.max(0, Math.min(5, t - i * 5))] || '').replace('<svg ', `<svg width="${s}" height="${s}" `)).join('')}</span>`; };
+  const BADGE = (k, s = 22) => `<span class="bdg121" style="width:${s}px;height:${s}px">${C.COBADGE[k] || ''}</span>`;
+  const rarWord = r => `<span class="rw121 ${RL[r.rar]}">${r.rar}</span>`;
+  const sqOf = c => { const i = st().on.indexOf(c.id); return i >= 0 ? i + 1 : 0; };
+  const top = () => `<div class="tb121">${C.topBar ? C.topBar(true) : ''}</div>`;
+  const XPI = s => `<span class="xpi121" style="width:${s}px;height:${s}px">${C.kTile('green', C.kArt.xp, '', null)}</span>`;
+  const BKI = s => `<span class="xpi121" style="width:${s}px;height:${s}px">${C.kTile('purple', C.kArt.book, '', null)}</span>`;
+  const TKI = s => `<span class="xpi121" style="width:${s}px;height:${s}px">${itemTile('rtk', null)}</span>`;
+  const costBtn = (cost, btn) => `<div class="cb121"><div class="cost121">${cost}</div>${btn}</div>`;
+  const have = (h, n) => `<b class="${h >= n ? 'ok' : 'short'}">${fmt(h)}</b> / ${fmt(n)}`;
+
+  // ---------- the Coaches list (the Staff screen) ----------
+  const sorted = () => { const S = st(); return R.map((r, i) => ({ r, c: ownC(r.k), i })).sort((p, q) => { const g = z => z.c ? (S.on.includes(z.c.id) ? 0 : 1) : 2;
+    return g(p) - g(q) || ORDER[p.r.rar] - ORDER[q.r.rar] || (q.c ? C.coachPower(q.c) : 0) - (p.c ? C.coachPower(p.c) : 0) || p.i - q.i; }); };
+  const card = ({ r, c }) => { const sq = c ? sqOf(c) : 0, h = num('hx_' + r.k);
+    return `<button class="cc121 ${RL[r.rar]}" data-act="${c ? 'coach' : 'cgone'}" data-v="${c ? c.id : r.k}"><span class="im"><img src="${img(r.k, 'p')}" alt="" loading="lazy"></span>
+      <span class="cl">${BADGE('c_' + r.cls, 18)}</span>${sq ? `<span class="sq">${sq}</span>` : ''}
+      <span class="bd"><span class="lr">${BADGE('s_' + r.style, 20)}${c ? `<b>Lv.${c.level}</b>` : ''}</span><span class="cst">${BALLS(c || { ht: 0 }, 14)}</span></span>
+      ${c ? '' : `<span class="ov"><small>${h}/10</small><span class="pb"><i style="width:${Math.min(100, h * 10)}%"></i></span></span>`}${c && canGrow(c) ? '<i class="dot121"></i>' : ''}</button>`; };
+  const canGrow = c => (c.level < cap() && num('cxp') >= xpNext(c)) || (tierCost(c) && (num('hx_' + c.rc) >= tierCost(c) || num(GEN[R_(c).rar]) >= tierCost(c)));
+  const duty = () => { const S = st(), on = C.onStaff();
+    return `<div class="duty121">${C.STAFFSLOTS.map((s, i) => { const c = on[i]; if (c) return `<button class="ds" data-act="coach" data-v="${c.id}" style="--rc:${RCOL[R_(c).rar]}"><img src="${img(c.rc, 'p')}" alt=""><b>${i + 1}</b></button>`;
+      return C.staffSlotOpen(s.id) ? `<button class="ds free" data-act="toast" data-v="Open a coach and tap Put on duty"><span>＋</span></button>` : `<button class="ds lock" data-act="sslotinfo" data-v="${s.id}"><span>🔒</span></button>`; }).join('')}</div>`; };
+  const itemsRow = () => `<div class="inv121">${['cxp', 'sbk', 'rtk', 'hexU', 'hexE', 'hexP'].map(k => `<span data-act="itemdet" data-v="${k}|${num(k)}">${itemTile(k, null)}<b>${fmt(num(k))}</b></span>`).join('')}</div>`;
+  const listBody = () => { const S = st(), b = C.myStaffBoost();
+    return `${top()}<div class="list121"><div class="lhd"><div><b>Staff power ⚡ ${C.staffPower().toLocaleString()}</b><small>On duty: ${S.on.length}/${C.staffSlots()} · match boost +${b.pts.toFixed(1)} rating${b.style ? ` · ${b.style}${b.set ? ' set' : ''}` : ''}</small></div></div>
+      ${duty()}${itemsRow()}<div class="grid121">${sorted().map(card).join('')}</div>
+      <p class="note">On duty first, then your other coaches, then the ones you don't have: Ultra, Elite, Pro, then by power. 10 Hexes recruit a coach.</p></div>`; };
+  const listFoot = () => `<button class="btn pri rec121" data-act="recruit121">Recruit${H().free !== today() ? '<i class="dot121"></i>' : ''}</button>`;
+  C.staffHTML = () => `<div class="view scrolly staff121">${listBody()}<div class="recbar121">${listFoot()}</div></div>`;
+  C.openCoachGallery = () => C.ui.open('Coaches', listBody, { foot: listFoot });
+  C.openStaffPop = () => { C.ui.asPopup = false; C.ui.open('Staff', listBody, { foot: listFoot }); };
+  A.cgal = () => C.openCoachGallery();
+
+  // ---------- a coach you don't have ----------
+  C.openCoachOne = k => { const r = BY[k]; if (!r) return; const c = ownC(k); if (c) return C.openCoach(c.id);
+    C.ui.open('Coach ' + r.sur, () => { const h = num('hx_' + k), s = SCHED.find(x => x[0] === k), d = cday();
+      const how = r.rar !== 'Ultra' ? 'Hexes come from Recruit, HQ rewards and events.' : k === 'grant' ? 'In Recruit from day 1, guaranteed by your 50th recruit.' : k === 'navarro' ? 'Bought only (the first buy, $4.99). After that its Hexes join your Recruit.'
+        : d >= s[2] ? 'In Recruit now (the newest Ultras share half the Ultra chance).' : d >= s[1] ? `On sale now; in Recruit in ${s[2] - d} days.` : `On sale on day ${s[1]}, in Recruit from day ${s[2]}.`;
+      return `<div class="one121 ${RL[r.rar]}"><img src="${img(k, 'f')}" alt="">${rarWord(r)}</div>
+        <div class="card"><b class="nm121">Coach ${esc(r.sur)}</b><div class="tag121">${esc(r.tag)}</div>
+          <div class="srow"><span>Style · class</span><b>${BADGE('s_' + r.style, 18)} ${r.style} · ${BADGE('c_' + r.cls, 18)} ${r.cls}</b></div>
+          <div class="srow"><span>Special (4★)</span><b>${esc(r.sk[2])}</b></div><p class="note" style="margin:2px 0 8px">${esc(C.SKINFO[r.sk[2]] || r.desc)}</p>
+          <div class="srow"><span>${C.ownHexSVG(k, 26)} Coach ${esc(r.sur)} Hexes</span><b>${have(h, 10)}</b></div><div class="hbar"><i style="width:${Math.min(100, h * 10)}%;background:var(--school2)"></i></div>
+          <p class="note" style="margin:8px 0 0">10 Hexes recruit this coach. ${how}</p></div>
+        ${r.rar === 'Ultra' && s && s[1] && d >= s[1] ? `<div class="packs121">${packBtn('cb_' + k)}${packBtn('cs_' + k)}</div>` : ''}`; }); };
+  A.cgone = v => C.openCoachOne(v);
+  const packBtn = id => { const P = C.PACKS[id]; return `<button class="pk121" data-act="buypack" data-v="${id}"><b>${esc(P.name)}</b><small>${C.rwText(P.r)}</small><em>${P.price}</em></button>`; };
+
+  // ---------- the coach page: Level, Skills, Tier (mockup v8) ----------
+  const view = { id: null, tab: 0, sk: 0 };
+  const ownedSorted = () => sorted().filter(x => x.c).map(x => x.c.id);
+  const topBlock = c => { const r = R_(c), sq = sqOf(c);
+    return `<div class="top121"><div class="pc121 ${RL[r.rar]}"><img src="${img(r.k, 'p')}" alt=""></div><div class="ti121"><div class="r1">${rarWord(r)}<span class="bd2">${BADGE('s_' + r.style, 28)}${BADGE('c_' + r.cls, 28)}</span></div>
+      <div class="tag121">${esc(r.tag)}</div><div class="nm121">Coach ${esc(r.sur)}</div><div class="r3"><span class="pow121">⚡ ${C.coachPower(c).toLocaleString()}</span>${sq ? `<span class="sqd121">Squad ${sq}</span>` : ''}</div></div></div>`; };
+  const KITA = ['tab', 'vest', 'drone', 'headset'];
+  const levelTab = c => { const r = R_(c), at = C.coachAttrs(c), n = xpNext(c), L = cap(), nc = nextCap(), atCap = c.level >= L, on = st().on.includes(c.id);
+    return `${topBlock(c)}<div class="mid121"><div class="rig121"><img src="${img(r.k, 'f')}" alt=""></div>
+      ${KITA.map((k, i) => `<button class="kt121 p${i}" data-act="toast" data-v="Kit Room: coming next"><svg viewBox="0 0 100 100">${C.COBADGE[k]}</svg><small>Soon</small></button>`).join('')}
+      <div class="lvarr121"><button data-act="cstep" data-v="-1">‹</button><span class="lv121">Lv ${c.level}</span><button data-act="cstep" data-v="1">›</button></div></div>
+      <div class="stats121">${ATTR.map((k, i) => `<div><small>${k}</small>${at[i].toLocaleString()}</div>`).join('')}</div>
+      <div class="capl121">Level cap ${L} (${capName()})${nc ? ` · ${nc[1]} at HQ ${nc[0]}` : ''}</div>
+      <div class="act121">${atCap ? costBtn(`<span class="mu">At the level cap${nc ? `: Coaches' Office Lv ${nc[0]} raises it to ${nc[1]}` : ''}</span>`, '<button class="btn sec2" disabled>Upgrade</button>')
+        : costBtn(`${XPI(22)} ${have(num('cxp'), n)}`, `<button class="btn ${num('cxp') >= n ? 'pri' : 'sec2'} big121" data-act="cup" data-v="${c.id}">Upgrade</button>`)}
+        <button class="btn ${on ? 'sec2' : 'pri'} duty121b" data-act="cassign" data-v="${c.id}">${on ? 'Take off duty' : 'Put on duty'}</button></div>`; };
+  const skillState = (c, i) => { const st_ = starsOf(c); if (i === 2) return st_ >= 4 ? { lv: 1, max: 1, open: 1 } : { lv: 0, max: 1, open: 0 };
+    if (i === 3) { const p = awPct(R_(c), st_); return { lv: p, open: p > 0, max: p }; } const L = c['s' + (i + 1)] || 1; return { lv: L, max: skCap(c), open: 1 }; };
+  const skillsTab = c => { const r = R_(c), names = SKN(c), sel = view.sk, pos = ['left:2px;top:6px', 'right:2px;top:6px', 'left:2px;top:128px', 'right:2px;top:128px'];
+    const s = skillState(c, sel), nm = names[sel], kind = ['Move', 'Team boost', 'Special', 'Awareness'][sel];
+    const desc = sel === 3 ? `+${s.lv}% to your coaches' Attack, Defense and Composure. Rises with stars: ${r.rar} ${[2, 3, 4, 5].map(x => awPct(r, x) + '%').join(' / ')} at 2–5★.` : (C.SKINFO[nm] || r.desc);
+    let act = '';
+    if (sel < 2) { const n = medNext(c, s.lv); act = s.lv >= 30 ? costBtn('<span class="mu">Max level</span>', '<button class="btn sec2" disabled>Upgrade</button>')
+      : s.lv >= s.max ? costBtn(`<span class="short">${starsOf(c) < 2 ? '2' : starsOf(c) + 1} stars needed to go past Lv ${s.lv}</span>`, '<button class="btn sec2" disabled>Upgrade</button>')
+      : costBtn(`${BKI(22)} ${have(num('sbk'), n)}`, `<button class="btn ${num('sbk') >= n ? 'pri' : 'sec2'} big121" data-act="cskill" data-v="${c.id}|${sel + 1}">Upgrade</button>`); }
+    else act = costBtn(`<span class="mu">${sel === 2 ? (s.open ? 'Unlocked at 4★ (its only level)' : 'Unlocks at 4★') : 'Always at its max; rises with stars'}</span>`, '');
+    return `<div class="hd121"><div class="tag121">${esc(r.tag)}</div><div class="nm121">Coach ${esc(r.sur)}</div></div>
+      <div class="full121 sk"><img src="${img(r.k, 'f')}" alt="">${names.map((n, i) => { const z = skillState(c, i);
+        return `<button class="sk121 ${i === sel ? 'sel' : ''} ${z.open ? '' : 'off'}" style="${pos[i]}" data-act="cskl" data-v="${i}">${ICO(n, 56)}<span>${i === 3 ? z.lv + '%' : i === 2 ? (z.open ? 'Lv 1' : '4★') : 'Lv ' + z.lv}</span></button>`; }).join('')}
+        <span class="pow121 c">⚡ ${C.coachPower(c).toLocaleString()}</span></div>
+      <div class="panel121 onart"><div class="ph">${esc(nm)} <span class="mu">${sel === 3 ? s.lv + '%' : sel === 2 ? (s.open ? 'Lv 1 / 1' : 'locked') : `Lv ${s.lv} / ${s.max}`}</span></div>
+        <div class="pb"><span class="kind121 ${r.cls}">${kind}${sel < 3 ? ' · ' + r.cls : ''}</span><div class="dsc">${esc(desc)}</div></div></div>
+      <div class="act121">${act}</div>`; };
+  const tierTab = c => { const r = R_(c), t = c.ht || 0, need = tierCost(c), now = C.coachAttrs(c), nx = t < 25 ? attrsAt(r, c.level, t + 1, (c.s1 || 1) + (c.s2 || 1)) : now, gk = GEN[r.rar], ok = 'hx_' + r.k;
+    return `<div class="hd121"><div class="tag121">${esc(r.tag)}</div><div class="nm121">Coach ${esc(r.sur)}</div></div>
+      <div class="full121 tr"><span class="nick121">${esc(r.nick)}</span><img src="${img(r.k, 'p')}" alt=""><span class="pow121 r">⚡ ${C.coachPower(c).toLocaleString()}</span></div>
+      <div class="panel121 onart"><div class="bl">${BALLS(c, 40)}</div><div class="tl">${starsOf(c)} star${starsOf(c) === 1 ? '' : 's'}${t < 25 ? ` · panel ${tierIn(c) + 1} of 5` : ' · complete'}</div>
+        ${ATTR.map((k, i) => `<div class="row121"><span>${k}</span><span>${now[i].toLocaleString()}${t < 25 ? `<i>▶</i><b>${nx[i].toLocaleString()}</b>` : ''}</span></div>`).join('')}</div>
+      <div class="act121 two">${t >= 25 ? costBtn('<span class="mu">Five stars: complete</span>', '') : costBtn(`${C.genHexSVG(r.rar, 26)} ${have(num(gk), need)}`, `<button class="btn ${num(gk) >= need ? 'pri' : 'sec2'}" data-act="ctier" data-v="${c.id}|gen">Promote</button>`)
+        + costBtn(`${C.ownHexSVG(r.k, 26)} ${have(num(ok), need)}`, `<button class="btn ${num(ok) >= need ? 'pri' : 'sec2'}" data-act="ctier" data-v="${c.id}|own">Promote</button>`)}</div>`; };
+  const coachFoot = () => `<div class="tabs121">${['Level', 'Skills', 'Tier'].map((t, i) => `<button class="${i === view.tab ? 'on' : ''}" data-act="ctab" data-v="${i}">${t}</button>`).join('')}</div>`;
+  C.openCoach = id => { const c = C.coach(id); if (!c) return C.openCoachOne(String(id).replace(/^h/, ''));
+    view.id = id; view.sk = 0; C.ui.open('Coach', () => { const x = C.coach(view.id); if (!x) return '<p class="note">Gone.</p>'; return `${top()}<div class="cp121">${[levelTab, skillsTab, tierTab][view.tab](x)}</div>`; }, { foot: coachFoot }); };
+  A.coach = v => C.openCoach(v);
+  A.ctab = v => { view.tab = +v; C.ui.refresh(); };
+  A.cskl = v => { view.sk = +v; C.ui.refresh(); };
+  A.cstep = v => { const ids = ownedSorted(), i = ids.indexOf(view.id); if (ids.length < 2) return; view.id = ids[(i + +v + ids.length) % ids.length]; view.sk = 0; C.ui.refresh(); };
+  A.cup = v => { const r = C.coachUp(v); if (r === 'xp') C.toast('Not enough Coach XP'); else if (r === 'cap') C.toast('At the level cap'); C.ui.refresh(); };
+  A.cskill = v => { const [id, s] = v.split('|'), r = C.coachSkill(id, +s); if (r === 'books') C.toast('Not enough skill books'); else if (r === 'cap') C.toast('More stars needed'); C.ui.refresh(); };
+  A.ctier = v => { const [id, k] = v.split('|'), r = C.coachTier(id, k); if (r === 'hex') C.toast('Not enough Hexes'); else if (r === 'star') C.toast('⭐ New star!'); C.ui.refresh(); C.render(); };
+  A.cassign = v => { const r = C.assign(v); if (r === 'full') C.toast('All duty slots are full: take a coach off duty first'); C.ui.refresh(); C.render(); };
+
+  // ---------- Recruit ----------
+  let last = null, dealt = false;
+  const recBody = () => { const Hh = H(), goal = Hh.chief ? 100 : 50, free = Hh.free !== today(), sale = onSale();
+    const fan = last ? last.items : [{ k: 'hx_grant', n: 1, rar: 'Ultra' }, { k: 'cxp', n: amt('cxp', 1), rar: 'Pro' }, { k: 'hx_sullivan', n: 1, rar: 'Elite' }, { k: 'hexU', n: 1, rar: 'Ultra' }, { k: 'sbk', n: amt('sbk', 1), rar: 'Elite' }];
+    const pos = (i, n) => { const row = n > 5 && i >= 5 ? 1 : 0, k = row ? i - 5 : i, m = row ? n - 5 : Math.min(5, n), a = m <= 1 ? 0 : -1 + 2 * k / (m - 1);
+      return `--x:${Math.round(a * 128)}px;--y:${n > 5 ? (row ? 52 : -52) : 0}px;--r:${(a * 8).toFixed(1)}deg;--d:${(i * .12).toFixed(2)}s`; };
+    const anim = !dealt; dealt = true;
+    return `${top()}<div class="rec121"><div class="deal121">${fan.slice(0, 10).map((x, i, a) => `<span class="dc121 ${RL[x.rar] || 'B'}${anim ? ' anim' : ''}" style="${pos(i, a.length)}">${itemTile(x.k, x.n)}${x.bar ? '<em>BAR</em>' : ''}</span>`).join('')}</div>
+      ${last && last.joined.length ? `<div class="join121">${last.joined.map(k => `🎉 Coach ${esc(BY[k].sur)} joins your staff`).join('<br>')}</div>` : ''}
+      <div class="bar121"><div class="t"><span>${rarWord({ rar: 'Ultra' })} coach guaranteed every ${goal} recruits</span><b>${Hh.bar} / ${goal}</b></div><div class="hbar"><i style="width:${Hh.bar / goal * 100}%"></i></div></div>
+      <div class="rbtns121">${costBtn(free ? '<b class="ok">Free today</b>' : `${TKI(22)} ${have(num('rtk'), 1)}`, `<button class="btn pri" data-act="rdraw" data-v="1">Recruit ×1${free ? '<i class="dot121"></i>' : ''}</button>`)}
+        ${costBtn(`${TKI(22)} ${have(num('rtk'), 10)}`, `<button class="btn ${num('rtk') >= 10 ? 'y' : 'sec2'}" data-act="rdraw" data-v="10">Recruit ×10</button>`)}</div>
+      <p class="note">Draw 10× gives at least one Elite item or better. Ultras in Recruit now: ${inDrop().map(k => esc(BY[k].sur)).join(', ')}. <button class="lnk121" data-act="rrates">ⓘ Drop rates</button></p>
+      ${sale.length ? `<h3 class="jh">Ultra coaches on sale</h3><div class="sale121">${sale.map(([k, s, dr]) => { const r = BY[k], d = cday();
+        return `<button class="sl121" data-act="cgone" data-v="${k}"><img src="${img(k, 'p')}" alt=""><b>${esc(r.sur)}</b><small>${ownC(k) ? 'Yours' : k === 'navarro' ? 'Buy only' : d >= dr ? 'In Recruit' : `In Recruit in ${dr - d} d`}</small></button>`; }).join('')}</div>` : ''}</div>`; };
+  C.openRecruit121 = () => { last = null; dealt = false; C.ui.open('Recruit', recBody, { foot: () => `<span class="chip121">${TKI(20)} ${num('rtk')}</span>` }); };
+  A.recruit121 = () => C.openRecruit121();
+  A.rdraw = v => { const r = C.recruit(+v); if (r === 'tickets') { C.toast('Not enough Recruit tickets'); return; } last = r; dealt = false; C.ui.refresh(); C.render(); };
+  A.rrates = () => C.ui.open('Drop rates', () => `<div class="card">${[['Ultra coach Hexes (an Ultra in Recruit)', 2], ['Elite coach Hexes', 8], ['Pro coach Hexes', 12], ['Ultra Hex (any Ultra)', 1], ['Elite Hex', 5], ['Pro Hexes', 10], ['Coach XP', 40], ['Skill books', 15], ['Kit parts (kept for the Kit Room)', 7]].map(([n, p]) => `<div class="srow"><span>${n}</span><b>${p}%</b></div>`).join('')}
+    <p class="note" style="margin:8px 0 0">Every 50 recruits completes Coach Grant "Chief" (the first time), then every 100 gives 10 Hexes of an Ultra in Recruit. The newest Ultras in Recruit share half the Ultra chance. A coach you already have gets the Hexes for its stars.</p></div>`, { popup: true });
+
+  // ---------- duty on Squad → Tactics (FEEDBACK 344) ----------
+  const oOpen = C.ui.open; C.ui.open = (t, f, o) => { if (t === 'Tactics' && typeof f === 'function') { const g = f; f = (...a) => g(...a).replace(/^(<div class="tac2">)/, `$1<div class="tacduty121"><b>Coaches on duty</b>${duty()}<small>+${C.myStaffBoost().pts.toFixed(1)} rating</small></div>`); } return oOpen(t, f, o); };
+
+  // ================= the Athletic Director: Whitfield, painted, in school colours (FEEDBACK 401-403) =================
+  const adName = () => g0() === 'w' ? 'Linda Whitfield' : 'Larry Whitfield';
+  const syncAD = () => { if (C.AD) C.AD.name = adName(); };
+  const adCache = {};
+  const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  function tintAD(g, c1, c2) { const key = g + c1 + c2; if (adCache[key]) return adCache[key] === 1 ? null : adCache[key]; adCache[key] = 1;
+    Promise.all([loadImg(`img/ad/ad_${g}.webp`), loadImg(`img/ad/ad_${g}_suit.png`), loadImg(`img/ad/ad_${g}_trim.png`)]).then(([P, S, T]) => {
+      const W = 192, cv = document.createElement('canvas'); cv.width = cv.height = W; const x = cv.getContext('2d');
+      const px = im => { x.clearRect(0, 0, W, W); x.drawImage(im, 0, 0, W, W); return x.getImageData(0, 0, W, W); };
+      const ms = px(S).data, mt = px(T).data, base = px(P), d = base.data, L = i => .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
+      const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+      for (const [m, col, k] of [[ms, hex(c1), .95], [mt, hex(c2), 1.05]]) { const ls = []; for (let i = 0; i < d.length; i += 4) if (m[i] > 128) ls.push(L(i)); ls.sort((a, b) => a - b); const ref = ls[ls.length >> 1] || 60;
+        for (let i = 0; i < d.length; i += 4) { const a = m[i] / 255; if (a < .02) continue; const sh = Math.pow(L(i) / ref, .85) * k, hi = Math.max(0, sh - 1.25) * 120;
+          for (let j = 0; j < 3; j++) d[i + j] = d[i + j] * (1 - a) + Math.min(255, col[j] * sh + hi) * a; } }
+      x.putImageData(base, 0, 0); adCache[key] = cv.toDataURL('image/webp', .9); if (C.render) setTimeout(() => { try { C.render(); C.ui.refresh(); } catch (e) { } }, 0); }).catch(() => { adCache[key] = `img/ad/ad_${g}.webp`; });
+    return null; }
+  C.adFace = () => { syncAD(); const col = C.college ? C.college() : { c1: '#1e3a8a', c2: '#f97316' }, g = g0(), src = tintAD(g, col.c1, col.c2) || `img/ad/ad_${g}.webp`;
+    return `<img class="ad121" src="${src}" alt="${esc(adName())}">`; };
+
+  // ================= open: migrate, keep names in line =================
+  const oR = C.render; C.render = (...a) => { try { if (car()) { syncAD(); migrate(); syncGift(); } } catch (e) { console.error(e); } return oR(...a); };
+  // test saves (TEST_1.21): staffs built for HQ 5, 15, 25 and 30, and a Recruit-ready save
+  // a staff built like a spender at HQ L: mid = what the rewards afford (as the AI); low = one Ultra fewer, 85% of the level, 3 tiers fewer; high = one Ultra more, the level cap, 5 tiers more
+  C.testStaff121 = (L, prof = 'mid') => { L = Math.max(1, Math.min(30, L)); const S = st(), M = CO.ai_mid, A = AFF[L], d = prof === 'high' ? 1 : prof === 'low' ? -1 : 0,
+      golds = Math.max(1, Math.round(interp(M.gold, L)) + d), tiers = Math.max(0, Math.min(25, A.t + (d > 0 ? 5 : d < 0 ? -3 : 0))), stars = Math.floor(tiers / 5),
+      lv = Math.max(1, Math.min(cap(L), d > 0 ? cap(L) : d < 0 ? Math.round(A.lv * .85) : A.lv));
+    const ks = ['grant', ...R.filter(r => r.rar === 'Ultra' && r.k !== 'grant' && r.k !== 'navarro').map(r => r.k)].slice(0, Math.max(1, golds)).concat(['novak', 'kelly', 'quinn', 'kim', 'reyes', 'chen']);
+    S.list = [mkCoach('sullivan', { level: lv, ht: tiers })]; ks.slice(0, 7).forEach(k => S.list.push(mkCoach(k, { level: lv, ht: tiers, s1: Math.min(CO.skcap[stars], 10), s2: Math.min(CO.skcap[stars], 8) })));
+    S.on = S.list.filter(c => BY[c.rc].rar === 'Ultra').concat(S.list.filter(c => BY[c.rc].rar !== 'Ultra')).slice(0, C.staffSlots()).map(c => c.id);
+    const I = inv(); I.cxp = (I.cxp || 0) + (CO.xp[lv + 1] || 0) * 6; I.sbk = (I.sbk || 0) + 2000; I.rtk = (I.rtk || 0) + 30; I.hexU = (I.hexU || 0) + 40; I.hexE = (I.hexE || 0) + 40;
+    H().mig = { at: C.now(), got: {} }; H().chief = 1; C.save(); };
+})(window.CFC);
