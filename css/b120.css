@@ -1,0 +1,17 @@
+/* CLUB FC 1.20 (SCOPE_1.20): the 24 coaches' art */
+.chero .cport20{position:absolute;left:50%;top:0;width:250px;transform:translateX(-50%);pointer-events:none}
+.chero .nick20{display:block;font-size:12.5px;font-weight:800;opacity:.95;margin-top:2px}.chero .nick20 i{font-style:normal}
+.stile.cg20{position:relative;overflow:hidden}
+.cg20f{display:flex;height:30px;margin-bottom:2px}.cg20f img{width:30px;height:30px;border-radius:50%;background:#334155;margin-right:-8px;border:2px solid var(--card);object-fit:cover}
+.cg20grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cg20c{position:relative;border:0;border-radius:14px;padding:0 0 8px;background:var(--card);box-shadow:var(--shadow);overflow:hidden;text-align:center;color:var(--ink);display:flex;flex-direction:column;align-items:center}
+.cg20c .cg20p{display:block;width:100%;aspect-ratio:1;background:linear-gradient(180deg,#46557a,#283149);border-bottom:4px solid var(--rc)}
+.cg20c .cg20p img{width:100%;height:100%;display:block}
+.cg20c b{font-size:12.5px;margin-top:5px;line-height:1.15}.cg20c small{font-size:11px;font-weight:800;color:var(--mute)}
+.cg20s{font-size:10.5px;font-weight:800;color:var(--mute)}.cg20s i{font-style:normal}
+.cg20on{position:absolute;top:5px;left:5px;z-index:1;font-style:normal;font-size:9.5px;font-weight:900;background:#16a34a;color:#fff;border-radius:6px;padding:1px 5px}
+.cg20hero{position:relative;margin:0 -16px;height:340px;overflow:hidden;background:radial-gradient(120% 90% at 50% 25%,#4b5b82,#1b2236);border-bottom:5px solid var(--rc)}
+.cg20hero img{position:absolute;left:50%;top:0;height:465px;transform:translateX(-50%)}
+.cg20rar{position:absolute;right:12px;top:12px;background:var(--rc);color:#fff;font-weight:900;font-size:12px;border-radius:7px;padding:2px 8px}
+.cg20info{margin-top:10px}.cg20nm{font-family:Graduate,serif;font-size:21px;display:block}.cg20nk{font-weight:800;margin:2px 0 8px}
+.cg20row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid rgba(148,163,184,.25);font-size:13px}.cg20row span{color:var(--mute);font-weight:700}.cg20row i{font-style:normal}
