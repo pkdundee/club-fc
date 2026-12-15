@@ -4,7 +4,7 @@
   // [id, icon, name, [[node name, effect key, per level, max level, what it says]]]
   C.PB = [
     ['att', '⚔️', 'Team Attack', [['Attacking Play I', 'sho', .005, 10, 'shooting'], ['Attacking Play II', 'sho', .005, 10, 'shooting'], ['Counter-Attack Mastery', 'sho', .004, 5, 'shooting']]],
-    ['def', '🛡', 'Team Defence', [['Defensive Shape I', 'def', .005, 10, 'tackles and interceptions'], ['Defensive Shape II', 'def', .005, 10, 'tackles and interceptions'], ['Low Block Mastery', 'def', .004, 5, 'defending']]],
+    ['def', '🛡', 'Team Defense', [['Defensive Shape I', 'def', .005, 10, 'tackles and interceptions'], ['Defensive Shape II', 'def', .005, 10, 'tackles and interceptions'], ['Low Block Mastery', 'def', .004, 5, 'defending']]],
     ['pos', '🎯', 'Possession', [['Passing Patterns I', 'pas', .005, 10, 'pass success'], ['Passing Patterns II', 'pas', .005, 10, 'pass success'], ['Total Football', 'oop', .04, 5, 'less out-of-position penalty']]],
     ['set', '🚩', 'Set Pieces', [['Corners', 'set', .01, 10, 'set-piece threat'], ['Free Kicks', 'set', .01, 10, 'set-piece threat'], ['Set-Piece Specialists', 'set', .02, 5, 'set-piece threat']]],
     ['mor', '📣', 'Morale', [['Team Morale I', 'mor', .05, 10, 'morale gains'], ['Team Morale II', 'mor', .05, 10, 'morale gains'], ['Never Say Die', 'late', .01, 5, 'performance when losing late']]],

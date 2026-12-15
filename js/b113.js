@@ -247,10 +247,11 @@
 // ---------- A-3 (QA-230): the description ticker, and the drawn clock for buttons (no ⏱ emoji in popups) ----------
 (function (C) {
   C.TMICO = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="13" r="8.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 9v4.4l2.8 1.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M9.6 2.8h4.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
-  const tick = () => document.querySelectorAll('.uc .desc').forEach(d => { const s = d.firstElementChild || (() => { const sp = document.createElement('span'); sp.innerHTML = d.innerHTML; d.innerHTML = ''; d.appendChild(sp); return sp; })();
-    if (s.dataset.tk) return; s.dataset.tk = 1; const over = s.scrollWidth - d.clientWidth; if (over > 4) {   // 1.13.03 (QA-292): loops right to left, pauses at the start, never reverses
+  let ran = {};   // 1.22: a redraw (the timer) carries on where the line was
+  const tick = () => { const L = document.querySelectorAll('.uc .desc'); if (!L.length) { ran = {}; return; } L.forEach(d => { const s = (d.childNodes.length === 1 && d.firstElementChild) || (() => { const sp = document.createElement('span'); sp.innerHTML = d.innerHTML; d.innerHTML = ''; d.appendChild(sp); return sp; })();
+    if (s.dataset.tk) return; s.dataset.tk = 1; const key = d.textContent; ran[key] = ran[key] || Date.now(); const seen = Date.now() - ran[key], over = s.scrollWidth - d.clientWidth; if (over > 4) {   // 1.13.03 (QA-292): loops right to left, pauses at the start, never reverses
       const txt = s.innerHTML, gap = 40; s.innerHTML = `${txt}<span class="tkgap"></span>${txt}`; const w = s.scrollWidth / 2 + gap / 2;
-      s.classList.add('tick14');   /* 1.14.01 (QA-301, 314): not 'tk', the Tactics token class (position absolute) */ s.style.setProperty('--dx', -(w) + 'px'); s.style.setProperty('--t', Math.max(5, w / 30) + 's'); } });
+      s.classList.add('tick14');   /* 1.14.01 (QA-301, 314): not 'tk', the Tactics token class (position absolute) */ s.style.setProperty('--dx', -(w) + 'px'); const T = Math.max(5, w / 50); s.style.setProperty('--t', T + 's'); s.style.setProperty('--d', -(seen / 1000) + 's'); if (seen > T * 2000) { s.classList.remove('tick14'); s.innerHTML = txt; } } }); };
   new MutationObserver(() => { try { tick(); } catch (e) { } }).observe(document.documentElement, { childList: true, subtree: true });
 })(window.CFC);
 

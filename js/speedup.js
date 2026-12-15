@@ -118,14 +118,14 @@
     pend = () => { const q2 = runningQ(c.kind, c.key), inv = C.meta().inv; if (!q2) return; if (C.isFreeFinish(q2)) { cur = c; return finishNow(); }
       const p2 = C.pickItems(c.kind, C.remaining(q2));   // 1.11.01 (QA-198): only what the time left NOW needs; the rest stays in the Inventory
       if (!Object.keys(p2.plan).length) { cur = c; return after(); }
-      Object.keys(p2.plan).forEach(k => inv[k] -= p2.plan[k]); q2.end -= p2.total * 60000; C.fwEvent && C.fwEvent('speed');
+      Object.keys(p2.plan).forEach(k => { inv[k] -= p2.plan[k]; C.evN && C.evN('sp' + c.kind, p2.plan[k]); }); q2.end -= p2.total * 60000; C.fwEvent && C.fwEvent('speed');
       cur = c; if (q2.end <= C.now() || p2.covers) return finishNow(); after(); }; };
   let pend = null;
   A.spitemsok = () => { const f = pend; pend = null; C.ui.back(); if (f) f(); };
   // Use / xN: straight away, no confirmation
   A.spone = v => { const [k, nn] = String(v).split('|'), c = cur; if (!c) return; const q = runningQ(c.kind, c.key), inv = C.meta().inv; if (!q || !(inv[k] > 0)) return; if (C.isFreeFinish(q)) return finishNow();
    
-    const n = Math.min(+nn || 1, inv[k]); inv[k] -= n; q.end -= mins(k) * 60000 * n; C.fwEvent && C.fwEvent('speed'); if (q.end <= C.now()) return finishNow(); after(); };
+    const n = Math.min(+nn || 1, inv[k]); inv[k] -= n; C.evN && C.evN('sp' + c.kind, n); q.end -= mins(k) * 60000 * n; C.fwEvent && C.fwEvent('speed'); if (q.end <= C.now()) return finishNow(); after(); };
   // Finish Now: confirms the Coins (the Coin confirmation always shows here, QA-31)
   A.spcoins = () => { const c = cur; if (!c) return; const q = runningQ(c.kind, c.key); if (!q) return; if (C.isFreeFinish(q)) return finishNow(); const g = C.coinsFor(C.remaining(q));
     if (C.acct().gold < g) return C.openMissing('coins', g);   // 1.11.01 (QA-199)

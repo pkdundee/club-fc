@@ -78,7 +78,7 @@
   const invItems = () => { const car = C.car(), inv = meta().inv, S = C.staffState(), it = car.items || {};
     const L = [];
     const add = (tab, k, icon, name, n, tier, desc, use) => L.push({ tab, k, icon, name, n: n || 0, tier: tier || 1, desc, use });
-    Object.keys(meta().pk || {}).forEach(id => { const e = meta().pk[id]; if (e.n > 0) add('special', 'pk:' + id, e.icon, e.name, e.n, 3, `A pack: open it to add ${C.rwText(e.r)}.`, 'pack'); });   // 1.06 (QA-87)
+    Object.keys(meta().pk || {}).forEach(id => { const e = meta().pk[id]; if (e.n > 0) add('special', 'pk:' + id, e.icon, e.name + ' items', e.n, 3, `The items that came with ${C.esc(e.name)}. Use it to add them to your Inventory:${C.itemTiles(e.r)}${C.PACKS[id] && C.PACKS[id].queue ? `Your ${['2nd', '3rd', '4th'][C.PACKS[id].queue - 1]} builder is already working.` : ''}`, 'pack'); });   // 1.06 (QA-87)
     add('special', 'rare', '🎁', 'Rare recruit', it.rareRecruit, 4, 'Signs a Rare freshman on academic aid straight away (no scholarship money). Needs a free roster place.', 'rare');
     add('special', 'crc4', XN.crc4[0], XN.crc4[1], inv.crc4, TIER.crc4, `Choose when opening: ${CRH.crc4} hours of Clubhouse output or of Coaches' Office CP output, at your levels now.`, 'crate');
     add('special', 'crc2', XN.crc2[0], XN.crc2[1], inv.crc2, TIER.crc2, `Choose when opening: ${CRH.crc2} hours of Clubhouse output or of Coaches' Office CP output, at your levels now.`, 'crate');
@@ -102,7 +102,7 @@
     if (invSel && !L.find(x => x.k === invSel)) invSel = null;
     const sel = L.find(x => x.k === invSel);
     const grid = L.map(x => C.invTileHTML ? `<button class="invk ${x.n ? '' : 'none'} ${x.k === invSel ? 'sel' : ''}" data-act="invsel" data-v="${x.k}">${C.invTileHTML(x)}</button>` : `<button class="invc t${x.tier} ${x.n ? '' : 'none'} ${x.k === invSel ? 'sel' : ''}" data-act="invsel" data-v="${x.k}"><span>${x.icon}</span><b>${x.n}</b><small>${C.esc(x.name.replace(' speed-up', '').replace(' Crate', ''))}</small></button>`).join('');
-    const det = sel ? `<div class="invdet"><b>${sel.icon} ${C.esc(sel.name)}</b><small>Owned: ${sel.n}</small><p>${sel.desc}</p>
+    const det = sel ? `<div class="invdet"><b>${/^pk:/.test(sel.k) ? '' : sel.icon + ' '}${C.esc(sel.name)}</b><small>Owned: ${sel.n}</small><p>${sel.desc}</p>
       ${sel.use && sel.n > 1 ? `<div class="invslide"><input type="range" id="invq" min="1" max="${sel.n}" value="${sel.use === 'speed' ? 1 : sel.n}" oninput="document.getElementById('invqv').textContent=this.value"><span id="invqv">${sel.use === 'speed' ? 1 : sel.n}</span></div>` : ''}</div>`
       : `<div class="invdet empty"><p>Tap an item to see what it does.</p></div>`;
     return `<div class="invwrap">${tabsHTML}<div class="invg">${grid || '<p class="note">Nothing here yet.</p>'}</div>${det}</div>`;
@@ -160,7 +160,7 @@
     ['play', '⚽', 'Play your first match', c => (meta().ms.match || 0) >= 1, { cash: 1500 }, 'prematch', ''],
     ['train', '🏋️', 'Start a training plan', c => (meta().ms.train || 0) >= 1, { manual: 2, gear: 1 }, 'tab', 'squad'],
     ['win', '🏆', 'Win a match', c => (meta().ms.win || 0) >= 1, { gold: 30, crate: 1 }, 'prematch', ''],
-    ['hq3', '🏛', "Upgrade the Coaches' Office to Lv 3", c => c.b.hq >= 3, Object.assign({ badge: 5 }, C.RW.early[3]), 'dgo', 'hq'],
+    ['hq3', '🏛', "Upgrade the Coaches' Office to Lv 3", c => c.b.hq >= 3, Object.assign({}, C.RW.early[3]), 'dgo', 'hq'],
     ['video', '🎞', 'Upgrade the Analysis Suite to Lv 2', c => c.b.video >= 2, { gold: 40 }, 'dgo', 'video'],
     ['wins3', '🏆', 'Win 3 matches', c => (meta().ms.win || 0) >= 3, { gold: 60, books: 1, gear: 2 }, 'prematch', ''],
     ['hq5', '🏛', "Reach Coaches' Office Lv 5", c => c.b.hq >= 5, Object.assign({ gold: 80 }, C.RW.early[5]), 'dgo', 'hq'],
@@ -198,7 +198,7 @@
     ['speed', '⏩', 'Use a speed-up', 1, 'inventory', ''], ['medical', '🩺', 'Use a physio or recovery item', 1, 'medical', '']];
   const LOGIN = ['login', '🎁', 'Claim login reward', 1, 'dailytasks', ''];
   const DREW = { login: C.GIFT, match: { cash: 1500 }, win: { gold: 10 }, collect: { cp: 15 }, upgrade: { spb15: 1 }, train: { spt15: 1 }, research: { spr15: 1 }, offer: { cash: 1000 }, speed: { spb1: 5 }, medical: { kit: 1 } };
-  const CHESTS = [[20, { spb1: 5, cash: 1500 }], [40, { cp: 30, crate: 1, spr1: 5 }], [60, { gold: 15, kit: 1, badge: 1, spb5: 2 }], [90, { spt15: 1, spb15: 1, spr5: 2, gear: 1 }], [120, { gold: 40, spb60: 1, badge: 3 }]];   // 1.12: 1m/5m from HQ 1
+  const CHESTS = [[20, { spb1: 5, cash: 1500 }], [40, { cp: 30, crate: 1, spr1: 5 }], [60, { gold: 15, kit: 1, spb5: 2 }], [90, { spt15: 1, spb15: 1, spr5: 2, gear: 1 }], [120, { gold: 40, spb60: 1 }]];   // 1.12: 1m/5m from HQ 1
   // 1.12: the 120-point chest grows with the campus: + B 15m per Coaches' Office level above 10, + R 15m per Performance Lab level above 19
   C.chestReward = i => { const r = Object.assign({}, CHESTS[i][1]); if (i === CHESTS.length - 1 && C.car()) { const b = Math.max(0, C.level('hq') - 10) * C.RW.chestB, q = Math.max(0, C.level('lab') - 19) * C.RW.chestR; if (b) r.spb15 = (r.spb15 || 0) + b; if (q) r.spr15 = (r.spr15 || 0) + q; } return r; };
   C.CHESTS = CHESTS;
@@ -240,7 +240,7 @@
   ];
   const EV_DAYS = 14, evAt = n => { const idx = Math.floor(n / EV_DAYS); return { idx, th: THEMES[idx % THEMES.length], start: idx * EV_DAYS, today: n - idx * EV_DAYS }; };
   const fmtDay = n => new Date(n * 864e5).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  C.curEvent = () => evAt(dayNo());
+  C.curEvent = () => evAt(dayNo()); C.evAt122 = evAt; C.dayNo122 = dayNo;
   C.evx = () => { const M = meta(), E = C.curEvent(); if (!M.evx || M.evx.idx !== E.idx) { const o = M.evx;
       // the event ended: purchased rewards never get lost, they're mailed. Free drops are gone.
       if (o && (o.has1 || o.has2)) { const T = THEMES[o.idx % THEMES.length], got = {}; const add = r => { for (const k in r) got[k] = (got[k] || 0) + r[k]; }; for (let i = 0; i < EV_DAYS; i++) { if (o.has1 && !o.p1.includes(i)) add(T.p1(i)); if (o.has2 && !o.p2.includes(i)) add(T.p2(i)); } if (Object.keys(got).length) C.mail('rewards', T.icon, `${T.name}: your uncollected rewards`, 'Your premium rewards from the event that just ended.', got); }
@@ -257,7 +257,7 @@
   // Events keeps the themed event and the calendar, with a small text menu (the selected tab shows its icon) =================
   let evTab = 'event', msTab = 'daily';
   C.openEvents = t => { if (t === 'missions') return C.openMissions(); if (t) evTab = t; C.ui.open('Events', eventsHTML); };
-  C.openMissions = t => { if (t) msTab = t; C.ui.open('Missions', missionsHTML); };
+  C.openMissions = t => { msTab = t || 'daily'; C.ui.open('Missions', missionsHTML); };
   A.evtab = v => { evTab = v; C.ui.refresh(); };
   A.mstab = v => { msTab = v; C.ui.refresh(); };
   A.dailytasks = () => { msTab = 'daily'; C.ui.closeAll(); C.openMissions(); };
@@ -317,7 +317,7 @@
     if (C.evBuy(n) === true) { C.toast('✅ Test purchase complete'); C.ui.refresh(); C.render(); } };
   A.inventory = () => C.openInventory();
   // the comms button: "this is what to do next", straight to Main Tasks
-  A.nexttask = () => { const dd = C.daily().filter(t => t.n >= t.goal && !t.claimed).length; msTab = C.cppClaimable && C.cppClaimable() && !dd ? 'cpp' : C.mainReady() && !dd ? 'main' : C.mainNext() && !dd && C.car().pre ? 'main' : C.cpp && C.cpp() && !dd ? 'cpp' : 'daily'; C.ui.closeAll(); C.openMissions(); };
+  A.nexttask = () => { const dd = C.daily().filter(t => t.n >= t.goal && !t.claimed).length; msTab = C.cppClaimable && C.cppClaimable() && !dd ? 'cpp' : C.mainReady() && !dd ? 'main' : C.mainNext() && !dd && C.car().pre ? 'main' : C.cpp && C.cpp() && !dd ? 'cpp' : 'daily'; const mt = msTab; C.ui.closeAll(); C.openMissions(mt); };
   // building action buttons open popups over the map
   A.bpop = v => { C.ui.asPopup = true; if (v === 'proginfo') C.openProgramInfo(); else if (v === 'playbook') C.openPlaybook(); else if (v === 'medical') C.openMedical(); else if (v === 'hqstaff') C.openStaffPop(); else if (v === 'kitroom') C.openKitRoom(); else if (v === 'academic') C.openAcademic(); };
   // 1.06 (QA-94): the Coaches' Office Staff shortcut opens the one Staff screen; Back returns to the Coaches' Office
@@ -535,8 +535,7 @@
     const car = C.car(), n = car.squad.length, ok = preReady(car), cap = C.rosterCap(car), left = Math.max(0, cap - n), cv = C.coverage(car), first = !(car.season > 1 || car.preLite);
     const cov = Object.keys(C.COVER).map(k => `<span class="${cv[k] >= C.COVER[k] ? '' : 'short'}">${({ gk: 'GK', def: 'DEF', mid: 'MID', fwd: 'FWD' })[k]} ${cv[k]}/${C.COVER[k]}</span>`).join(' · ');
     return `<div class="card prehd3"><b><span class="bico">${C.taskIco ? C.taskIco('📅', 20) : ''}</span>Pre-season · Season ${car.season}</b><p>${first ? 'Build your campus, hire your staff, fill your roster, then play 5 friendlies. Every task is needed before the season starts. Player training starts with the season.' : 'Five friendlies to get ready, then the season starts. Friendlies don\'t count in the table and don\'t tire or injure anyone.'}</p></div>
-      ${C.friendliesLeft(car) ? `<button class="btn full pri prefr13" data-act="prematch">Play friendly ${6 - C.friendliesLeft(car)} of 5</button>` : ''}
-      <div class="card">${preList(car).map(t => { const done = t[3](car); return `<div class="pstep ${done ? 'done' : ''}"><span class="tico">${done ? '<i class="tick13"></i>' : C.taskIco ? C.taskIco(t[1]) : t[1]}</span><b>${C.esc(t[2])}${t[0] === 'friendlies' && !done ? ` (${5 - C.friendliesLeft(car)}/5)` : ''}</b>${done ? '' : `<button class="btn sm2 go" data-act="${t[4]}" data-v="${t[5]}">Go</button>`}</div>`; }).join('')}</div>
+      <div class="card">${preList(car).slice().sort((a, b) => !!a[3](car) - !!b[3](car)).map(t => { const done = t[3](car); return `<div class="pstep ${done ? 'done' : ''}"><span class="tico">${done ? '<i class="tick13"></i>' : C.taskIco ? C.taskIco(t[1]) : t[1]}</span><b>${C.esc(t[2])}${t[0] === 'friendlies' && !done ? ` (${5 - C.friendliesLeft(car)}/5)` : ''}</b>${done ? '' : `<button class="btn sm2 go" data-act="${t[4]}" data-v="${t[5]}">Go</button>`}</div>`; }).join('')}</div>
       ${!first ? `<div class="card preroster"><div class="srow"><span><span class="bico">${C.taskIco ? C.taskIco('👕', 18) : ''}</span>Roster</span><b class="${n >= C.PRE_MIN ? '' : 'short'}">${n} players · ${C.PRE_MIN} needed</b></div><div class="srow"><span>Positions</span><b class="covl">${cov}</b></div>
         <div class="jbtns" style="grid-template-columns:1fr 1fr;margin-top:6px"><button class="btn sec2" data-act="tab" data-v="recruit">✉️ Recruit</button><button class="btn sec2" data-act="tryouts" ${car.tryS === car.season ? 'disabled' : ''}>🎽 ${car.tryS === car.season ? 'Tryouts held' : 'Hold walk-on tryouts'}</button></div></div>` : ''}
       ${first && C.friendliesLeft(car) < 5 ? `<div class="card fresht"><b><i class="dropi"></i> Freshness</b><p>Matches tire your players. Friendlies cost half as much and never injure anyone. Refresh the <b>whole team</b> with a team recovery session, and <b>individuals</b> by resting them or using a recovery kit.</p><button class="btn full sec2" data-act="rejuv">Refresh players</button></div>` : ''}

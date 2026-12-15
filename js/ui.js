@@ -9,12 +9,12 @@
 
   // Open a page or popup. render() returns its body HTML and is re-run on refresh (live timers).
   C.ui.open = (title, render, opts = {}) => {
-    stack.push({ title, render, mode: modeOf(title, opts), foot: opts.foot, noBack: opts.noBack });
+    stack.push({ title, render, mode: modeOf(title, opts), foot: opts.foot, noBack: opts.noBack, head: opts.head, sub: opts.sub, bot: opts.bot });
     try { history.pushState({ cfcSheet: stack.length }, ''); } catch (e) { /* file:// */ }
     draw();
   };
   // Replace the top one (used when one step leads to the next without a back step)
-  C.ui.replace = (title, render, opts = {}) => { stack.pop(); stack.push({ title, render, mode: modeOf(title, opts) }); draw(); };
+  C.ui.replace = (title, render, opts = {}) => { stack.pop(); stack.push({ title, render, mode: modeOf(title, opts), foot: opts.foot, head: opts.head, sub: opts.sub, bot: opts.bot }); draw(); };
   C.ui.back = () => { if (!stack.length) return; const e = stack.pop();
     // 1.03.01 (QA-23): leaving the Playbook (or a research tree) also closes the research popups it was opened from
     if (e && /^(Playbook|Research)/.test(e.title)) while (stack.length && stack[stack.length - 1].mode !== 'page' && /Research|Lab|Playbook|Queue/.test(stack[stack.length - 1].title)) stack.pop();
@@ -27,9 +27,10 @@
   C.ui.refresh = () => { if (stack.length) draw(true); };
 
   // the economy bar only where something can be spent (9q, FEEDBACK 75, 89)
-  const SPEND = new Set(['Store', 'Playbook', 'Inventory', 'Medical Room', 'Kit Room', 'Staff', 'Buildings', 'Events', 'Research']);
-  const res = e => C.car && C.car() && C.resBar && SPEND.has(e.title) ? `<div class="res hres pgres">${C.resBar()}</div>` : '';
-  const pageHTML = e => `<div class="page"><div class="pghd"><b>${C.esc(e.title)}</b>${res(e)}</div><div class="pgbody sbody">${e.render()}</div>
+  const SPEND = new Set(['Store', 'Playbook', 'Inventory', 'Medical Room', 'Kit Room', 'Staff', 'Buildings', 'Events', 'Research', 'Coach', 'Recruit Coaches', 'Missions', 'Pre-season', 'Career Progression Pass']);
+  // 1.22: head = right side of the title; sub = fixed under the title; bot = fixed above the footer
+  const res = e => C.car && C.car() && C.resBar && SPEND.has(e.title) ? C.topBar(true) : '';
+  const pageHTML = e => `<div class="page">${(t => t ? t + '<div class="pghd h122">' : '<div class="pghd">')(res(e))}<b>${C.esc(e.title)}</b>${e.head ? e.head() : ''}</div>${e.sub ? `<div class="pgsub">${e.sub()}</div>` : ''}<div class="pgbody sbody">${e.render()}</div>${e.bot ? e.bot() : ''}
     <div class="pgft">${e.noBack ? '' : '<button class="backarrow" data-act="back" aria-label="Back"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M11 4 3 12l8 8v-5h10V9H11z" fill="#fff"/></svg></button>'}${e.foot ? e.foot() : ''}</div></div>`;
   const popHTML = e => e.mode === 'modal' ? `<div class="pop-bg" data-act="bgclose">${e.render()}</div>`
     : `<div class="pop-bg" data-act="bgclose"><div class="pop"><div class="pophd"><b>${C.esc(e.title)}</b><button class="xbtn2" data-act="back" aria-label="Close">✕</button></div><div class="popbody sbody">${e.render()}</div></div></div>`;

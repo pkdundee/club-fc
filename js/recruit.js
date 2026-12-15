@@ -146,9 +146,9 @@
     x.offer = Object.assign({}, O); C.ui.refresh(); };
 
   function poolBar(thisAmt) {
-    const j = C.car().job, used = C.committed(), w = v => Math.max(0, Math.min(100, v / j.pool * 100)).toFixed(1) + '%';
+    const j = C.car().job, used = C.committed(), w = v => Math.max(0, Math.min(100, v / j.pool * 100)).toFixed(1) + '%', left = Math.max(0, j.pool - used), F = C.fund122(18);
     return `<div class="poolbar"><i class="u" style="width:${w(used)}"></i><i class="t" style="width:${w(thisAmt)}"></i></div>
-      <div class="poolkey"><span><i class="u"></i>Used $${C.short(used)}</span><span><i class="t"></i>This offer <b id="oThis">$${C.short(thisAmt)}</b></span><span>Left <b id="oLeft">$${C.short(Math.max(0, j.pool - used - thisAmt))}</b></span></div>`;
+      <div class="lr22"><span>Your fund now</span><b>${F} ${C.short(left)}</b></div><div class="lr22"><span>After this offer</span><b>${F} <span id="oLeft">${C.short(Math.max(0, left - thisAmt))}</span></b></div>`;
   }
 
   function offerHTML() {
@@ -159,12 +159,12 @@
     return `<div class="ohead"><div class="relface">${rface(x)}</div><div style="flex:1"><b>${C.esc(x.fn)} ${C.esc(x.ln)}</b><small>${x.pos} · ${yrN[x.year]} · ${ratingTxt(x)}${x.rival ? ` · ${C.kRec.rival} ${C.esc(x.rival.c)} <span>${C.recDue(x)}</span>` : ''}</small></div>
         <div class="rounds">${[0, 1, 2].map(i => `<i class="${i < x.deal.round ? 'used' : i === x.deal.round ? 'now' : ''}"></i>`).join('')}<small>Round ${Math.min(3, x.deal.round + 1)} of 3</small></div></div>
       ${reply}
-      <div class="card happy"><div class="hrow"><span class="he" id="oMoodE">${m[0]}</span><div style="flex:1"><small>Family happy · hopes for ${Math.round(x.ask * 100)}% (${C.short(c.askAmt)})</small>
+      <div class="card happy"><div class="hrow"><span class="he" id="oMoodE">${m[0]}</span><div style="flex:1"><small>Family happy · ${isAcad() ? `hopes for ${C.money(c.askAmt)} of help` : `asks ${C.fund122(15)} ${C.short(c.askAmt)} a year`}</small>
         <div class="hbar"><i id="oMood" style="width:${Math.min(100, c.happy * 100).toFixed(0)}%;background:${m[1]}"></i><em></em></div></div></div>
         <div class="covered"><b id="oVal">${C.money(c.val)}</b> of ${C.money(c.coa)} covered</div></div>
-      <h3 class="jh">🎓 Scholarship <b class="opct" id="oPctTxt">${O.pct}%</b></h3>
+      <h3 class="jh">Scholarship a year</h3>${isAcad() ? '' : `<div class="big22">${C.fund122(38)} <span id="oAmt">${C.short(c.schol)}</span></div>`}
       ${isAcad() ? '<p class="note" style="margin-top:0">Academic colleges give no athletic scholarships. Use aid, a campus job and the role.</p>'
-        : `<input type="range" class="slider" id="oPct" min="0" max="${maxP}" step="5" value="${O.pct}" ${maxP ? '' : 'disabled'}>${poolBar(c.schol)}`}
+        : `<input type="range" class="slider" id="oPct" min="0" max="${maxP}" step="5" value="${O.pct}" ${maxP ? '' : 'disabled'}><div class="sc22"><span>0</span><span>Asks ${C.short(c.askAmt)}</span><span>${C.short(maxP / 100 * c.coa)}</span></div>${poolBar(c.schol)}`}${C.fillRow122 ? C.fillRow122(x) : ''}
       <h3 class="jh">Extras</h3>
       <div class="xchips">${chip('job', '💼', 'Campus job', `${C.jobsLeft()} of ${C.jobsCap()} free · ${C.short(JOB_VALUE)}/yr`, C.jobsLeft() || O.job)}
         ${chip('aid', C.kRec.gpa, 'Academic aid', aidOK(x) ? `GPA ${x.gpa} ✓ · ${C.short(aidAmt(x))} · college pays` : `Needs GPA 3.3 (${x.gpa})`, aidOK(x))}
@@ -175,7 +175,7 @@
       <div class="rolepick">${ROLE_ORDER.slice().reverse().map(k => `<button class="${O.role === k ? 'on' : ''}" data-act="orole" data-v="${k}"><span>${C.ROLES[k][0]}</span>${C.ROLES[k][1]}</button>`).join('')}</div>
       <p class="pitch">“${C.ROLES[O.role][2]}”${c.warn ? `<br><b class="warn">⚠ ${C.esc(c.warn)}</b>` : ''}</p>
       ${full ? `<p class="note" style="color:#b91c1c">👕 Roster full (${car.squad.length}/${C.rosterCap()}). Upgrade the Dorms or release a player first.</p>` : ''}
-      <button class="btn full pri" data-act="osend" ${full ? 'disabled' : ''}>✉️ Send offer</button>
+      <button class="btn full pri" data-act="osend" ${full ? 'disabled' : ''}>Send offer</button>
       <p class="note">Promises are tracked. A broken one hurts morale and can send a player to the transfer portal. <button class="hlink" data-act="help" data-v="offers">?</button></p>`;
   }
   // live slider: update numbers without redrawing the sheet
@@ -183,7 +183,7 @@
     if (e.target.id !== 'oPct' || !O) return; const x = C.R(O.id); if (!x) return;
     O.pct = +e.target.value; x.offer = Object.assign({}, O);
     const c = calc(x, O), m = mood(c.happy), j = C.car().job, set = (id, v) => { const n = C.$('#' + id); if (n) n.textContent = v; };
-    set('oPctTxt', O.pct + '%'); set('oVal', C.money(c.val)); set('oThis', '$' + C.short(c.schol)); set('oLeft', '$' + C.short(Math.max(0, j.pool - C.committed() - c.schol))); set('oMoodE', m[0]);
+    set('oAmt', C.short(c.schol)); set('oVal', C.money(c.val)); set('oLeft', C.short(Math.max(0, j.pool - C.committed() - c.schol))); set('oMoodE', m[0]);
     const b = C.$('#oMood'); if (b) { b.style.width = Math.min(100, c.happy * 100).toFixed(0) + '%'; b.style.background = m[1]; }
     const t = C.$('.poolbar .t'); if (t) t.style.width = Math.min(100, c.schol / j.pool * 100).toFixed(1) + '%';
   });
@@ -200,7 +200,7 @@
     if (d.round >= 3) return walk();
     const needPct = Math.ceil((O.pct + (1 - c.happy) / .85 * x.ask * 100 + .01) / 5) * 5;
     let t;
-    if (!isAcad() && needPct <= C.maxPct() && needPct - O.pct <= 25) t = `Could you do ${needPct}%?`;
+    if (!isAcad() && needPct <= C.maxPct() && needPct - O.pct <= 25) t = `Could you do ${C.short(Math.round(needPct / 100 * car.job.coa / 100) * 100)} a year?`;
     else if (!O.job && C.jobsLeft()) t = 'A campus job would really help us.';
     else if (ROLE_ORDER.indexOf(O.role) < ROLE_ORDER.indexOf(x.want)) t = `${x.fn} wants to hear they'll get games.`;
     else if (!O.house && C.houseLeft()) t = 'Any help with housing?';
@@ -276,7 +276,8 @@
 
   // ================= Recruit tab =================
   let route = 'inbox';
-  C.setRoute = v => { route = v; C.render(); };
+  C.setRoute = v => { route = v; C.render(); const b = C.$('.rcb122'); if (b) b.scrollTop = 0; };
+  C.rec122 = { rec, rface, ratingTxt, isAcad, isJC, agencyGold, yrN, setRoute: v => route = v, route: () => route, lastHTML: L => lastHTML(L) };   // 1.22: for the new page (b122.js)
   C.recruitHTML = () => {
     const car = C.car(), R = rec(), col = C.college(), t = C.now(), P = C.portalOpen();
     const count = s => R.list.filter(x => x.src === s).length;
@@ -346,11 +347,11 @@
         <div class="nameplate"><b>${C.esc(x.fn)} ${C.esc(x.ln)}</b><div class="tags"><span class="pos ${C.POSGROUP(x.pos)}">${x.pos}</span><span class="yr plain" style="border-color:rgba(255,255,255,.5);color:#fff">${yrN[x.year]}</span><span class="rarp" style="background:${rar[1]}">${rar[0]}</span></div>
         <small class="hometown">${x.flag} ${C.esc(x.town)} · GPA ${x.gpa}</small><small class="hometown">${src[0]} ${src[1]}${x.from ? ' · from ' + C.esc(x.from) : ''}</small></div></div>
       <div class="kpis" style="margin-top:12px"><div class="kpi"><b class="${x.scouted ? '' : 'fz'}" style="${x.scouted ? '' : 'font-size:18px'}">${ratingTxt(x)}</b><small>Rating</small></div><div class="kpi"><b style="color:var(--fit5)">${x.scouted ? x.pot : '?'}</b><small>Potential</small></div>
-        <div class="kpi"><b style="font-size:22px">${C.ROLES[x.want][0]}</b><small>Wants</small></div><div class="kpi"><b>${Math.round(x.ask * 100)}%</b><small>Hopes</small></div></div>
+        <div class="kpi"><b style="font-size:22px">${C.ROLES[x.want][0]}</b><small>Wants</small></div><div class="kpi"><b style="font-size:19px">${isAcad() ? C.short(x.ask * C.car().job.coa) : C.fund122(17) + ' ' + C.short(x.ask * C.car().job.coa)}</b><small>Asks</small></div></div>
       ${x.rival ? `<div class="card rivalc">${C.kRec.rival} <b>${C.esc(x.rival.c)}</b> has made an offer. They decide <b>${C.recDue(x)}</b></div>` : x.expM != null ? `<div class="card rivalc exp">${C.kRec.exp} This application expires <b>${C.recDue(x)}</b>. Make an offer before then</div>` : ''}
       <h3 class="jh">${x.pos === 'GK' ? 'Goalkeeping' : 'Skills'} ${x.scouted ? '' : '<small class="devp">estimates</small>'}</h3>
       <div class="card"><div class="attrs">${Object.keys(A).map(k => `<div class="attr ${C.KEY[x.pos].includes(k) ? 'key' : ''}"><span class="ai">${A[k][0]}</span><div class="ab"><div><span>${A[k][1]}</span><em>${attrTxt(x, x.a[k])}</em></div><div class="bar"><i style="width:${x.scouted ? x.a[k] : round5(x.a[k])}%;background:${x.scouted ? 'var(--fit4)' : 'var(--silver)'}"></i></div></div></div>`).join('')}</div></div>
       ${x.scouted ? '' : `<button class="btn full sec2" data-act="scout" data-v="${id}" style="margin-top:10px">🔍 Scout for exact ratings · <i class="cpi"></i> ${SCOUT_CP}</button>`}
-      <div class="jbtns"><button class="btn sec2" data-act="rpass" data-v="${id}">Not interested</button><button class="btn pri" data-act="offer" data-v="${id}">✉️ ${x.deal.round ? 'Improve offer' : 'Make an offer'}</button></div>`;
+      <div class="jbtns"><button class="btn sec2" data-act="rpass" data-v="${id}">Not interested</button><button class="btn pri" data-act="offer" data-v="${id}">${x.deal.round ? 'Improve offer' : 'Make an offer'}</button></div>`;
   }
 })(window.CFC);

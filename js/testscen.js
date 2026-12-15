@@ -31,11 +31,17 @@
     ['tn25w', 'Tournament · HQ 25 women (DI)', "The HQ 25 save, women's program, on a tournament Monday"],
     ['tn25m', 'Tournament · HQ 25 men (DI)', "The HQ 25 save, men's program, on a tournament Monday"],
     // 1.21: Coaches as Heroes
-    ['k05', 'Coaches · HQ 5 staff (1.21)', 'The HQ 5 save with a staff built like a mid spender at HQ 5 (Chief + Elites), Coach XP, Hexes and 30 tickets'],
-    ['k15', 'Coaches · HQ 15 staff (1.21)', 'The HQ 15 save with a mid-spender staff at HQ 15 (level cap 60), items to upgrade'],
-    ['k25', 'Coaches · HQ 25 staff (1.21)', 'The HQ 25 save with a mid-spender staff at HQ 25 (level cap 100)'],
-    ['k30', 'Coaches · HQ 30 staff (1.21)', 'The HQ 30 save with a high-spender staff at HQ 30 (level cap 150, 5 stars)'],
-    ['krec', 'Coaches · Recruit ready (1.21)', 'The HQ 10 save, Ray only, 60 Recruit tickets and 45 of 50 recruits done: the next draws complete Coach Grant "Chief"'],
+    ['k05', 'Coaches · HQ 5 staff', 'The HQ 5 save with a staff built like a mid spender at HQ 5 (Chief + Elites), Coach XP, Hexes and 30 tickets'],
+    ['k15', 'Coaches · HQ 15 staff', 'The HQ 15 save with a mid-spender staff at HQ 15 (level cap 60), items to upgrade'],
+    ['k25', 'Coaches · HQ 25 staff', 'The HQ 25 save with a mid-spender staff at HQ 25 (level cap 100)'],
+    ['k30', 'Coaches · HQ 30 staff', 'The HQ 30 save with a high-spender staff at HQ 30 (level cap 150, 5 stars)'],
+    ['krec', 'Coaches · Recruit ready', 'The HQ 10 save, Ray only, 60 Recruit tickets and 45 of 50 recruits done: the next draws complete Coach Grant "Chief"'],
+    // 1.22: events on points, Boost Week, the Recruit page
+    ['ev22', 'Event · part-way (1.22)', 'The HQ 15 save with the current event at 720 points, Advanced unlocked, some rewards claimed, and tasks ready to claim in both lists'],
+    ['ch22', 'Event · finished (1.22)', 'The HQ 25 save with the current event at 2,450 points and both packs: Claim All and the final chest'],
+    ['bw22', 'Boost Week (1.22)', 'The HQ 15 save with Boost Week on for the next 7 days, whatever the date, and 1,250 medals: two milestones to claim, then buy anything to earn more'],
+    ['rc22', 'Recruit · short squad (1.22)', 'The HQ 5 Pre-season save with 4 players gone: the Recruit page shows how many you need and which positions are short'],
+    ['po22', 'Recruit · transfer portal open (1.22)', 'The HQ 10 save with the transfer portal open: players who might leave you, and players to sign'],
     ['s4', 'S4 Mid-season, losing run', 'Matchday 6 of 14, bottom half after a poor start, the Progression Pass open. Play the next league match: the "How to improve" reminder follows']];
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } };
@@ -130,6 +136,11 @@
     k25: () => { const car = levelSave(25); C.testStaff121(25); return car; }, k30: () => { const car = levelSave(30); C.testStaff121(30, 'high'); return car; },
     krec: () => { const car = levelSave(10); const S = C.staffState(); S.list = S.list.filter(c => c.rc === 'sullivan'); S.on = S.list.map(c => c.id); const H = C.hero121(); H.draws = 45; H.bar = 45; H.chief = 0; H.mig = { at: C.now(), got: {} }; C.meta().inv.rtk = 60; C.save(); return car; },
     ...Object.fromEntries([15, 20, 25].flatMap(L => ['w', 'm'].map(g => ['tn' + L + g, () => { G = g; try { const car = levelSave(L); C.tnTestWeek(car); C.save(); return car; } finally { G = null; } }]))),
+    ev22: () => { const car = levelSave(15); C.testStaff121(15); const x = C.evx(), k = C.EVTASK122[C.curEvent().th.id]; x.pts = 720; x.has1 = true; x.f = [0, 1, 2]; x.p1 = [0]; x.logins = 3; C.evN(k.D[1][0], 1); C.evN('match', 5); C.evN('win', 1); C.save(); return car; },
+    ch22: () => { const car = levelSave(25); C.testStaff121(25); const x = C.evx(); x.pts = 2450; x.has1 = x.has2 = true; C.save(); return car; },
+    bw22: () => { const car = levelSave(15); C.testStaff121(15); C.meta().bwTest = C.dayNo122() + 7; C.boostState().pts = 1250; C.save(); return car; },
+    rc22: () => { const car = campusSave(5, 'tight'); car.cash = 60000; car.squad.splice(8, 4); C.save(); return car; },
+    po22: () => { const car = levelSave(10); C.openPortalWindow(); C.save(); return car; },
     s2: () => inSeason(S => { S.teams[0].rating = 60; }, S => S.R),
     s3: () => inSeason(third, S => S.R, C.TIER_GATE[4]),   // the play-off is only played with the HQ level for the tier above (otherwise a walkover)
     s4: () => inSeason(S => { S.teams[0].rating = 25; }, () => 6)
@@ -145,12 +156,12 @@
       ${LIST.map(([id, name, sub]) => `<button class="lrow" data-act="tscen" data-v="${id}"><span class="li">🧪</span><span class="lt"><b>${name}</b><small>${sub}</small></span><span class="lr">›</span></button>`).join('')}
       <button class="lrow" data-act="uikit" data-v="0"><span class="li">🎨</span><span class="lt"><b>UI kit</b><small>Every 1.10 component, in three college colour sets</small></span><span class="lr">›</span></button>
       ${variantsHTML()}
-      <p class="note">The test list for this build is TEST_1.21.md.</p>`;
+      <p class="note">The test list for this build is TEST_1.22.md.</p>`;
   });
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v121_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v122_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set: a variant with no save starts from a copy of the save you are playing when you switch'}<br>

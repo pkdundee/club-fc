@@ -10,7 +10,7 @@
     if (col) { r.setProperty('--school', col.c1); r.setProperty('--school2', lum(col.c2) > .55 ? (lum(col.c1) < .5 ? col.c1 : '#ea580c') : col.c2); } };
 
   let e2 = null;
-  C.BUILD = 'CLUB FC 1.21 · 12 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
+  C.BUILD = 'CLUB FC 1.22 · 15 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
   // actions that spend something: show a preview first, act only once confirmed
   const NEEDS_OK = { signjob: 1, firstpick: 1, buyweekly: 1, buydeal: 1, buy: 1, buypack: 1, cmanual: 1, clic: 1, ctrait: 1, treatc: 1, buykitc: 1, teamsess: 1, chire: 1 };
   function preview(a, v) {
@@ -45,7 +45,7 @@
     if (C.drawerOpen && a !== 'drawer' && a !== 'drawertab') { C.drawerOpen = false; const d = C.$('.drawer'); if (d) d.remove(); }   // any action from the drawer closes it
     if (C.ACTS[a]) return C.ACTS[a](v, el);   // actions registered by later modules (meta.js)
     switch (a) {
-      case 'tab': if (v === 'squad' && C.car() && C.meta) C.meta().ms.squadview = 1; C.tab = v; C.selB = null; C.ui.closeAll(); C.render(); break;
+      case 'tab': if (v === 'staff') { C.openStaffPop(); break; }   /* 1.22 (QA-391) */ if (v === 'recruit') C.rec122.setRoute('inbox');   /* QA-405 */ if (v === 'squad' && C.car() && C.meta) C.meta().ms.squadview = 1; C.tab = v; C.selB = null; C.ui.closeAll(); C.render(); break;
       case 'proginfo': C.openProgramInfo(); break;
       case 'back': C.ui.back(); break;
       case 'close': C.ui.closeAll(); if (C.car() && C.tab === 'campus') C.render(); break;

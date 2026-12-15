@@ -44,8 +44,8 @@
     if (C.portalOpen()) return ['🚪', 'The transfer window is open.', 'portalgo', ''];
     return C.myFixture() ? ['⚽', 'Pick your line-up and play the next match.', 'prematch', ''] : ['🏆', 'Review the season.', 'tab', 'season'];
   };
-  C.nextStepHTML = () => { const [icon, text, act, v] = C.nextStep(), c = C.onStaff().find(x => x.spec === 'gen') || C.onStaff()[0];
-    return `<button class="nstep" data-act="${act}" data-v="${v}"><span class="nsf">${c ? C.coachFace(c) : icon}</span><span class="nst"><small>Next step</small><span class="nsi">${C.taskIco ? C.taskIco(icon, 18) : icon}</span>${C.esc(text)}</span><em>›</em></button>`; };
+  C.nextStepHTML = () => { const [icon, text, act, v] = C.nextStep(), adv = C.campusStep122 && C.campusStep122(text, act, v), c = C.staffState().list.find(x => x.rc === 'sullivan') || C.onStaff().find(x => x.spec === 'gen') || C.onStaff()[0];
+    return `<button class="nstep" data-act="${act}" data-v="${v}"><span class="nsf">${adv && C.adFace ? C.adFace() : c ? C.coachFace(c) : icon}</span><span class="nst"><small>${adv ? 'Next step · Athletic Director' : 'Next step'}</small><span class="nsi">${C.taskIco ? C.taskIco(icon, 18) : icon}</span>${C.esc(text)}</span><em>›</em></button>`; };
 
   // ---------- Home ----------
   C.homeHTML = () => {
@@ -61,7 +61,7 @@
       <div class="homebn">${C.gamedayHTML()}</div>
       <div class="htiles">
         ${tile(C.kBadge('match'), 'Matchday', 'tab', 'season')}${tile(C.kBadge('tactics'), 'Tactics', 'tactics', '')}${tile(C.kBadge('campus'), 'Campus', 'tab', 'campus', C.idleBuilders() && C.readyCount() ? '!' : '')}
-        ${tile(C.kBadge('squad'), 'Squad', 'tab', 'squad')}${tile(C.kBadge('recruit'), 'Recruit', 'tab', 'recruit', C.portalOpen() ? '!' : '')}${tile(C.kBadge('staff'), 'Staff', 'tab', 'staff', S.mNew ? 'NEW' : '')}
+        ${tile(C.kBadge('squad'), 'Squad', 'tab', 'squad')}${tile(C.kBadge('recruit'), 'Recruit', 'tab', 'recruit', C.portalOpen() ? '!' : '')}${tile(C.kBadge('staff'), 'Staff', 'tab', 'staff', C.staffDot122 && C.staffDot122() ? '!' : '')}
         ${tile(C.kBadge('playbook'), 'Playbook', 'playbook', '', C.pbRunning() ? C.pbRunning() : '')}${tile(C.kBadge('medical'), 'Medical', 'medical', '', inj || '')}${tile(C.kBadge('events'), 'Events', 'events', '', C.evOnlyClaimable() || '')}
         ${tile(C.kBadge('inbox'), 'Inbox', 'inbox', '', C.inboxUnread() || '')}${tile(C.kBadge('inventory'), 'Inventory', 'inventory', '')}${tile(C.kBadge('store'), 'Store', 'store', '')}
       </div>

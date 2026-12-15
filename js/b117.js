@@ -33,7 +33,7 @@
   const ico = r => { if (!r) return ''; const k = Object.keys(r)[0]; return `<span class="ico17">${C.itemTiles({ [k]: r[k] })}</span>`; };
 
   // ---------- a purchase in the popup style (item 13) ----------
-  const rowsOf = r => Object.keys(r || {}).map(k => `<div class="tr tr17"><span class="k">${C.itemTiles({ [k]: r[k] })}<em>${esc(C.rwText({ [k]: r[k] }))}</em></span></div>`).join('');
+  const rowsOf = r => Object.keys(r || {}).map(k => `<div class="tr tr17"><span class="k">${C.itemTiles({ [k]: r[k] })}<em>${C.itemLine122 ? C.itemLine122(k, r[k]) : esc(C.rwText({ [k]: r[k] }))}</em></span></div>`).join('');
   C.buyPopup = o => C.ui.open(o.title, () => `<div class="uc uc17"><div class="top"><div class="pic pic13">${o.pic || ''}</div><div class="ttl"><b>${o.title}</b><div class="lv">${o.lv || ''}</div>${o.xp ? `<div class="xp">${o.xp}</div>` : ''}</div><button class="xbtn" data-act="back" aria-label="Close">✕</button></div>
     ${o.desc ? `<div class="desc"><span>${o.desc}</span></div>` : ''}<div class="tbl">${o.body || ''}${o.worth ? `<div class="vl17"><span>Total value</span><b>${coin(16)} ${C.full(o.worth)}</b></div>` : ''}</div>
     <p class="fine17">${o.fine ? o.fine + ' ' : ''}Test store: nothing is charged.</p><div class="bb17">${C.pill(o.price, o.act, o.v, { ok: 1, cls: 'wide' })}</div></div>`, { modal: true });
@@ -44,8 +44,8 @@
   C.buyPop117 = (a, v) => {
     if (a === 'buypack' && C.PACKS[v]) { const P = C.PACKS[v], r = P.r ? Object.assign({}, P.r) : null, fb = isCoinPack(v) && !firstDone(v);
       if (fb) r.gold *= 2;
-      C.buyPopup({ title: esc(P.name), pic: r ? picOf(r) : coin(60), lv: P.queue ? `${['2nd', '3rd', '4th'][P.queue - 1]} builder, permanent` : fb ? 'First buy ×2' : P.once ? 'Once only' : '', desc: P.pass ? 'Opens the Season Pass premium track.' : P.queue ? 'Adds a permanent builder, so one more building can be upgraded at once.' : P.desc || 'Arrives in your Inventory as one pack.',
-        body: (r ? `<div class="sh17">You get</div>${rowsOf(r)}` : '') + (fb ? '<p class="fine17 in">First buy of this size: the Coins are doubled.</p>' : ''), worth: r ? C.valOf(r) : 0, price: P.price, act: 'buypack', v }); return true; }
+      C.buyPopup({ title: esc(P.name), pic: P.queue ? `<span class="pic17">${C.taskIco('🔨', 76)}</span>` : r ? picOf(r) : coin(60), lv: P.queue ? `${['2nd', '3rd', '4th'][P.queue - 1]} builder, permanent` : fb ? 'First buy ×2' : P.once ? 'Once only' : '', desc: P.pass ? 'Opens the Season Pass premium track.' : P.queue ? 'Adds a permanent builder, so one more building can be upgraded at once.' : P.desc || 'Arrives in your Inventory as one pack.',
+        body: (r ? `<div class="sh17">You get</div>${P.queue ? `<div class="tr tr17"><span class="k">${C.taskIco('🔨', 32)}<em>${['2nd', '3rd', '4th'][P.queue - 1]} builder<small>Permanent, and works straight away</small></em></span></div>` : ''}${rowsOf(r)}` : '') + (fb ? '<p class="fine17 in">First buy of this size: the Coins are doubled.</p>' : ''), worth: r ? C.valOf(r) : 0, price: P.price, act: 'buypack', v }); return true; }
     if (a === 'buyweekly' && C.WEEKLY) { const w = C.WEEKLY.find(x => x.id === v); if (!w) return false; const n = (C.meta().wbuy || {})[w.id] || 0;
       C.buyPopup({ title: esc(w.name), pic: picOf(w.r), lv: `<span class="ptag t-${w.tag.toLowerCase()}">${w.tag}</span> ${w.lim - n} of ${w.lim} left`, desc: 'A weekly deal. Arrives in your Inventory as one pack.', body: `<div class="sh17">You get</div>${rowsOf(w.r)}`, worth: C.valOf(w.r), fine: `Ends in ${left(wkEnd() - Date.now())}.`, price: w.price, act: 'buyweekly', v }); return true; }
     if (a === 'buydeal') { const dl = C.todayDeal(); C.buyPopup({ title: "Today's deal: " + esc(dl.name), pic: picOf(dl.r), lv: `${pct(dl)}% off`, desc: 'One purchase a day.', body: `<div class="sh17">You get</div>${rowsOf(dl.r)}`, worth: C.valOf(dl.r), price: `<s>${dl.was}</s> ${dl.price}`, act: 'buydeal', v: '' }); return true; }
@@ -119,7 +119,7 @@
   const SPEND = [[5, { spb60: 2 }], [20, { crp3: 1 }], [50, { rare: 1 }]];
   const sp = () => { const a = C.acct(); if (!a.sp117 || a.sp117.wk !== weekKey()) a.sp117 = { wk: weekKey(), usd: 0, got: [] }; return a.sp117; };
   const oMail = C.mail; C.mail = (f, icon, title, body, r) => { const out = oMail(f, icon, title, body, r); if (f === 'purchases' && /^Purchase:/.test(title) && C.priceOf) { const u = C.priceOf(title + ' ' + (body || '')); if (u) { sp().usd = Math.round((sp().usd + u) * 100) / 100; C.save(); } } return out; };
-  C.spendReady = () => { const S = sp(); return SPEND.filter(([m], i) => S.usd >= m && !S.got.includes(i)).length; };
+  C.spendReady = () => { if (C.boostOn && C.boostOn()) return 0; const S = sp(); return SPEND.filter(([m], i) => S.usd >= m && !S.got.includes(i)).length; };
   A.spclaim = v => { const S = sp(), i = +v; if (!SPEND[i] || S.usd < SPEND[i][0] || S.got.includes(i)) return; S.got.push(i); C.giveReward(SPEND[i][1]); C.save(); C.toast('✔ ' + C.rwText(SPEND[i][1])); C.ui.refresh(); };
   // the free daily gift (item 7)
   const GIFT17 = { spb15: 1 };
@@ -128,8 +128,9 @@
   C.storeClaimable = () => C.car() ? (giftDone() ? 0 : 1) + (C.ppCanClaim() ? 1 : 0) + C.spendReady() : 0;
 
   let stTab = 'deals', itTab = 'packs', slide = 0;
-  C.openStoreAt = t => { stTab = t; C.openStore(); };
-  A.sttab = v => { stTab = v; C.ui.refresh(); };
+  // 1.22: opens on the first tab (QA-405): Boost Week while it's on, else Deals
+  C.openStoreAt = t => { const on = C.boostOn && C.boostOn(); stTab = t && (t !== 'boost' || on) ? t : on ? 'boost' : 'deals'; itTab = 'packs'; C.ui.open('Store', storeHTML, { sub: storeTabs, head: () => C.boostOn && C.boostOn() && stTab === 'boost' ? C.boostHead() : '' }); };
+  A.sttab = v => { stTab = v; C.ui.refresh(); const b = document.querySelector('.page .pgbody'); if (b) b.scrollTop = 0; };
   A.ittab = v => { itTab = v; C.ui.refresh(); };
   A.slide17 = v => { slide = +v; C.ui.refresh(); };
   A.numstore = () => C.openStoreAt('items');
@@ -152,14 +153,14 @@
     const gift = `<div class="gift17">${ico(GIFT17)}<b>Free daily gift<small>A 15m building speed-up · new every day</small></b>${giftDone() ? '<button class="btng17" disabled>✔ Claimed</button>' : '<button class="btng17" data-act="gift117">Claim</button>'}</div>`;
     const deal = card({ ico: ico(dl.r), name: "Today's deal: " + esc(dl.name), tags: `<span class="ptag">Daily</span><span class="off17">${pct(dl)}% off</span>`, r: dl.r, foot: '1 purchase a day', btn: dd ? owned('✔ Bought') : C.pill(`<s>${dl.was}</s> ${dl.price}`, 'buydeal', '') });
     const wk = C.WEEKLY.map(w => { const n = (M.wbuy || {})[w.id] || 0, l = w.lim - n; return card({ ico: ico(w.r), name: esc(w.name), tags: `<span class="ptag t-${w.tag.toLowerCase()}">${w.tag}</span><span class="val17">×${C.valX(w.r, w.price)} value</span>`, r: w.r, foot: `${l} of ${w.lim} left`, btn: l ? C.pill(w.price, 'buyweekly', w.id) : owned('Sold out') }); }).join('');
-    return `${feat()}${gift}${deal}${C.piggyHTML ? C.piggyHTML() : ''}<h3 class="jh">Weekly deals <small class="tmrw17">ends in ${left(wkEnd() - Date.now())}</small></h3>${wk}`; }
+    return `${feat()}${gift}${C.coachDeals122 ? C.coachDeals122() : ''}${deal}${C.piggyHTML ? C.piggyHTML() : ''}<h3 class="jh">Weekly deals <small class="tmrw17">ends in ${left(wkEnd() - Date.now())}</small></h3>${wk}`; }
 
   function coinsHTML() { const S = sp(), max = SPEND[SPEND.length - 1][0];
     const bar = `<div class="spend17"><div class="sph17"><b>Spend rewards this week</b><small>$${S.usd.toFixed(2)} of $${max} · resets Monday</small></div>
       <div class="msb17"><i style="width:${Math.min(100, S.usd / max * 100)}%"></i>${SPEND.map(([m, r], i) => { const ok = S.usd >= m, got = S.got.includes(i); return `<button class="m17 ${got ? 'got' : ok ? 'ready' : ''}" style="left:${m / max * 100}%" ${ok && !got ? `data-act="spclaim" data-v="${i}"` : 'disabled'}>${bare(r)}${got ? '<i class="pgot17">✔</i>' : ''}<small>$${m}</small></button>`; }).join('')}</div>
       <p class="note">Every test purchase this week counts.</p></div>`;
     const packs = COINP.map(k => { const P = C.PACKS[k], fb = !firstDone(k); return `<div class="cn17 ${k === 'g1200' ? 'mp' : ''}">${k === 'g1200' ? '<span class="pop17">Most popular</span>' : ''}${C.itemTiles(P.r)}<b>${esc(P.name)}</b>${fb ? `<span class="x2_17">First buy ×2 · +${C.short ? C.short(P.r.gold) : C.full(P.r.gold)}</span>` : '<small>&nbsp;</small>'}${C.pill(P.price, 'buypack', k)}</div>`; }).join('');
-    return `${bar}<div class="coins17">${packs}</div><div class="card fair"><b>⚖️ Fair play promise</b><p>Money buys time and convenience, never results. No paid match wins, no attribute points past a player's potential, no buying players directly.</p></div>`; }
+    return `${C.boostOn && C.boostOn() ? '' : bar}<div class="coins17">${packs}</div><div class="card fair"><b>⚖️ Fair play promise</b><p>Money buys time and convenience, never results. No paid match wins, no attribute points past a player's potential, no buying players directly.</p></div>`; }
 
   function passesHTML() { const a = C.acct(), vip = C.isVip(), E = C.curEvent(), ev = C.EVART[E.th.id] || C.EVART.recruiting, nb = nextBuy(C.evx());
     const cpp = C.cpp && C.cpp() ? (n => `<button class="passcard" data-act="passopen"><span>${ico({ cp: 60 })}</span><span><b>Career Progression Pass</b><small>Rewards · Daily Tasks · Target Tasks${C.cpp().closed ? ' · ended' : ''}</small></span>${n ? `<i class="mdot">${n}</i>` : ''}<em>›</em></button>`)(C.cppClaimable()) : '<p class="note">The Career Progression Pass starts with the season.</p>';
@@ -188,12 +189,13 @@
   C.builderPacksHTML = () => { const nxt = C.nextBuilderPack(); return ['bp1', 'bp2', 'bp3'].map(k => { const P = C.PACKS[k], own = C.acct()['bq' + P.queue], can = nxt === k;
     return card({ ico: ico({ spb60: 1 }), name: esc(P.name), tags: `<span class="ptag">${['2nd', '3rd', '4th'][P.queue - 1]} builder, permanent</span>`, r: P.r, foot: own ? 'Owned' : can ? 'Adds a permanent builder' : 'After ' + C.PACKS[nxt].name, btn: own ? owned('✔ Owned') : can ? C.pill(P.price, 'buypack', k) : owned(P.price) }); }).join(''); };
 
-  function storeHTML() { const dot = { deals: C.car() && !giftDone() ? 1 : 0, passes: C.ppCanClaim() ? 1 : 0, coins: C.spendReady(), items: 0 };
-    const tabs = `<div class="bigtabs st17">${[['deals', 'Deals'], ['passes', 'Passes'], ['coins', 'Coins'], ['items', 'Items']].map(([k, n]) => `<button class="${stTab === k ? 'on' : ''}" data-act="sttab" data-v="${k}">${n}${dot[k] ? `<em>${dot[k]}</em>` : ''}</button>`).join('')}</div>`;
+  const storeTabs = () => { const on = C.boostOn && C.boostOn(); if (stTab === 'boost' && !on) stTab = 'deals'; const dot = { deals: C.car() && !giftDone() ? 1 : 0, boost: on ? C.boostReady() : 0, passes: C.ppCanClaim() ? 1 : 0, coins: C.spendReady(), items: 0 };
+    return `<div class="bigtabs st17">${(on ? [['boost', 'Boost Week']] : []).concat([['deals', 'Deals'], ['passes', 'Passes'], ['coins', 'Coins'], ['items', 'Items']]).map(([k, n]) => `<button class="${stTab === k ? 'on' : ''}" data-act="sttab" data-v="${k}">${n}${dot[k] ? `<em>${dot[k]}</em>` : ''}</button>`).join('')}</div>`; };
+  function storeHTML() { if (stTab === 'boost' && C.boostOn()) return C.boostHTML();
     const test = '<div class="test17">🧪 Test store. Purchases are simulated and no money is charged.</div>';
     const body = stTab === 'passes' ? passesHTML() : stTab === 'coins' ? coinsHTML() : stTab === 'items' ? itemsHTML() : dealsHTML();
-    return tabs + test + body; }
-  C.openStore = () => C.ui.open('Store', storeHTML);
+    return test + (C.boostNote ? C.boostNote() : '') + body; }
+  C.openStore = () => C.openStoreAt();
 
   // the Store tile / button red dot includes the gift, the Program Pass and spend rewards (where the game counts Store claims)
   if (C.loClaimable) { const o = C.loClaimable; C.loClaimable = () => o() + C.storeClaimable(); }
