@@ -107,7 +107,7 @@
   function openPromo() { const car = C.car(), Se = S(), t = car.tier, n = t - 1, k0 = 6 - t, k1 = 6 - n;
     const row = (l, a, b) => `<div class="srow"><span>${l}</span><b>${a} → ${b}</b></div>`;
     C.ui.open('Promotion', () => `<div class="cyhero"><b>⬆ You've earned promotion to ${esc(C.TIERS[n].name)}</b><p>Choose whether to go up next season.</p></div>
-      <div class="card srows">${row('Division', esc(C.TIERS[t].name), esc(C.TIERS[n].name))}${row("Opponents' average", C.tierBase(t), C.tierBase(n))}${row('Your XI now', C.xiRating(), C.xiRating())}
+      <div class="card srows">${row('Division', esc(C.TIERS[t].name), esc(C.TIERS[n].name))}${row("Opponents' average", Math.round(C.oppBase(t)), Math.round(C.oppBase(n)))}${row('Your XI now', C.xiRating(), C.xiRating())}
         ${row('Cost to attend', C.money(C.TIER_COA[t]), C.money(C.TIER_COA[n]))}${row('Scholarship pool', C.money(C.TIER_COA[t] * C.TIER_FUNDED[t]), C.money(C.TIER_COA[n] * C.TIER_FUNDED[n]))}
         ${row('Prize money step', '×' + k0, '×' + k1)}${n > 1 ? row('Next promotion needs', `${B('hq')} Lv ${C.TIER_GATE[t - 1]}`, `${B('hq')} Lv ${C.TIER_GATE[n - 1]}`) : ''}</div>
       <button class="btn full buyg" data-act="promoyes">✔ Accept promotion (recommended)</button><button class="btn full sec2" data-act="promostay" style="margin-top:8px">Stay in ${esc(C.TIERS[t].name)}</button>

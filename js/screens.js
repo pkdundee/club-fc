@@ -16,7 +16,7 @@
     const items = (si.manual || 0) * 5 + (si.books || 0) * 15 + (inv.badge || 0) * 10 + (it.kit || 0) * 3 + (si.credits || 0) * 1;
     return [['campus', '🏗', 'Campus', C.power()], ['coach', '🧑‍🏫', 'Coaches', coach], ['research', '📋', 'Research', C.pbPower ? C.pbPower() : 0], ['squad', '👕', 'Squad', squad], ['gear', '🎽', 'Gear', gear], ['items', '🎒', 'Items', items]]; };
   C.programPower = () => C.powerParts().reduce((s, x) => s + x[3], 0);
-  C.powerBadge = (cls = '') => `<span class="ppow ${cls}" data-act="proginfo" title="Program Power: campus, staff and squad"><i class="ppi"></i>${C.programPower().toLocaleString()}</span>`;
+  C.powerBadge = (cls = '') => `<span class="ppow ${cls}" data-act="proginfo" title="Program Power: buildings, research, coaches and players"><i class="ppi"></i>${C.programPower().toLocaleString()}</span>`;
   // the one build-queue icon (item 38) and the buildings list (items 31, 44)
   C.idleBuilders = () => Math.max(0, C.openSlots() - C.car().queue.length);
   C.newBuildable = () => Object.keys(C.BUILDINGS).filter(k => C.level(k) === 0 && !C.inQueue(k) && !C.locked(k));
@@ -260,7 +260,7 @@
   // only shortcuts that aren't already a tap away elsewhere (tabs, campus buttons, collect bubbles)
   // every action button opens a popup: it never leaves the map (round 6)
   // 1.10 (SCOPE_1.10 C): the building tap ring: blue Info, orange for the building's own screens, green Upgrade, light green Speed up
-  const SHORTCUTS = { hq: [['staff', 'Staff', 'bpop', 'hqstaff'], ['staff', 'Recruit Coaches', 'recruit121', '']],   /* 1.21: Recruit Coaches */ stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'trainpage', '']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
+  const SHORTCUTS = { hq: [['staff', 'Coaches', 'bpop', 'hqstaff'], ['staff', 'Hire Coaches', 'recruit121', '']],   /* 1.21: Recruit Coaches */ stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'trainpage', '']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
   C.buildingActions = k => {
     const lvl = C.level(k), q = C.inQueue(k), ready = C.readyArrow(k), out = [];
     if (lvl) out.push({ g: 'info', label: 'Info', act: 'bldopen', v: k, col: C.kRingCol.blue });
@@ -372,16 +372,14 @@
       <div class="bgrid9">${keys.sort((a, b) => C.blistSort === 'level' ? C.level(b) - C.level(a) : C.blistSort === 'name' ? C.BUILDINGS[a].name.localeCompare(C.BUILDINGS[b].name) : rank(a) - rank(b) || C.level(a) - C.level(b)).map(card).join('')}</div>
       <div class="bfoot bfoot9"><span>👷 Building Queue: ${car.queue.length}/${C.openSlots()}</span><button class="bsort" data-act="blistsort">⇅ ${{ status: 'Ready first', level: 'Highest level', name: 'A–Z' }[C.blistSort || 'status']}</button></div>`;
   });
-  C.ACTS.powpart = k => { const car = C.car(), S = C.staffState(), go = { campus: ['tab', 'campus'], coach: ['tab', 'staff'], research: ['playbook', ''], squad: ['tab', 'squad'], gear: ['bpop', 'kitroom'], items: ['inventory', ''] }[k];
-    const list = k === 'campus' ? Object.keys(C.BUILDINGS).filter(b => car.b[b] > 0).map(b => [C.BUILDINGS[b].icon + ' ' + C.BUILDINGS[b].name, 'Lv ' + car.b[b], car.b[b] * (b === 'hq' ? 300 : b === 'stadium' ? 200 : 120)])
-      : k === 'coach' ? S.list.map(c => [C.esc(c.fn + ' ' + c.ln) + (S.on.includes(c.id) ? ' · on duty' : ''), 'Lv ' + c.level, C.coachPower(c)])
-      : k === 'research' ? Object.entries(C.car().pb || {}).filter(([, v]) => v > 0).map(([key, v]) => [C.esc(C.pbName ? C.pbName(key) : key), 'Lv ' + v, v * 60])
-      : k === 'squad' ? car.squad.slice().sort((a, b) => b.rating - a.rating).map(p => [C.esc(C.sn(p)) + ' · ' + p.pos, p.rating, Math.round(p.rating * p.rating / 14)])
-      : k === 'gear' ? C.gearList().map(g => [g.slot + ' · ' + ['Common', 'Uncommon', 'Rare', 'Epic', 'Ultra Rare'][g.rar] + (g.on ? ' · worn' : ''), 'Lv ' + g.lv, Math.round(40 * (1 + g.rar) * g.lv)])
-      : [['📗 Coaching manuals', S.items.manual || 0, (S.items.manual || 0) * 5], ['📕 Trait Books', S.items.books || 0, (S.items.books || 0) * 15], ['🏅 Coaching Badges', C.meta().inv.badge || 0, (C.meta().inv.badge || 0) * 10], ['🧴 Recovery kits', (car.items || {}).kit || 0, ((car.items || {}).kit || 0) * 3], ['🎫 Clinic Credits', S.items.credits || 0, S.items.credits || 0]];
+  C.ACTS.powpart = k => { const car = C.car(), S = C.staffState(), go = { campus: ['tab', 'campus'], coach: ['tab', 'staff'], research: ['playbook', ''], squad: ['tab', 'squad'] }[k];
+    const list = k === 'campus' ? Object.keys(C.BUILDINGS).filter(b => car.b[b] > 0).map(b => [C.BUILDINGS[b].icon + ' ' + C.BUILDINGS[b].name, 'Lv ' + car.b[b], C.buildPower(b, car.b[b])])
+      : k === 'coach' ? S.list.map(c => [C.esc(c.fn + ' ' + c.ln) + (C.staffOf && C.staffOf(c.id) ? ' · Staff ' + C.staffOf(c.id) : ''), 'Lv ' + c.level, C.coachPower(c)])
+      : k === 'research' ? Object.entries(car.pb || {}).filter(([, v]) => v > 0).map(([key, v]) => [C.esc(C.pbName ? C.pbName(key) : key), 'Lv ' + v, C.pbPowerOf(key, v)])
+      : car.squad.map(p => [C.esc(C.sn(p)) + ' · ' + p.pos, p.rating, C.playerPower(p.rating)]).concat(C.gearList().map(g => [g.slot + ' · ' + ['Common', 'Uncommon', 'Rare', 'Epic', 'Ultra Rare'][g.rar] + (g.on ? ' · worn' : ''), 'Lv ' + g.lv, C.gearPower(g)]));
     const part = C.powerParts().find(x => x[0] === k);
     C.ui.open(part[2] + ' Power', () => `<div class="card powhd"><small>${part[1]} ${part[2]}</small><b><i class="ppi"></i> ${part[3].toLocaleString()}</b></div><div class="card srows">${list.sort((a, b) => b[2] - a[2]).map(r => `<div class="srow"><span>${r[0]}</span><b>${r[1]} · <span class="mutey">${r[2].toLocaleString()}</span></b></div>`).join('') || '<p class="note">Nothing yet.</p>'}</div>
-      ${k === 'items' ? '<p class="note">Speed-ups, Coins and Booster $ don\'t count: they\'re spent, not owned strength.</p>' : ''}<button class="btn full pri" data-act="${go[0]}" data-v="${go[1]}">Go</button>`, { popup: true }); };
+      <button class="btn full pri" data-act="${go[0]}" data-v="${go[1]}">Go</button>`, { popup: true }); };
   C.programInfoHTML = () => {   // 1.19: the body is reused under Program standing (b119.js)
     const car = C.car(), col = C.college(), t = C.table().find(x => x.i === 0);
     const rows = [['🪜', 'Tier', C.tierLabel()], ['⭐', 'Reputation', C.rep() + ' / 100'], ['🧳', 'Program level', C.programLevel()], ['🧱', 'Building cap', 'Lv ' + C.maxLevel('training')],
@@ -533,7 +531,7 @@
 
   // ================= splash + coming soon =================
   function splashHTML() {
-    return `<div class="splash"><div class="splashart">${C.artSlot('title', C.sceneTitle('#1e3a8a', '#f97316', 390, 844))}</div><h1>CLUB FC</h1><p>Build your college soccer program from a rundown field to national champions.</p>
+    return `<div class="splash"><div class="splashart">${C.artSlot('title', C.sceneTitle('#1e3a8a', '#f97316', 390, 844))}</div><h1 class="gname">SoccerU<small>Management Game</small></h1><p>Build your college soccer program from a rundown field to national champions.</p>
       <button class="btn pri" style="padding:16px 30px" data-act="newcar">Start a career</button>
       <button class="btn" style="margin-top:12px;background:rgba(255,255,255,.15);color:#fff" data-act="help" data-v="">📖 Coach's Handbook</button>${C.has9tSave() && !C.imported9t() ? `<button class="btn" style="margin-top:12px;background:rgba(255,255,255,.08);color:#fff;font-size:13px" data-act="imp9t">Import phase-9t save (testing)…</button>` : ''}</div>`;
   }

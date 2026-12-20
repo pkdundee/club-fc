@@ -40,10 +40,10 @@
   // The leaderboard: every program in your division and region by Program Power (answer 2). Other programs' Power is
   // estimated from their strength against yours, as in the State Tournament (b118).
   C.standingRows19 = () => {
-    const car = C.car(), col = C.college(), reg = C.regionOf(col.state), S = C.sea(), my = C.programPower(), myR = C.xiRating() || 50;
-    const strength = id => { const t = S && S.teams && S.teams.find(x => x.col === id && !x.guest && !x.me); return t ? t.rating : C.collegeRating(id, S ? S.n : 1); };
+    const car = C.car(), col = C.college(), reg = C.regionOf(col.state), S = C.sea(), my = C.programPower();
+    const strength = id => { const t = S && S.teams && S.teams.find(x => x.col === id && !x.guest && !x.me); return t ? t.rating : C.oppBase(car.tier) + ((C.collegeOffset(id) || 0) - 1) / C.MP.mult; };
     const rows = C.COLLEGES.filter(c => !c.custom && c.tier === car.tier && C.regionOf(c.state) === reg && c.id !== car.college)
-      .map(c => ({ c, me: false, pw: Math.max(100, Math.round(my * Math.pow(strength(c.id) / myR, 3) / 100) * 100) }));
+      .map(c => ({ c, me: false, pw: C.rivalPower(strength(c.id)) }));
     rows.push({ c: col, me: true, pw: my });
     return rows.sort((a, b) => b.pw - a.pw || a.me - b.me); };
 
@@ -51,7 +51,7 @@
     const car = C.car(), col = C.college(), reg = C.regionOf(col.state), rows = C.standingRows19();
     return `<div class="card sec19"><h4>Leaderboard <span class="lk19">${C.tierLabel().replace(/^FCSA /, '')} · ${esc(reg)}</span></h4>
       ${rows.map((r, i) => `<div class="lb19 ${r.me ? 'lbme19' : ''} ${i < 3 ? 'lbtop19' : ''}"><b class="rk19">${i + 1}</b>${C.crestSVG(r.c.c1, r.c.c2, r.c.abbr.slice(0, 2), 30)}<span class="nm19"><b>${esc(r.c.short)}</b><small>${esc(r.c.state)}</small></span><span class="pw19"><i class="ppi"></i>${r.pw.toLocaleString()}</span></div>`).join('')}
-      <p class="tiny19">Ranked by Program Power. Other programs' Power is estimated from their strength, as in the State Tournament.</p></div>`;
+      <p class="tiny19">Ranked by Program Power. Other programs have what a program that builds every day has by now, a little more or less with their squad.</p></div>`;
   }
 
   C.standingHTML19 = () => {

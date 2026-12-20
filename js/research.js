@@ -7,8 +7,7 @@
   const keys = () => C.PB.flatMap(B => B[3].map((n, t) => B[0] + '.' + t));
   const pbq = () => { const car = C.car(); if (!car.pbq) car.pbq = []; if (!car.pb) car.pb = {}; return car.pbq; };
   C.pbName = key => node(key).n[0];
-  const PBPOW = 60;   // Program Power per research level
-  C.pbPower = () => C.pbTotal() * PBPOW;
+  C.pbPower = () => 0;   // 1.23: what each level adds is in b123.js
   // 1.06 (QA-92): research is one of the Program Power parts (screens.js C.powerParts), so it isn't added again here
   const val = (n, lv) => n[1] === 'slot' ? (lv ? n[4] : '—') : n[1] === 'fuzz' ? '±' + lv + ' narrower rating range' : '+' + Math.round(lv * n[2] * 1000) / 10 + '% ' + n[4];
   C.pbAffordable = key => { const to = C.pbLv(key) + 1, k = C.pbCost(key, to), car = C.car(); return car.cp >= k.cp && car.cash >= k.cash; };
@@ -21,7 +20,7 @@
   C.tickPB = () => { const q = pbq(); let ch = 0; q.forEach(x => { if (x.end <= C.now() && !x.ready) { x.ready = 1; ch = 1; } }); if (ch) C.save(); return []; };
   C.pbReady = key => { const q = C.pbInQueue(key); return !!(q && q.end <= C.now()); };
   C.pbComplete = key => { const car = C.car(), q = C.pbInQueue(key); if (!q || q.end > C.now()) return false;
-    car.pb[key] = q.to; car.pbq = pbq().filter(x => x !== q); C.save(); C.powerFlash(PBPOW, `Research on ${C.pbName(key)} ${['I', 'II', 'III'][node(key).t] ? '' : ''}Lv ${q.to} completed.`); return true; };
+    car.pb[key] = q.to; car.pbq = pbq().filter(x => x !== q); C.save(); C.powerFlash(C.pbPowerOf(key, q.to) - C.pbPowerOf(key, q.to - 1), `Research on ${C.pbName(key)} Lv ${q.to} completed.`); return true; };
   // a brief overlay: Power gained and what completed; fades by itself (FEEDBACK 79)
   C.powerFlash = (pow, text) => { const el = document.createElement('div'); el.className = 'pflash';
     el.innerHTML = `<div class="pf1"><i class="ppi"></i>POWER +${pow.toLocaleString()}</div><div class="pf2">${C.esc(text)}</div>`;
@@ -158,6 +157,6 @@
   A.pbdone = v => { if (C.pbComplete(v)) { if (C.ui.isOpen()) C.ui.refresh(); C.render(); } };
   A.pbinstant = v => { const to = C.pbLv(v) + 1, tm = C.pbTime(v, to), g = C.coinsFor(tm); if (C.acct().gold < g) return C.openMissing('coins', g);   // 1.11.01 (QA-199)
     C.confirmCoins(g, () => { const car = C.car(), k = C.pbCost(v, to); if (C.acct().gold < g) return C.toast('Not enough Coins'); if (car.cp < k.cp || car.cash < k.cash) return C.toast('Not enough resources');
-      car.cp -= k.cp; car.cash -= k.cash; C.acct().gold -= g; car.pb[v] = to; C.save(); C.ui.back(); C.powerFlash(PBPOW, `Research on ${C.pbName(v)} Lv ${to} completed.`); C.ui.refresh(); C.render(); }); };
+      car.cp -= k.cp; car.cash -= k.cash; C.acct().gold -= g; car.pb[v] = to; C.save(); C.ui.back(); C.powerFlash(C.pbPowerOf(v, to) - C.pbPowerOf(v, to - 1), `Research on ${C.pbName(v)} Lv ${to} completed.`); C.ui.refresh(); C.render(); }); };
   A.pbspeed = v => C.finishRunning('r', v, () => { C.pbComplete(v); C.ui.back(); C.ui.refresh(); C.render(); });
 })(window.CFC);

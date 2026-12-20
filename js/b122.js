@@ -31,8 +31,8 @@
   const DL = ['login', 'Log in', ''], DM = ['match', 'Play a match', ''], DP = ['pack', 'Buy any pack', 'Bonus'];
   const plan = [[4, 8, 14], n => `Start ${n} training plans`, 'plan'], cash = [[5, 10, 15], n => `Collect Booster $ ${n} times`, 'cash'], cp = [[5, 10, 15], n => `Collect Coaching Points ${n} times`, 'cp'];
   const EV = C.EVTASK122 = {
-    coaching: { s: 'whistle', c: 'green', D: [DL, ['recruit', 'Recruit a coach', ''], ['coachup', 'Upgrade a coach', 'Level, skill or tier'], DM, ['cp', 'Collect Coaching Points', ''], DP],
-      T: [T3.login, [[4, 8, 13], n => `Recruit a coach ${n} times`, 'recruit'], [[3, 5, 8], n => `Upgrade a coach ${n} times`, 'coachup'], T3.match, T3.win, cp] },
+    coaching: { s: 'whistle', c: 'green', D: [DL, ['recruit', 'Hire a coach', ''], ['coachup', 'Upgrade a coach', 'Level, skill or tier'], DM, ['cp', 'Collect Coaching Points', ''], DP],
+      T: [T3.login, [[4, 8, 13], n => `Hire a coach ${n} times`, 'recruit'], [[3, 5, 8], n => `Upgrade a coach ${n} times`, 'coachup'], T3.match, T3.win, cp] },
     building: { s: 'hammer', c: 'orange', D: [DL, ['cash', 'Collect Booster $', ''], ['spb', 'Use a Building speed-up', ''], ['cp', 'Collect Coaching Points', ''], DM, DP],
       T: [T3.login, cash, [[5, 15, 30], n => `Use ${n} Building speed-ups`, 'spb'], cp, T3.match, T3.win] },
     training: { s: 'bell', c: 'blue', D: [DL, ['plan', 'Start a training plan', ''], ['spt', 'Use a Training speed-up', ''], ['refresh', 'Refresh a player', 'Kit or team session'], DM, DP],

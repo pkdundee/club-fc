@@ -382,7 +382,7 @@
   // Reopening replays it to the saved step, exactly as it was, and carries on.
   const KEYEV = new Set(['goal', 'yellow', 'red', 'injury', 'sub', 'penalty', 'ht', 'ft']);
   function liveStart() { const car = C.car(), S = C.sea(); M.m.stepN = 0; M.lastSave = performance.now();
-    car.live = { v: 1, sn: S.n, md: M.f.md, seed: (car.created & 0xffff) * 131 + S.n * 977 + M.f.md * 7, n: 0, log: [], score: [0, 0], min: 1, opp: M.opp && (M.opp.short || M.opp.name), at: Date.now() }; C.save(); }
+    car.live = { v: 1, sn: S.n, md: M.f.md, seed: (car.created & 0xffff) * 131 + S.n * 977 + M.f.md * 7, n: 0, log: [], score: [0, 0], min: 1, ad: C.aiDay ? C.aiDay() : undefined, mp: M.m.teams.map(T => T.mp), opp: M.opp && (M.opp.short || M.opp.name), at: Date.now() }; C.save(); }
   function liveLog(d) { const car = C.car(); if (!car || !car.live || !M || !M.m || M.replaying) return; car.live.log.push(Object.assign({ s: M.m.stepN || 0 }, d)); liveSave(); }
   function liveSave(extra) { const car = C.car(); if (!car || !car.live || !M || !M.m || M.replaying) return; const L = car.live; L.n = M.m.stepN || 0; L.score = M.m.score.slice(); L.min = M.m.events.length ? (M.m.events[M.m.events.length - 1].min || L.min) : L.min; if (extra) Object.assign(L, extra); C.save(); M.lastSave = performance.now(); }
   function liveStep() { const m = M.m, e0 = m.events.length; C.stepMatch(m); m.stepN = (m.stepN || 0) + 1;

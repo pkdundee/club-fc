@@ -521,7 +521,7 @@
     ['bcamp', '🏗', 'Build your 7 starting buildings', c => ['stadium', 'training', 'med', 'lab', 'recruit', 'media', 'dorms'].every(k => c.b[k] >= 1), 'tab', 'campus'],
     ['hq5', '🏛', "Upgrade the Coaches' Office to Lv 5", c => c.b.hq >= 5, 'dgo', 'hq'],
     ['research', '📋', 'Start Playbook research', c => (meta().ms.research || 0) >= 1, 'playbook', ''],
-    ['coach2', '🧢', "Recruit at the Coaches' Office", c => !!(c.h121 && c.h121.draws >= 1), 'recruit121', ''],   // 1.21: Recruit replaces hiring (the free daily draw)
+    ['coach2', '🧢', "Hire at the Coaches' Office", c => !!(c.h121 && c.h121.draws >= 1), 'recruit121', ''],   // 1.21: Recruit replaces hiring (the free daily draw)
     ['squadrev', '👀', 'Review your squad', c => !!meta().ms.squadview, 'tab', 'squad'],
     ['offer', '✉️', 'Make a scholarship offer to a recruit', c => (meta().ms.offers || 0) >= 1, 'tab', 'recruit'],
     ['roster', '👕', 'Sign to 22 with every position covered', c => c.squad.length >= C.PRE_MIN && C.coverageOK(c), 'tab', 'recruit'],

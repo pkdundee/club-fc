@@ -42,8 +42,8 @@
       let pool = C.COLLEGES.filter(c => !c.custom && c.id !== car.college && !conf.ids.includes(c.id) && Math.abs(c.tier - car.tier) <= 1);
       const near = pool.filter(c => c.region === C.regionOf(col.state)); if (near.length >= 8) pool = near;   // 1.16: friendlies against colleges from your region
       const want = [-4 - Math.floor(r() * 5), -4 - Math.floor(r() * 5), -2 + Math.floor(r() * 4), -4 - Math.floor(r() * 5), 2 + Math.floor(r() * 3)];
-      const guests = want.map(d => { const tgt = me + d; const c = pool.filter(x => !used.has(x.id)).sort((x, y) => Math.abs(C.collegeRating(x.id, car.season) - tgt) - Math.abs(C.collegeRating(y.id, car.season) - tgt) || x.id - y.id)[0]; used.add(c.id); return [c, tgt]; });
-      guests.forEach(([c, tgt], k) => { teams.push({ guest: 1, col: c.id, name: c.short, abbr: c.abbr, c1: c.c1, c2: c.c2, rating: tgt, form: Object.keys(C.FORMATIONS)[Math.floor(r() * 5)], ment: 2, seed: Math.floor(r() * 1e9) });
+      const guests = want.map(d => { const tgt = me + d; const c = pool.filter(x => !used.has(x.id)).sort((x, y) => Math.abs(C.collegeRating(x.id, car.season) - tgt) - Math.abs(C.collegeRating(y.id, car.season) - tgt) || x.id - y.id)[0]; used.add(c.id); return [c, d]; });
+      guests.forEach(([c, d], k) => { teams.push({ guest: 1, col: c.id, name: c.short, abbr: c.abbr, c1: c.c1, c2: c.c2, rating: Math.round(me + d / (C.MP ? C.MP.mult : 1)), form: Object.keys(C.FORMATIONS)[Math.floor(r() * 5)], ment: 2, seed: Math.floor(r() * 1e9) });
         car.sea.fx.push({ md: k - 4, h: k % 2 ? teams.length - 1 : 0, a: k % 2 ? 0 : teams.length - 1, friendly: 1, wx: Math.floor(r() * 5) }); });
       car.sea.fx.sort((a, b) => a.md - b.md); car.sea.md = -4; }
     if (car.homecoming != null && car.hcDone !== car.season) car.hcDone = car.season;   // 1.04: no job moves, so no homecoming friendly
@@ -77,7 +77,7 @@
   // ---------- opponent squads: rebuilt from a seed each time (nothing to save) ----------
   C.oppTeam = (ti) => {
     const t = C.teamOf(ti), r = C.rng(t.seed + C.sea().n * 31), car = C.car(), F = C.FORMATIONS[t.form];
-    const mk = (pos, d, yr) => { const p = C.genPlayer(r, { gender: car.gender, pos, rating: Math.round(t.rating + d + r() * 6 - 3), year: yr }); p.energy = 88 + Math.round(r() * 12); p.id = 'o' + ti + '_' + pos + Math.floor(r() * 1e6); return p; };
+    const mk = (pos, d, yr) => { const p = C.genPlayer(r, { gender: car.gender, pos, rating: Math.round(C.genAsk(t.rating + d + r() * 6 - 3)), year: yr }); p.energy = 88 + Math.round(r() * 12); p.id = 'o' + ti + '_' + pos + Math.floor(r() * 1e6); return p; };
     const xi = F.map(s => mk(s[0], 0, 1 + Math.floor(r() * 4)));
     const bench = ['GK', 'CB', 'CM', 'ST', 'LB', 'LW', 'DM'].map(p => mk(p, -3, 1 + Math.floor(r() * 3)));
     C.assignNumbers(xi.concat(bench));
@@ -87,7 +87,7 @@
   // ---------- simulate the other fixtures on a matchday ----------
   function quickResult(f, r, ko) {
     const S = C.sea(), rh = S.teams[f.h].rating, ra = S.teams[f.a].rating;
-    f.hs = pois(r, 1.5 * Math.exp((rh - ra) * .05)); f.as = pois(r, 1.2 * Math.exp((ra - rh) * .05));
+    f.hs = pois(r, 1.5 * Math.exp(Math.max(-8, Math.min(8, rh - ra)) * .125)); f.as = pois(r, 1.2 * Math.exp(Math.max(-8, Math.min(8, ra - rh)) * .125));
     if (ko && f.hs === f.as) { f.pens = [3 + Math.floor(r() * 3), 0]; f.pens[1] = f.pens[0] + (r() < .5 ? 1 : -1); if (f.pens[1] < 0) f.pens[1] = 2; }
   }
   const winnerOf = f => f.hs > f.as ? f.h : f.hs < f.as ? f.a : (f.pens[0] > f.pens[1] ? f.h : f.a);

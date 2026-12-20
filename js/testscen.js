@@ -35,13 +35,20 @@
     ['k15', 'Coaches · HQ 15 staff', 'The HQ 15 save with a mid-spender staff at HQ 15 (level cap 60), items to upgrade'],
     ['k25', 'Coaches · HQ 25 staff', 'The HQ 25 save with a mid-spender staff at HQ 25 (level cap 100)'],
     ['k30', 'Coaches · HQ 30 staff', 'The HQ 30 save with a high-spender staff at HQ 30 (level cap 150, 5 stars)'],
-    ['krec', 'Coaches · Recruit ready', 'The HQ 10 save, Ray only, 60 Recruit tickets and 45 of 50 recruits done: the next draws complete Coach Grant "Chief"'],
+    ['krec', 'Coaches · ready to hire', 'The HQ 10 save, Ray only, 60 Hiring tickets and 45 of 50 hires done: the next draws complete Coach Grant "Chief"'],
     // 1.22: events on points, Boost Week, the Recruit page
     ['ev22', 'Event · part-way (1.22)', 'The HQ 15 save with the current event at 720 points, Advanced unlocked, some rewards claimed, and tasks ready to claim in both lists'],
     ['ch22', 'Event · finished (1.22)', 'The HQ 25 save with the current event at 2,450 points and both packs: Claim All and the final chest'],
     ['bw22', 'Boost Week (1.22)', 'The HQ 15 save with Boost Week on for the next 7 days, whatever the date, and 1,250 medals: two milestones to claim, then buy anything to earn more'],
     ['rc22', 'Recruit · short squad (1.22)', 'The HQ 5 Pre-season save with 4 players gone: the Recruit page shows how many you need and which positions are short'],
     ['po22', 'Recruit · transfer portal open (1.22)', 'The HQ 10 save with the transfer portal open: players who might leave you, and players to sign'],
+    // 1.23: the benchmark (FEEDBACK 516): the same level, squad and buildings; only the day, the coaches and the research differ
+    ['f25', 'Spend test · free, HQ 25', 'A free player who keeps up, halfway through HQ 25 (day 141). Target: about 40% of league games won'],
+    ['d25', 'Spend test · $200 a month, HQ 25', 'The same HQ 25 program at $200 a month, reached on day 102'],
+    ['w25', 'Spend test · $2,000 a month, HQ 25', 'The same HQ 25 program at $2,000 a month, reached on day 67. Target: about 100% of league games won'],
+    ['sq23', 'Staff A, B and C filled (1.23)', 'The HQ 25 save with 15 coaches: three full staffs, each with its own Style match'],
+    ['vp23', 'VIP on, about to end (1.23)', 'The HQ 15 save at VIP 7 with 10 minutes of VIP left, a building under way and 5,000 Coins: watch VIP end, then buy more'],
+    ['pk23', 'Building packs at their limits (1.23)', 'The HQ 15 save with every building pack bought except one Ultra, the packs waiting in the Inventory, and 5,000 Coins'],
     ['s4', 'S4 Mid-season, losing run', 'Matchday 6 of 14, bottom half after a poor start, the Progression Pass open. Play the next league match: the "How to improve" reminder follows']];
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } };
@@ -71,7 +78,7 @@
   // rate(S) sets temporary ratings for the simulation; the season is simulated up to (not including) matchday last(S)
   function inSeason(rate, last, hqTo) {
     const car = preseasonReady(hqTo); C.simFriendlies(); A.startseasonok(); C.ui.closeAll();
-    const S = C.sea(), keep = S.teams.map(t => t.rating); rate(S); C.simToMatchday(last(S)); S.teams.forEach((t, k) => { t.rating = keep[k]; });
+    const S = C.sea(), keep = S.teams.map(t => t.rating); C.noSync = true; rate(S); C.simToMatchday(last(S)); C.noSync = false; S.teams.forEach((t, k) => { t.rating = keep[k]; });
     car.squad.forEach(p => { p.energy = 100; p.inj = 0; p.injury = null; p.ban = 0; }); delete car.guide; C.meta().ms.freshTut = 1;   // 1.05.03 (QA-96): removed, not emptied; the first league match rebuilds it
     C.autoPick(); C.save(); return car;
   }
@@ -80,9 +87,10 @@
   // research in proportion, coaches levelled, the division the level leads to, a squad rated for it, and enough Booster $ and CP for a few upgrades.
   function levelSave(L) {
     const car = preseasonReady(5), t = L >= 25 ? 1 : L >= 20 ? 2 : L >= 15 ? 3 : 4, f = L / 30;
+    if (C.dayMid) car.day0 = C.now() - C.dayMid(L) * 864e5;   // 1.23: AI programs follow the career's day, so the save starts on the day a free player is halfway through this level
     car.season = { 10: 3, 15: 5, 20: 7, 25: 9, 29: 10, 30: 11 }[L] || 3;
     Object.keys(C.BUILDINGS).forEach(k => { const d = C.BUILDINGS[k], top = C.topLevel(k); car.b[k] = d.needHQ && d.needHQ > L ? 0 : Math.min(L, top); }); car.b.hq = L; car.queue = [];
-    car.pb = {}; C.PB.forEach(B => { const t0 = Math.min(B[3][0][3], Math.round(B[3][0][3] * f)); car.pb[B[0] + '.0'] = t0; if (B[3][1]) { const t1 = t0 >= 5 ? Math.min(B[3][1][3], Math.round(B[3][1][3] * f * .85)) : 0; car.pb[B[0] + '.1'] = t1; if (B[3][2]) car.pb[B[0] + '.2'] = t1 >= 5 ? Math.min(B[3][2][3], Math.round(B[3][2][3] * f * .7)) : 0; } });
+    car.pb = {}; { const sh = (C.freeAt ? C.freeAt(C.dayMid(L)).res : f); C.PB.forEach(B => { let n = Math.round(B[3].reduce((x, k) => x + k[3], 0) * sh); B[3].forEach((k, i) => { car.pb[B[0] + '.' + i] = Math.min(k[3], n); n = Math.max(0, n - k[3]); }); }); }   // 1.23: team research at the pace of a free player (it was well ahead, and research now decides matches)
     const S = C.staffState(); C.refreshMarket(true); const g0 = C.acct().gold; C.acct().gold = 99999; car.cash = 9999999; (S.market || []).slice(0, 2).forEach(c => C.hire(c.id)); C.acct().gold = g0;
     const LV = [20, 30, 40, 50, 60]; S.list.forEach(c => { c.level = Math.max(c.level, Math.min(LV[c.rar] || 20, Math.round(L * (0.8 + c.rar * .15)))); }); S.on = S.list.slice(0, C.staffSlots()).map(c => c.id);
     car.tier = t; const base = C.ECON.tierRating[t] + 2 + (L === 30 ? 3 : 0); car.job.rating = base; car.job.coa = C.TIER_COA[t]; car.job.eq = car.job.limit = C.TIER_FUNDED[t]; car.job.pool = car.job.coa * car.job.eq;
@@ -102,6 +110,7 @@
     C.meta().main = C.MAIN.filter(t => !/^(bhq|hq\d+|lab\d+|rot\d+|eco_)/.test(t[0])).map(t => t[0]); C.markReachedTasks && C.markReachedTasks();
     if (C.ECO_PATHS) { const n = ({ 10: 1, 15: 3, 20: 12, 25: 17, 29: 24, 30: 25 })[L] || Math.round(L * .8); C.ECO_PATHS.forEach(p => { car.pb[p.id + '.0'] = Math.min(10, n); car.pb[p.id + '.1'] = Math.max(0, Math.min(10, n - 10)); car.pb[p.id + '.2'] = Math.max(0, n - 20); });
       C.meta().main.push(...C.MAIN.filter(t => /^eco_/.test(t[0]) && t[3](car)).map(t => t[0])); }
+    if (C.freeAt && C.testStaff121) freeStaff(L);   // 1.23: the coaches a free player has halfway through this level
     C.meta().seenSys = (C.meta().seenSys || []).concat(['112', '113']); C.save(); return car;
   }
   // 1.11 Foundation (B-5): a campus account from a level save, with the model's building levels and tight or plenty resources
@@ -115,6 +124,15 @@
   function campusSave(L, kind, bank) { const car = L <= 5 ? preseasonReady(5) : levelSave(L);
     if (MODEL[L]) Object.keys(MODEL[L]).forEach(k => { if (C.BUILDINGS[k] && !(C.BUILDINGS[k].needHQ > L)) car.b[k] = Math.min(MODEL[L][k], C.topLevel(k)); });
     car.queue = []; resources(car, kind, bank); C.save(); return car; }
+  // a spender's program at level L on a day: staff points, research points (0 to 5), Ultras and coach level from the economy model (results/pvp_122.json)
+  function matchStaff(L, want, o) { const I = C.meta().inv, keep = Object.assign({}, I); let best = [99, 0];
+    for (let t = 0; t <= 25; t++) { C.testStaff121(L, 'mid', Object.assign({ tiers: t }, o)); const d = Math.abs(C.myStaffBoost().raw - want); if (d < best[0]) best = [d, t]; }
+    C.testStaff121(L, 'mid', Object.assign({ tiers: best[1] }, o)); Object.keys(I).forEach(k => delete I[k]); Object.assign(I, keep); }
+  const freeStaff = L => matchStaff(L, C.freeAt(C.dayMid(L)).pts, { golds: Math.max(1, Math.round(L / 7)), lv: Math.min(C.AFF121[L].lv, 150) });
+  function spendSave(L, day, staff, res, golds, lv) { const car = levelSave(L); matchStaff(L, staff / 1.1, { golds, lv });
+    ['att', 'def', 'pos', 'set', 'mor', 'con'].forEach(b => { let n = Math.round(25 * res / 5); const B = C.PB.find(x => x[0] === b); B[3].forEach((k, i) => { car.pb[b + '.' + i] = Math.min(k[3], n); n = Math.max(0, n - k[3]); }); });
+    car.day0 = C.now() - day * 864e5; C.syncOpp(); C.save(); return car; }
+  C.spendSave = spendSave;
   const BUILD = {
     c05t: () => campusSave(5, 'tight'), c17t: () => campusSave(17, 'tight'), c17p: () => campusSave(17, 'plenty', 25000000), c25t: () => campusSave(25, 'tight'),
     c29p: () => campusSave(29, 'plenty', 88000000), c30p: () => campusSave(30, 'plenty', 92000000),
@@ -141,6 +159,10 @@
     bw22: () => { const car = levelSave(15); C.testStaff121(15); C.meta().bwTest = C.dayNo122() + 7; C.boostState().pts = 1250; C.save(); return car; },
     rc22: () => { const car = campusSave(5, 'tight'); car.cash = 60000; car.squad.splice(8, 4); C.save(); return car; },
     po22: () => { const car = levelSave(10); C.openPortalWindow(); C.save(); return car; },
+    sq23: () => { const car = levelSave(25); C.testStaff121(25); C.testThreeStaffs(); C.save(); return car; },
+    vp23: () => { const car = levelSave(15); C.acct().gold = 5000; const v = C.vipState(); v.pts = 34200; v.from = C.now(); v.until = C.now() + 6e5; car.cash = 5e7; car.cp = 1e5; const k = Object.keys(C.BUILDINGS).find(x => C.canUpgrade(x)); if (k) C.startUpgrade ? C.startUpgrade(k) : 0; C.save(); return car; },
+    pk23: () => { const car = levelSave(15); C.acct().gold = 5000; ['bpk1', 'bpk2', 'bpk3', 'bpk4'].forEach(id => C.buyWeekly(id)); C.save(); return car; },
+    f25: () => spendSave(25, 141, 4.68, 2.37, 4, 91), d25: () => spendSave(25, 102, 5.53, 2.21, 5, 90), w25: () => spendSave(25, 67, 6.16, 2.49, 5, 100),
     s2: () => inSeason(S => { S.teams[0].rating = 60; }, S => S.R),
     s3: () => inSeason(third, S => S.R, C.TIER_GATE[4]),   // the play-off is only played with the HQ level for the tier above (otherwise a walkover)
     s4: () => inSeason(S => { S.teams[0].rating = 25; }, () => 6)
@@ -156,12 +178,12 @@
       ${LIST.map(([id, name, sub]) => `<button class="lrow" data-act="tscen" data-v="${id}"><span class="li">🧪</span><span class="lt"><b>${name}</b><small>${sub}</small></span><span class="lr">›</span></button>`).join('')}
       <button class="lrow" data-act="uikit" data-v="0"><span class="li">🎨</span><span class="lt"><b>UI kit</b><small>Every 1.10 component, in three college colour sets</small></span><span class="lr">›</span></button>
       ${variantsHTML()}
-      <p class="note">The test list for this build is TEST_1.22.md.</p>`;
+      <p class="note">The test list for this build is TEST_1.23.md.</p>`;
   });
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v122_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v123_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set: a variant with no save starts from a copy of the save you are playing when you switch'}<br>

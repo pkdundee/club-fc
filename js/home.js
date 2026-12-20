@@ -4,7 +4,7 @@
   // ---------- title / loading screen: shown for a few seconds on launch ----------
   C.TITLE_MS = 2800;
   C.titleHTML = () => `<div class="title"><div class="splashart">${C.artSlot('title', C.sceneTitle('#1e3a8a', '#f97316', 390, 844))}</div>
-      <h1>CLUB FC</h1><p class="tag">College soccer · build your program</p>
+      <h1 class="gname">SoccerU<small>Management Game</small></h1><p class="tag">College soccer · build your program</p>
       <div class="loadbar"><i></i></div><small class="ver">${C.esc(C.BUILD || '')}</small></div>`;
 
   // ---------- daily gift and deal (test store: nothing is charged) ----------
@@ -61,7 +61,7 @@
       <div class="homebn">${C.gamedayHTML()}</div>
       <div class="htiles">
         ${tile(C.kBadge('match'), 'Matchday', 'tab', 'season')}${tile(C.kBadge('tactics'), 'Tactics', 'tactics', '')}${tile(C.kBadge('campus'), 'Campus', 'tab', 'campus', C.idleBuilders() && C.readyCount() ? '!' : '')}
-        ${tile(C.kBadge('squad'), 'Squad', 'tab', 'squad')}${tile(C.kBadge('recruit'), 'Recruit', 'tab', 'recruit', C.portalOpen() ? '!' : '')}${tile(C.kBadge('staff'), 'Staff', 'tab', 'staff', C.staffDot122 && C.staffDot122() ? '!' : '')}
+        ${tile(C.kBadge('squad'), 'Squad', 'tab', 'squad')}${tile(C.kBadge('recruit'), 'Recruit', 'tab', 'recruit', C.portalOpen() ? '!' : '')}${tile(C.kBadge('staff'), 'Coaches', 'tab', 'staff', C.staffDot122 && C.staffDot122() ? '!' : '')}
         ${tile(C.kBadge('playbook'), 'Playbook', 'playbook', '', C.pbRunning() ? C.pbRunning() : '')}${tile(C.kBadge('medical'), 'Medical', 'medical', '', inj || '')}${tile(C.kBadge('events'), 'Events', 'events', '', C.evOnlyClaimable() || '')}
         ${tile(C.kBadge('inbox'), 'Inbox', 'inbox', '', C.inboxUnread() || '')}${tile(C.kBadge('inventory'), 'Inventory', 'inventory', '')}${tile(C.kBadge('store'), 'Store', 'store', '')}
       </div>

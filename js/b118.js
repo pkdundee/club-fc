@@ -75,7 +75,7 @@
     ['#334155', '#facc15'], ['#831843', '#f9a8d4'], ['#166534', '#fbbf24'], ['#0c4a6e', '#38bdf8'], ['#78350f', '#fde68a'], ['#4c1d95', '#c4b5fd'], ['#991b1b', '#f8fafc'], ['#065f46', '#a7f3d0']];
   const FORMS = ['4-3-3', '4-4-2', '4-2-3-1', '3-5-2', '4-1-4-1', '5-3-2'].filter(f => C.FORMATIONS[f]);
   const tierFor = L => L >= 25 ? 1 : L >= 20 ? 2 : L >= 15 ? 3 : 4;
-  const ratingAt = (L, r) => Math.round(C.ECON.tierRating[tierFor(L)] + .6 * L + (r() * 8 - 4));   // as the HQ test saves: the squad a program at that level has
+  const ratingAt = (L, r) => Math.round(C.freeXI(L) - 1 + (r() * 4 - 2));   // as the HQ test saves: the squad a program at that level has
   let W = null;   // the week's world, rebuilt from its seed (nothing to save)
   function world(E) {
     if (W && W.key === E.wk + E.g + E.band + E.st) return W;
@@ -84,7 +84,7 @@
     for (const st of Object.keys(C.REGIONS).flatMap(k => C.REGIONS[k])) {
       const r = C.rng(seed ^ hash(st)), real = (C.COLLEGES || []).filter(c => c.state === st && c.full !== myCol.full), used = new Set([myCol.full, myCol.short]), list = [];
       const add = (full, short, abbr, c1, c2, mascot) => { if (used.has(full) || used.has(short)) return false; used.add(full); used.add(short);
-        const L = lo + Math.floor(r() * (hi - lo + 1)), rat = ratingAt(L, r), pw = Math.round(myPow * Math.pow(rat / Math.max(30, myRat), 2) * (L / Math.max(MIN_HQ, E.hq)) * (.9 + r() * .2));
+        const L = lo + Math.floor(r() * (hi - lo + 1)), rat = ratingAt(L, r), pw = Math.round(C.typicalPower(L, rat) * (.9 + r() * .2));
         const coaches = [0, 1, 2, 3].map(() => ({ spec: MATCH_SPECS[Math.floor(r() * 6)], rar: Math.min(4, Math.floor(r() * 2.2) + (L >= 25 ? 2 : L >= 20 ? 1 : 0)), level: Math.round(L * (.7 + r() * .6)) }));
         list.push({ id: st + '-' + list.length, full, short, abbr, c1, c2, mascot, st, hq: L, rat, pow: pw, form: FORMS[Math.floor(r() * FORMS.length)], seed: Math.floor(r() * 1e9), coaches }); return true; };
       real.slice().sort(() => r() - .5).forEach(c => list.length < 16 && add(c.full, c.short, c.abbr, c.c1, c.c2, c.mascot));
@@ -119,7 +119,7 @@
   }
   // a quick strength result for matches nobody sees (other states' brackets; spec 4)
   const coachEdge = t => t.coaches ? t.coaches.reduce((s, c) => s + Math.min(100, 18 + c.rar * 12 + c.level * .6), 0) / t.coaches.length / 25 : 2;   // about +1 to +4 rating
-  function quick(k, a, b) { const r = C.rng(hash(W.seed + k)), A_ = team(a), B_ = team(b), d = (A_.rat + coachEdge(A_) - B_.rat - coachEdge(B_)) * .06;
+  function quick(k, a, b) { const r = C.rng(hash(W.seed + k)), A_ = team(a), B_ = team(b), d = ((A_.rat - B_.rat) * 2.5 + coachEdge(A_) - coachEdge(B_)) * .06;
     const pois = l => { let L = Math.exp(-l), p = 1, n = 0; do { n++; p *= r(); } while (p > L); return n - 1; };
     const s = [pois(1.35 * Math.exp(d)), pois(1.35 * Math.exp(-d))]; let p = null;
     if (s[0] === s[1]) { const x = r() < 1 / (1 + Math.exp(-d * 2)) ? 0 : 1; p = x === 0 ? [4 + Math.floor(r() * 2), 3] : [3, 4 + Math.floor(r() * 2)]; if (p[0] === p[1]) p[x]++; }
@@ -129,7 +129,7 @@
   // ================= the match engine for every match you can see =================
   function aiTeam(t) {
     const r = C.rng(t.seed), F = C.FORMATIONS[t.form], g = CUR.g;
-    const mk = (pos, d) => { const p = C.genPlayer(r, { gender: g, pos, rating: Math.round(t.rat + d + r() * 6 - 3), year: 1 + Math.floor(r() * 4) }); p.energy = 100; p.id = 't' + t.id + '_' + pos + Math.floor(r() * 1e6); return p; };
+    const mk = (pos, d) => { const p = C.genPlayer(r, { gender: g, pos, rating: Math.round(C.genAsk(t.rat + d + r() * 6 - 3)), year: 1 + Math.floor(r() * 4) }); p.energy = 100; p.id = 't' + t.id + '_' + pos + Math.floor(r() * 1e6); return p; };
     const xi = F.map(s => mk(s[0], 0)), bench = ['GK', 'CB', 'CM', 'ST', 'LB', 'LW', 'DM'].map(p => mk(p, -3));
     C.assignNumbers(xi.concat(bench));
     // their coaches drive their shape, width and decisions, the same way yours do (spec 4)
@@ -138,7 +138,7 @@
     const cv = { shape: v(Math.max(tac, dfc * .6)), width: v(Math.max(tac * .7, atk * .8)), chance: v(Math.max(atk, tac * .5)), press: v(Math.max(tac, snc * .6)), patience: v(Math.max(pos, tac * .5)) };
     const f = sp => q(sp) * (sp === 'gen' ? .4 : 1);
     const bonus = { sho: tac * .04 + f('atk') * .06, def: tac * .04 + f('dfc') * .06, pas: tac * .04 + f('pos') * .06, gk: f('gk') * .06, oop: 0, set: 0, late: 0, inj: 0, drain: f('snc') * .08 };
-    return { name: t.short, short: t.short, abbr: t.abbr, c1: t.c1, c2: t.c2, form: t.form, ment: 2, xi, bench, auto: true, instr: {}, maxSubs: 6, cv, bonus, capId: xi.slice().sort((a, b) => b.lead - a.lead)[0].id };
+    return { name: t.short, short: t.short, abbr: t.abbr, c1: t.c1, c2: t.c2, form: t.form, ment: 2, hq123: t.hq,   /* 1.23: their research and coaches at their own level */ xi, bench, auto: true, instr: {}, maxSubs: 6, cv, bonus, capId: xi.slice().sort((a, b) => b.lead - a.lead)[0].id };
   }
   function engine(k, a, b, ri, snap) {
     const E = CUR, TA = a === 'me' ? myTeamFor(snap) : aiTeam(team(a)), TB = b === 'me' ? myTeamFor(snap) : aiTeam(team(b));
