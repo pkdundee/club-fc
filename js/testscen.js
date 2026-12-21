@@ -178,12 +178,13 @@
       ${LIST.map(([id, name, sub]) => `<button class="lrow" data-act="tscen" data-v="${id}"><span class="li">🧪</span><span class="lt"><b>${name}</b><small>${sub}</small></span><span class="lr">›</span></button>`).join('')}
       <button class="lrow" data-act="uikit" data-v="0"><span class="li">🎨</span><span class="lt"><b>UI kit</b><small>Every 1.10 component, in three college colour sets</small></span><span class="lr">›</span></button>
       ${variantsHTML()}
-      <p class="note">The test list for this build is TEST_1.23.md.</p>`;
+      <h3 class="jh">Player faces (1.24)</h3><button class="lrow" data-act="pfaces124"><span class="li">${C.v5faces && C.v5faces() ? '✏️' : '🎨'}</span><span class="lt"><b>${C.v5faces && C.v5faces() ? 'Showing the drawn v5 faces' : 'Showing the painted players'}</b><small>Tap to switch, to compare the two. Only on this device; the save is not changed.</small></span><span class="lr">⇄</span></button><button class="lrow" data-act="pgal124" data-v="m"><span class="li">🧑</span><span class="lt"><b>Painted players gallery</b><small>40 new players made from the parts rules, men or women, at the four ages</small></span><span class="lr">›</span></button>
+      <p class="note">The test list for this build is TEST_1.24.md.</p>`;
   });
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v123_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v124_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set: a variant with no save starts from a copy of the save you are playing when you switch'}<br>

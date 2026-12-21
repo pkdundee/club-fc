@@ -23,8 +23,10 @@
 
   const V = { l: 'A', f: 'All', m: false };
   const B = s => `<span class="b">${C.COBADGE['s_' + s] || ''}</span>`;
-  const badge = n => { const s = n === 4 ? [1, 1] : n === 3 ? [1, 0] : n === 2 ? [2, 2] : [0, 0], c = ['#33415599', '#fbbf24', '#f8fafc'], star = (x, v) => `<path transform="translate(${x} 40.5) scale(.72)" d="M0-6 1.8-2 6-1.8 2.8 1 3.8 5 0 2.8-3.8 5-2.8 1-6-1.8-1.8-2z" fill="${c[v]}" stroke="#0f172a" stroke-width="1"/>`;
-    return `<svg viewBox="0 0 50 56"><path d="M25 2 47 9V30C47 42 37 50 25 54 13 50 3 42 3 30V9Z" fill="${n > 0 ? '#1d4ed8' : '#475569'}" stroke="#e2e8f0" stroke-width="2.6"/><g transform="translate(25 23) scale(.5) translate(-52 -51)" fill="${n > 0 ? '#fbbf24' : '#94a3b8'}" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"><path d="M26 40H78V54H63A18 18 0 1 1 31 50L26 48Z"/><circle cx="46" cy="59" r="6" fill="#0f172a" stroke="none"/><path d="M60 40V33H70V40"/></g>${star(19, s[0])}${star(31, s[1])}</svg>`; };
+  // the user's ball, 20 Dec 2026 (QA-423): five panels, one for each coach. Three on top are the first Style, two below are the rest: gold = the same Style, silver = a second Style; all five the same size
+  const PANEL = ['M-8.1 2.3L-5.2 -6.6L-8.3 -8.9L-12.4 -6.8L-14.0 -1.8L-11.9 2.3Z', 'M-4.7 -7.0L4.7 -7.0L5.9 -10.6L2.6 -13.9L-2.6 -13.9L-5.9 -10.6Z', 'M5.2 -6.6L8.1 2.3L11.9 2.3L14.0 -1.8L12.4 -6.8L8.3 -8.9Z', 'M-0.3 8.4L-7.9 2.9L-11.0 5.1L-10.3 9.7L-6.1 12.8L-1.5 12.0Z', 'M7.9 2.9L0.3 8.4L1.5 12.0L6.1 12.8L10.3 9.7L11.0 5.1Z'];
+  const badge = n => { const lit = [[0, 0, 0, 0, 0], [1, 1, 1, 0, 0], [1, 1, 1, 2, 2], [1, 1, 1, 1, 0], [1, 1, 1, 1, 1]][n], c = n ? ['#34508f', '#fbbf24', '#cbd5e1'] : ['#64748b'];
+    return `<svg viewBox="0 0 50 56"><path d="M25 2 47 9V30C47 42 37 50 25 54 13 50 3 42 3 30V9Z" fill="${n > 0 ? '#1d4ed8' : '#475569'}" stroke="#e2e8f0" stroke-width="2.6"/><g transform="translate(25 26) scale(1.1)"><circle r="16.5" fill="${n > 0 ? '#0f1f4d' : '#1e293b'}" stroke="#0f172a" stroke-width="1.4"/>${PANEL.map((d, i) => `<path d="${d}" fill="${c[lit[i]]}" stroke="#0f172a" stroke-width="1" stroke-linejoin="round"/>`).join('')}</g></svg>`; };
   C.styleBadge123 = badge;
   const POS = [[18, 61], [50, 61], [82, 61], [34, 195], [66, 195]];
   const TICK = '<svg class="tk" viewBox="0 0 40 40"><path d="M6 21 16 31 35 9" fill="none" stroke="#0f172a" stroke-width="11"/><path d="M6 21 16 31 35 9" fill="none" stroke="#4ade80" stroke-width="7"/></svg>';

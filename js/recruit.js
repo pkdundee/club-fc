@@ -102,7 +102,8 @@
   C.scout = id => { const car = C.car(), x = C.R(id); if (!x || x.scouted) return false; if (car.cp < SCOUT_CP) return 'cp'; car.cp -= SCOUT_CP; x.scouted = true; C.save(); return true; };
 
   // ---------- face in their own high-school / club kit ----------
-  const rface = (x, vb = '24 12 72 72') => `<svg viewBox="${vb}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${window.faceV4(Object.assign({}, x.look, { k1: x.kit[0], k2: x.kit[1] }))}</svg>`;
+  const rface0 = (x, vb = '24 12 72 72') => `<svg viewBox="${vb}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice">${window.faceV4(Object.assign({}, x.look, { k1: x.kit[0], k2: x.kit[1] }))}</svg>`;
+  const rface = (x, vb) => C.recruitFace ? C.recruitFace(x, vb, rface0) : rface0(x, vb);   // 1.24: painted players (b124.js)
 
   // ---------- depth chart credibility (Q7a) ----------
   const better = x => C.squad().filter(p => C.fit(p, x.pos) >= 4 && p.rating > x.rating).length;

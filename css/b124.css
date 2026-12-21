@@ -1,0 +1,9 @@
+/* CLUB FC 1.24: the painted players (b124.js). The portrait fills the place the drawn face had, cropped to head and shoulders. */
+.pp24 { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; }
+.pp24 img { position: absolute; left: -14%; top: -3%; width: 128%; height: 128%; max-width: none; opacity: 0; transition: opacity .12s; pointer-events: none; }
+.pp24 img.on { opacity: 1; }
+.seg124 { display: flex; gap: 6px; margin-bottom: 6px; }
+.gal124 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.g124 { text-align: center; }
+.g124 .gf { aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: linear-gradient(#60a5fa, #1d4ed8); }
+.g124 small { display: block; font-size: 9px; line-height: 1.2; color: var(--mute, #64748b); margin-top: 2px; }
