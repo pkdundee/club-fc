@@ -19,7 +19,7 @@
     tackle: ['🎙 Duane: Great tackle from {p}!', '🎙 Duane: {p} wins it back!', '🎙 Duane: Strong in the challenge, {p}.', '🎙 Duane: {p} nicks it off {o}!', '📊 Bev: {o} dispossessed. {p} had that planned.'],
     loose: ['🎙 Duane: Heavy touch from {p}, and {o} pounces!', '🎙 Duane: {p} can\'t control it. {o} takes it away.', '📊 Bev: That first touch from {p}. We\'ll work on it Tuesday.', '🎙 Duane: Loose ball, and {o} is first to it.'],
     int: ['🎙 Duane: Read it well, {p} intercepts.', '🎙 Duane: Cut out by {p}!', '🎙 Duane: {p} steps in and steals it.'],
-    shape: ['📊 Bev: {t} change shape: {form} now.', '🎙 Duane: {t} reorganise into a {form}.'],
+    shape: ['📊 Bev: {t} change shape: {form} now.', '🎙 Duane: {t} reorganize into a {form}.'],
     block: ['🎙 Duane: Blocked! Great body on the line from {o}!', '📊 Bev: {o} with the block. Selfless. Possibly painful.'],
     yellow: ['🎙 Duane: Yellow card for {p}! That means a spell off the field.', '📊 Bev: College rule: a yellow sends you off for a while. Like a sin bin, but with more paperwork.'],
     red: ['🎙 Duane: RED CARD! {p} is OFF! The crowd can\'t believe it!', '🎙 Duane: Straight red! {p} has to go. {t} are down to ten!', '🎙 Duane: That\'s a second yellow, and {p} is off! Big moment!'],
@@ -173,19 +173,21 @@
     M.playing = false; const mine = e.side === M.my, T = M.m.teams[e.side], n = M.m.ents.filter(x => x.side === e.side && x.on).length;
     const forms = ['4-4-1', '4-3-2', '5-3-1', '4-4-2', '3-5-1'].filter(f => C.FORMATIONS[f]);
     host().insertAdjacentHTML('beforeend', `<div class="redcard" id="redc"><div class="rcard"></div><b>RED CARD</b><p>${C.esc(e.who.p.fn + ' ' + e.who.p.ln)} is sent off. ${C.esc(T.short)} are down to ${n}.</p>
-      ${mine ? `<small>${T.auto ? 'Auto-manage has reorganised the team.' : 'Change your shape for ten players?'}</small><div class="rpitch" id="rpitch">${C.livePitchSVG(e.side, T.auto ? -1 : (M.redOff = e.who.i))}</div><div class="rcf">${['4-4-2', '4-3-3', '4-2-3-1', '5-3-2', '4-1-4-1'].map(f => `<button class="btn sm2 ${T.form === f ? 'pri' : ''}" data-act="mredform" data-v="${f}">${f}</button>`).join('')}</div>` : ''}
-      <button class="btn full pri" data-act="mredgo">▶︎ Play on</button></div>`);
+      ${mine ? `<small>${T.auto ? 'Auto-manage has reorganized the team.' : 'Change your shape for ten players?'}</small><div class="rpitch tap25" id="rpitch">${C.livePitchSVG(e.side, T.auto ? -1 : (M.redOff = e.who.i), true)}</div><small class="rh25t">Tap a player to move them into the gap</small><div class="rcf">${['4-4-2', '4-3-3', '4-2-3-1', '5-3-2', '4-1-4-1'].map(f => `<button class="btn sm2 ${T.form === f ? 'pri' : ''}" data-act="mredform" data-v="${f}">${f}</button>`).join('')}</div>` : ''}
+      <div class="rb25">${mine ? '<button class="btn full sec2" data-act="mredteam">Team Changes</button>' : ''}<button class="btn full pri" data-act="mredgo">▶︎ Play on</button></div></div>`);
   }
   // 1.06 (QA-76): a small pitch of your players as they stand: filled slots show the shirt number, an empty slot is dashed,
   // and the sent-off player's place is a red cross until the shape changes. Attack is at the top.
-  C.livePitchSVG = (side, offI) => { const m = M && M.m; if (!m) return ''; const T = m.teams[side], F = C.FORMATIONS[T.form] || [], on = m.ents.filter(e => e.side === side && e.on);
-    const W = 150, H = 170, X = x => 12 + x * (W - 24), Y = y => H - 16 - y * (H - 32);
+  C.livePitchSVG = (side, offI, tap) => { const m = M && M.m; if (!m) return ''; const T = m.teams[side], F = C.FORMATIONS[T.form] || [], on = m.ents.filter(e => e.side === side && e.on);
+    const W = 150, H = 176, X = x => 12 + x * (W - 24), Y = y => H - 24 - y * (H - 40), hit = (x, y, act) => tap ? `<circle cx="${x}" cy="${y}" r="13" fill="transparent" ${act}/>` : '';   /* 1.25 (QA-442): the GK label fits */
     const dots = F.map((sl, i) => { const e = on.find(z => z.i === i), x = X(sl[1]), y = Y(sl[2]);
-      if (e) return `<g><circle cx="${x}" cy="${y}" r="9" fill="#1e3a8a" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y + 3.5}" font-size="9" font-weight="900" fill="#fff" text-anchor="middle">${e.p.num || ''}</text><text x="${x}" y="${y + 18}" font-size="7" font-weight="800" fill="#fff" text-anchor="middle">${sl[0]}</text></g>`;
+      if (e) return `<g><circle cx="${x}" cy="${y}" r="9" fill="#1e3a8a" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y + 3.5}" font-size="9" font-weight="900" fill="#fff" text-anchor="middle">${e.p.num || ''}</text><text x="${x}" y="${y + 18}" font-size="7" font-weight="800" fill="#fff" text-anchor="middle">${sl[0]}</text>${sl[0] === 'GK' ? '' : hit(x, y, `data-act="mredmove" data-v="${m.ents.indexOf(e)}"`)}</g>`;
       if (i === offI) return `<g><circle cx="${x}" cy="${y}" r="9" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y + 4}" font-size="11" font-weight="900" fill="#fff" text-anchor="middle">✖</text><text x="${x}" y="${y + 18}" font-size="7" font-weight="800" fill="#fecaca" text-anchor="middle">${sl[0]}</text></g>`;
       return `<g><circle cx="${x}" cy="${y}" r="9" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 2" opacity=".8"/><text x="${x}" y="${y + 18}" font-size="7" font-weight="800" fill="#e2e8f0" text-anchor="middle">${sl[0]} · empty</text></g>`; }).join('');
     return `<svg class="lpitch" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="8" fill="#15803d" stroke="#fff" stroke-opacity=".6"/><line x1="2" y1="${H / 2}" x2="${W - 2}" y2="${H / 2}" stroke="#fff" stroke-opacity=".35"/><circle cx="${W / 2}" cy="${H / 2}" r="16" fill="none" stroke="#fff" stroke-opacity=".35"/>${dots}</svg>`; };
-  C.redForm = f => { C.reshape(M.m, M.my, f); liveLog({ k: 'form', f }); M.redOff = -1; C.$$('.rcf button').forEach(b => b.classList.toggle('pri', b.dataset.v === f)); const n = C.$('#rpitch'); if (n) n.innerHTML = C.livePitchSVG(M.my, -1); };
+  C.redForm = f => { C.reshape(M.m, M.my, f); liveLog({ k: 'form', f }); M.redOff = -1; C.$$('.rcf button').forEach(b => b.classList.toggle('pri', b.dataset.v === f)); const n = C.$('#rpitch'); if (n) n.innerHTML = C.livePitchSVG(M.my, -1, true); };
+  C.ACTS.mredmove = v => { const m = M && M.m, a = m && m.ents[+v], g = m && C.gaps25(m, M.my)[0]; if (!a || g == null || !moveIn(a, g)) return; const n = C.$('#rpitch'); if (n) n.innerHTML = C.livePitchSVG(M.my, -1, true); };
+  C.ACTS.mredteam = () => { const n = C.$('#redc'); if (n) n.remove(); C.openTeam(); };
   C.redGo = () => { const n = C.$('#redc'); if (n) n.remove(); M.playing = true; };
   function say(t) { if (!t) return; const n = C.$('#tick'); if (n) { n.textContent = t; n.classList.remove('tpop'); void n.offsetWidth; n.classList.add('tpop'); } }
   function feed(e) { if (e.type === 'sub' || e.type === 'swap') updPend(); const n = C.$('#mfeed'); if (!n) return; const ic = { goal: '⚽', yellow: '🟨', red: '🟥', injury: C.INJX ? C.INJX(14) : '🩹', sub: '🔁', swap: '🔁', penalty: '<i class="pen15">PEN</i>' }[e.type];
@@ -396,7 +398,7 @@
     else if (d.k === 'unsub') { const i = m.pending.findIndex(s => s.outE.p.id === d.out && s.inP.id === d.in); if (i >= 0) m.pending.splice(i, 1); }
     else if (d.k === 'swap') { const a = ent(d.a), b = ent(d.b); if (a && b) C.queueSwap(m, M.my, a, b); }
     else if (d.k === 'unswap') { m.swaps = (m.swaps || []).filter(s => !(s.a.p.id === d.a && s.b.p.id === d.b)); }
-    else if (d.k === 'move') { const a = ent(d.a), red = m.ents.find(e => e.side === M.my && !e.on && e.red && e.i === d.to); if (a && red) { const sl = a.slot, ix = a.i; a.slot = red.slot; a.i = red.i; red.slot = sl; red.i = ix; a.fit = C.fit(a.p, a.slot.pos); m.shapeV = (m.shapeV || 0) + 1; } }   // 1.13.03
+    else if (d.k === 'move') { const a = ent(d.a); if (a) C.fillGap25(m, M.my, a, d.to); }   // 1.13.03
     else if (d.k === 'form') C.reshape(m, M.my, d.f);
     else if (d.k === 'ment') { T.ment = d.v; T.ment0 = d.v; }
     else if (d.k === 'auto') T.auto = d.v;
@@ -444,22 +446,20 @@
   function teamHTML() { const m = M.m, my = M.my, T = m.teams[my], F = C.FORMATIONS[T.form] || [], L = C.slotLabels ? C.slotLabels(T.form) : F.map(s => s[0]), on = m.ents.filter(e => e.side === my && e.on), PILL = C.PILL || [];
     const pendOut = e => m.pending.find(s => s.side === my && s.outE === e), pendIn = p => m.pending.find(s => s.side === my && s.inP === p);
     const tokens = F.map((s, i) => { const e = on.find(z => z.i === i), left = s[1] * 100, top = 87 - s[2] * 80;   /* 1.11 (QA-175): the GK row higher so its chips fit */
-      if (!e) return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mfill" data-v="${i}"><button class="tkf empty" data-act="mfill" data-v="${i}">✖</button><button class="tkn" style="background:#f87171" data-act="mfill" data-v="${i}"><span>${L[i]}</span><i>▾</i></button></div>`;   // 1.13.03 (QA-274): tap the gap to move a team-mate in
+      if (!e) return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mfill" data-v="${i}" data-dg="g${i}"><button class="tkf empty" data-act="mfill" data-v="${i}">✖</button><button class="tkn" style="background:#f87171" data-act="mfill" data-v="${i}"><span>${L[i]}</span><i>▾</i></button></div>`;   // 1.13.03 (QA-274): tap the gap to move a team-mate in
       const fit = C.fit(e.p, s[0]), en = Math.round(e.energy), po = pendOut(e);
       return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mpick" data-v="${m.ents.indexOf(e)}" data-dg="e${m.ents.indexOf(e)}"><div class="tkb">${e.instr !== 2 ? `<i class="bdg ins">${MARROW[e.instr]}</i>` : ''}${po || (m.swaps || []).some(s => s.side === my && (s.a === e || s.b === e)) ? '<i class="bdg subm">🔁</i>' : ''}${e.bin ? '<i class="bdg yc"></i>' : ''}</div>
         <button class="tkf frr" style="--fr:${en}" data-act="mpick" data-v="${m.ents.indexOf(e)}">${C.faceOf(e.p)}</button>
         <button class="tkn" style="background:${PILL[fit] || '#cbd5e1'}" data-act="mpick" data-v="${m.ents.indexOf(e)}"><span>${C.esc(C.sn(e.p))}</span><i>▾</i></button>
         <div class="tkm"><span class="tp">${L[i]}</span><span class="tr">${C.posRating(e.p, s[0])}</span></div></div>`; }).join('');
     const bench = benchPool(m, my).map(p => { const pi = pendIn(p); return `<div class="btok ${pi ? 'sel' : ''}" data-dg="p${p.id}"><span class="bf">${C.faceOf(p)}</span><b>${C.esc(C.sn(p))}</b><small>${C.tacRing ? C.tacRing(p.energy, 12) : ''} ${p.pos} · ${p.rating}</small>${pi ? `<em class="subm2">On for ${C.esc(pi.outE.p.ln)}</em>` : ''}</div>`; }).join('');
-    return `<div class="tac2 tmatch"><div class="slimadv">${C.adviceLine ? C.adviceLine(liveRead(m, my)) : ''}</div>
-      <div class="forms">${Object.keys(C.FORMATIONS).map(f => `<button class="${T.form === f ? 'on' : ''}" data-act="mform" data-v="${f}">${f}</button>`).join('')}</div>
-      <div class="ments">${C.MENTALITY.map((x, i) => `<button class="${T.ment === i ? 'on' : ''}" data-act="mmset" data-v="${i}"><span>${MARROW[i]}</span><small>${MSHORT[i]}</small></button>`).join('')}</div>
-      <div class="tview2"><span>${T.form} · ${C.MENTALITY[T.ment]} · ${m.score[0]}–${m.score[1]}</span></div>
+    return `<div class="tac2 tmatch"><div class="fit25"><div class="slimadv">${C.adviceLine ? C.adviceLine(liveRead(m, my)) : ''}</div>
+      <div class="tview2 tm25">${C.tacMenus25(T.form, T.ment, 'mform', 'mmset')}<span class="sc25">${m.score[0]}–${m.score[1]}</span></div>
       <div id="subpend">${C.pendingSubsHTML ? C.pendingSubsHTML(m) : ''}</div>
       <div class="board tall"><div class="bpitch"><i class="half"></i><i class="circ"></i><i class="box1"></i><i class="box2"></i></div>${tokens}</div>
-      <p class="note" style="margin:4px 0 0;text-align:center">Tap a player to see how they're doing. <b>Drag</b> a player onto a team-mate to swap positions, or a sub onto a player to bring them on.</p>
+      ${on.length < F.length ? '<p class="gap25"><b>Drag or tap</b> to move a player into the gap ✖</p>' : ''}<p class="note tip25">Tap a player to see how they're doing. <b>Drag</b> a player onto a team-mate to swap positions, or a sub onto a player to bring them on.</p>
       <h3 class="jh">Subs <small class="devp">${C.esc('College rules: unlimited changes; a player taken off in the first half can come back once in the second.')}</small></h3><div class="bench">${bench || '<p class="note">Nobody left on the bench.</p>'}</div>
-      <div class="jbtns" style="grid-template-columns:1fr"><button class="btn ${T.auto ? 'go' : 'sec2'}" data-act="mauto">${T.auto ? '✔ Auto-manage' : 'Auto-manage: off'}</button></div></div>`; }   // 1.13.03 (QA-276): "Make Changes" in the footer, no back arrow
+      <div class="jbtns" style="grid-template-columns:1fr"><button class="btn ${T.auto ? 'go' : 'sec2'}" data-act="mauto">${T.auto ? '✔ Auto-manage' : 'Auto-manage: off'}</button></div></div></div>`; }   // 1.13.03 (QA-276): "Make Changes" in the footer, no back arrow
   function pickHTML(idx) { const m = M.m, my = M.my, e = m.ents[idx]; if (!e || !e.on) return '<p class="note">That player is no longer on the pitch.</p><button class="btn full go" data-act="back">Back</button>';
     const pos = e.slot.pos, FIT = ['', '#dc2626', '#f97316', '#eab308', '#84cc16', '#16a34a'], pendIn = p => m.pending.find(s => s.side === my && s.inP === p), po = m.pending.find(s => s.side === my && s.outE === e);
     // 1.10.03 (QA-164): Show subs = bring someone on; Show XI = swap positions with a team-mate on the pitch
@@ -485,13 +485,13 @@
   C.openMatchPlan = () => C.openTeam();
   C.ACTS.mpick = v => C.openTeamPick(v);
   // 1.13.03 (QA-274): after a red card the gap can be filled by moving a team-mate into it (a sent-off player can't be replaced, so the team stays at ten)
-  C.ACTS.mfill = v => { const m = M.m, my = M.my, i = +v, red = m.ents.find(e => e.side === my && !e.on && e.red && e.i === i); C.ui.asPopup = true;
+  C.ACTS.mfill = v => { const m = M.m, my = M.my, i = +v, red = null; C.ui.asPopup = true;
     C.ui.open('Fill the gap', () => { const F = C.FORMATIONS[m.teams[my].form] || [], pos = red ? red.slot.pos : (F[i] || [''])[0], on = m.ents.filter(e => e.side === my && e.on && e.slot.pos !== 'GK');
       const rows = on.map(e => [e, C.fit(e.p, pos) * 100 + e.p.rating]).sort((a, b) => b[1] - a[1]).map(([e]) => `<button class="pkrow" data-act="mmove" data-v="${m.ents.indexOf(e)}|${i}"><div class="pkf">${C.faceOf(e.p)}</div><div class="pki"><b>${C.esc(e.p.fn)} ${C.esc(e.p.ln)}</b><small>${e.slot.pos} → ${pos} · ${C.FITLABEL[C.fit(e.p, pos)]} at ${pos}</small></div></button>`).join('');
       return `<p class="note" style="margin-top:0">A sent-off player can't be replaced. Move a team-mate into the ${pos} gap (their place becomes the gap); you can then bring a sub on for anyone.</p><div class="alist">${rows}</div>`; }); };
-  C.ACTS.mmove = v => { const [ai, si] = String(v).split('|').map(Number), m = M.m, my = M.my, a = m.ents[ai], red = m.ents.find(e => e.side === my && !e.on && e.red && e.i === si); if (!a || !a.on || !red) return;
-    const sl = a.slot, ix = a.i; a.slot = red.slot; a.i = red.i; red.slot = sl; red.i = ix; a.fit = C.fit(a.p, a.slot.pos); m.shapeV = (m.shapeV || 0) + 1;
-    liveLog({ k: 'move', a: a.p.id, to: si }); C.toast(`${a.p.ln} moves to ${a.slot.pos}`); C.ui.back(); C.ui.refresh(); };
+  C.ACTS.mmove = v => { const [ai, si] = String(v).split('|').map(Number), a = M.m.ents[ai]; if (!a || !moveIn(a, si)) return; C.ui.back(); C.ui.refresh(); };
+  // 1.25 (QA-440): the gap is the empty position itself, so this works after any change of shape; by tap, drag or in the Red card popup
+  function moveIn(a, i) { const m = M.m; if (!C.fillGap25(m, M.my, a, i)) return false; M.redOff = -1; liveLog({ k: 'move', a: a.p.id, to: i }); C.toast(`${a.p.ln} moves to ${a.slot.pos}`); return true; }
   C.ACTS.msin2 = v => { const [i, id] = String(v).split('|'), m = M.m, e = m.ents[+i], p = benchPool(m, M.my).find(x => x.id === id); if (!e || !p) return;
     const was = C.queueSub(m, M.my, e, p, true); liveLog({ k: 'sub', out: e.p.id, in: p.id });
     C.toast(`🔁 ${e.p.ln} off, ${p.ln} on ${m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); updPend(); C.ui.back(); C.ui.refresh(); };
@@ -502,6 +502,7 @@
   let DG = null;
   const dgAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('[data-dg]') : null; };
   function dragDo(a, b) { const m = M && M.m, my = M && M.my; if (!m || !a || !b || a === b) return;
+    if (b[0] === 'g') { if (a[0] !== 'e') return C.toast('A sent-off player can\u2019t be replaced. Move a team-mate into the gap, then bring the sub on for anyone'); const x = m.ents[+a.slice(1)]; if (x && x.slot.pos === 'GK') return C.toast('The goalkeeper stays in goal'); if (x && moveIn(x, +b.slice(1))) { updPend(); C.ui.refresh(); } return; }
     const ent = k => m.ents[+k.slice(1)], isE = k => k[0] === 'e';
     if (isE(a) && isE(b)) { const x = ent(a), y = ent(b); if (!x || !y || !x.on || !y.on) return; if ((x.slot.pos === 'GK') !== (y.slot.pos === 'GK')) return C.toast('The goalkeeper can only swap with another keeper');
       C.queueSwap(m, my, x, y); liveLog({ k: 'swap', a: x.p.id, b: y.p.id }); C.toast(`🔁 ${x.p.ln} to ${y.slot.pos}, ${y.p.ln} to ${x.slot.pos} ${m.ht ? 'at the restart' : 'at the next stoppage'}`); }
@@ -510,14 +511,14 @@
     else return;
     updPend(); C.ui.refresh(); }
   C.matchDrag = dragDo;   // for the regression harness
-  document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('.tmatch [data-dg]'); if (!t || !M || !M.m) return;
+  document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('.tmatch [data-dg]'); if (!t || !M || !M.m || t.dataset.dg[0] === 'g') return;
     DG = { k: t.dataset.dg, el: t, x: ev.clientX, y: ev.clientY, on: false, gh: null, over: null, t0: Date.now() }; }, true);
   document.addEventListener('pointermove', ev => { if (!DG) return; const dx = ev.clientX - DG.x, dy = ev.clientY - DG.y;
     if (!DG.on && Math.hypot(dx, dy) < 9) return;
     if (!DG.on && DG.k[0] !== 'e' && DG.el.closest('.btok, .bench, [class*="bench"]') && Math.abs(dx) > Math.abs(dy) && Date.now() - DG.t0 < 300) { DG = null; return; }   // 1.19 (QA-358): sideways on the bench scrolls
     if (!DG.on) { DG.on = true; const r = DG.el.getBoundingClientRect(), g = DG.el.cloneNode(true); g.className += ' dgghost'; g.removeAttribute('data-dg'); g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;transform:none;pointer-events:none;z-index:9999;opacity:.9`; document.body.appendChild(g); DG.gh = g; DG.r = r; DG.el.classList.add('dgsrc'); }
     ev.preventDefault(); DG.gh.style.left = (DG.r.left + dx) + 'px'; DG.gh.style.top = (DG.r.top + dy) + 'px';
-    const o = dgAt(ev.clientX, ev.clientY), ok = o && o !== DG.el && (DG.k[0] === 'e' || o.dataset.dg[0] === 'e') ? o : null;
+    const o = dgAt(ev.clientX, ev.clientY), ok = o && o !== DG.el && (DG.k[0] === 'e' || o.dataset.dg[0] !== 'p') ? o : null;
     if (DG.over && DG.over !== ok) DG.over.classList.remove('dgover'); if (ok) ok.classList.add('dgover'); DG.over = ok; }, { capture: true, passive: false });
   const dgEnd = ev => { if (!DG) return; const d = DG; DG = null; if (!d.on) return; d.gh && d.gh.remove(); d.el.classList.remove('dgsrc'); if (d.over) d.over.classList.remove('dgover');
     const sup = e => { e.stopPropagation(); e.preventDefault(); document.removeEventListener('click', sup, true); }; document.addEventListener('click', sup, true); setTimeout(() => document.removeEventListener('click', sup, true), 350);

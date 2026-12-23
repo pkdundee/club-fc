@@ -162,7 +162,7 @@
     if (k === 'cxp') return C.kTile('green', A2.xp, n == null ? '' : fmt(n), null);
     if (k === 'sbk') return C.kTile('purple', A2.book, n == null ? '' : fmt(n), null);
     if (k === 'rtk') return C.kTile('purple', artSvg(`<svg>${C.COBADGE.ticket}</svg>`), '', n);
-    if (k === 'kitp') return C.kTile('grey', artSvg(`<svg>${C.COBADGE.headset}</svg>`), '', n);
+    if (k === 'kitp') return C.kTile('grey', artSvg('<svg><image href="img/gear/parts.webp" x="12" y="12" width="76" height="76"/></svg>'), '', n);
     if (GENR[k]) return C.kTile(KITC[GENR[k]], artSvg(C.genHexSVG(GENR[k])), '', n);
     if (/^hx_/.test(k)) { const r = BY[k.slice(3)]; return C.kTile(r ? KITC[r.rar] : 'grey', artSvg(C.ownHexSVG(k.slice(3))), '', n); }
     return C.kTile('grey', () => '', '', n); }
@@ -203,7 +203,7 @@
     C.save(); }
   function whatsNew(got) { if (!C.meta) return; const M = C.meta(); M.inbox = M.inbox || [];
     const lines = Object.entries(got).map(([k, v]) => `${nameOf(k)}: ${fmt(v)}`).join('<br>') || 'Nothing to convert.';
-    const body = `<b>Coaches are heroes.</b> All 26 coaches are in the game, Ultra, Elite and Pro. Hire them at the Coaches' Office with tickets (one free a day), and an Ultra coach is guaranteed every 50 hires.<br><br>
+    const body = `<b>Coaches are heroes.</b> All 26 coaches are in the game, Ultra, Elite and Pro. Hire them at the Coaches' Office with tickets (one free a day), and Coach Grant is guaranteed by your 50th hire, then an Ultra coach every 100 hires.<br><br>
       <b>Grow them:</b> Coach XP for levels (cap ${cap()} now, rising at HQ 15, 20, 25 and 30), Hexes for tiers (5 tiers a star), skill books for skills. A full staff of five adds up to +12 rating in matches, more when your coaches' style beats the opponent's.<br><br>
       <b>Your coaches kept their levels.</b> Their old rarity became stars. Coaching Search, the coaching market, licences and Clinic Credits are gone. Your items were converted (manual = 1,000 Coach XP, Trait Book = 100 skill books, 10 Clinic Credits = 1 ticket, Coaching Badge = 1 Elite Hex). You also get the coach rewards of the Coaches' Office levels you have already reached, and 10 tickets to start:<br>${lines}<br><br>
       Kit for coaches comes in a later build. The Athletic Director is now ${esc(C.AD ? C.AD.name : 'Whitfield')}.`;
@@ -348,10 +348,10 @@
   const topBlock = c => { const r = R_(c);
     return `<div class="top121"><div class="pc121 ${RL[r.rar]}"><img src="${img(r.k, 'p')}" alt=""></div><div class="ti121"><div class="r1">${rarWord(r)}<span class="bd2">${BADGE('s_' + r.style, 28)}${BADGE('c_' + r.cls, 28)}</span></div>
       <div class="tag121">${esc(r.tag)}</div><div class="nm121">Coach ${esc(r.sur)}</div><div class="r3"><span class="pow121">⚡ ${C.coachPower(c).toLocaleString()}</span>${C.staffOf(c.id) ? `<span class="sqd121">Staff ${C.staffOf(c.id)}</span>` : ''}</div></div></div>`; };
-  const KITA = ['tab', 'vest', 'drone', 'headset'];
+  const KITA = ['tab', 'vest', 'drone', 'headset'], GEAR25 = { tab: ['tablet', 'Tactics Tablet'], vest: ['vest', 'GPS Vest'], drone: ['drone', 'Drone Camera'], headset: ['headset', 'Coach Headset'] };
   const levelTab = c => { const r = R_(c), at = C.coachAttrs(c), n = xpNext(c), L = cap(), nc = nextCap(), atCap = c.level >= L, on = st().on.includes(c.id);
-    return `${topBlock(c)}<div class="mid121"><div class="rig121"><img src="${img(r.k, 'f')}" alt=""></div>
-      ${KITA.map((k, i) => `<button class="kt121 p${i}" data-act="toast" data-v="Kit Room: coming next"><svg viewBox="0 0 100 100">${C.COBADGE[k]}</svg><small>Soon</small></button>`).join('')}
+    return `${topBlock(c)}<div class="mid121"><div class="rig121 kit25"></div><img class="kitim25" src="img/kit/${r.k}.webp" alt="Coach ${esc(r.sur)}'s training kit">
+      ${KITA.map((k, i) => `<button class="kt121 p${i}" data-act="toast" data-v="${GEAR25[k][1]}: gear is coming in a later update"><img src="img/gear/${GEAR25[k][0]}.webp" alt="${GEAR25[k][1]}"><small>Soon</small></button>`).join('')}
       <div class="lvarr121"><button data-act="cstep" data-v="-1">‹</button><span class="lv121">Lv ${c.level}</span><button data-act="cstep" data-v="1">›</button></div></div>
       <div class="stats121">${ATTR.map((k, i) => `<div><small>${k}</small>${at[i].toLocaleString()}</div>`).join('')}</div>
       <div class="capl121">Level cap ${L} (${capName()})${nc ? ` · ${nc[1]} at HQ ${nc[0]}` : ''}</div>
@@ -398,25 +398,25 @@
   let last = null;
   const newest = () => { const d = cday(), pool = inDrop(); return SCHED.filter(x => pool.includes(x[0]) && x[0] !== 'navarro').sort((a, b) => b[2] - a[2]).slice(0, 2).map(x => BY[x[0]]); };
   const toMid = () => C.dur((new Date().setHours(24, 0, 0, 0) - Date.now()) / 1000);
-  const guar = () => { const Hh = H(), g = Hh.chief ? 100 : 50; return `<div class="gu122"><div><b>${Hh.chief ? '10 Hexes of an Ultra coach' : 'Coach Grant guaranteed'}</b><span>${g - Hh.bar} to go</span></div><div class="br122"><i style="width:${Hh.bar / g * 100}%"></i></div></div>`; };
+  const guar = () => { const Hh = H(), g = Hh.chief ? 100 : 50, n = g - Hh.bar; return `<div class="gu122"><div><b>${Hh.chief ? 'Free Ultra coach' : 'Coach Grant'} in ${n} hire${n === 1 ? '' : 's'}</b><span>${Hh.bar} / ${g}</span></div><div class="br122"><i style="width:${Hh.bar / g * 100}%"></i></div></div>`; };
   const two = () => { const t = num('rtk'), free = H().free !== today();
-    return `<div class="two122"><div><div class="c ${free ? 'f' : t < 1 ? 'no' : ''}">${free ? 'Free today' : TKI(24) + ' 1'}</div><button class="btn blu122" data-act="rdraw" data-v="1">Hire ×1</button><small>${free ? 'Then 1 ticket each' : 'Free again in ' + toMid()}</small></div>
-      <div><div class="c ${t < 10 ? 'no' : ''}">${TKI(24)} 10</div><button class="btn grn122" data-act="rdraw" data-v="10">Hire ×10</button><small>1 Elite item or better</small></div></div>`; };
+    return `<div class="two122"><div><div class="c ${free ? 'f' : t < 1 ? 'no' : ''}">${free ? 'Free today' : TKI(24) + ' 1'}</div><button class="btn blu122 ${!free && t < 1 ? 'short25' : ''}" data-act="rdraw" data-v="1">Hire ×1</button><small>${free ? 'Then 1 ticket each' : 'Free again in ' + toMid()}</small></div>
+      <div><div class="c ${t < 10 ? 'no' : ''}">${TKI(24)} 10</div><button class="btn grn122 ${t < 10 ? 'short25' : ''}" data-act="rdraw" data-v="10">Hire ×10</button><small>1 Elite item or better</small></div></div>`; };
   const recBody = () => { const U = newest(); return `<div class="rec122"><div class="stage122${U.length === 1 ? ' one' : ''}">${U.map((r, i) => `<img class="${i ? 'r' : 'l'}" src="${img(r.k, 'f')}" alt="Coach ${esc(r.sur)}">`).join('')}
       <div class="new122"><small>Newest Ultra${U.length > 1 ? 's' : ''} to hire</small>${U.map(r => esc(r.sur)).join(' and ')}</div><button class="rates122" data-act="rrates">Rates</button><div class="how122">10 Hexes of the same coach: they join your staff</div></div>${guar()}${two()}</div>`; };
-  C.openRecruit121 = () => C.ui.open('Hire Coaches', recBody, { head: () => `<button class="tk122" data-act="rtickets">${TKI(27)} ${num('rtk')} <small>ticket${num('rtk') === 1 ? '' : 's'}</small><i>+</i></button>` });
+  const tkHead = () => `<button class="tk122" data-act="rtickets">${TKI(27)} ${num('rtk')} <small>ticket${num('rtk') === 1 ? '' : 's'}</small><i>+</i></button>`;
+  C.openRecruit121 = () => C.ui.open('Hire Coaches', recBody, { head: tkHead });
   A.recruit121 = () => C.openRecruit121();
   const what = x => /^hx_/.test(x.k) ? `${esc(BY[x.k.slice(3)].sur)}’s Hex${x.n > 1 ? 'es' : ''}` : x.k === 'cxp' ? 'Coach XP' : x.k === 'sbk' ? 'Skill books' : x.k === 'kitp' ? 'Kit parts' : `${GENR[x.k]} Hex${x.n > 1 ? 'es' : ''}`;
   const pic = x => /^hx_/.test(x.k) ? `<img src="${img(x.k.slice(3), 'p')}" alt="">` : GENR[x.k] ? C.genHexSVG(GENR[x.k], 54) : `<span class="ti122">${itemTile(x.k, null)}</span>`;
-  const gotBody = () => { const L = last, n = L.items.length, big = v => v >= 1000 ? fmt(v) : v; return `<div class="got122" data-act="nop"><h4>You got</h4><p>${n} hire${n > 1 ? 's' : ''}</p>
-      <div class="cards122 ${n === 1 ? 'one' : ''}">${L.items.map((x, i) => `<div class="cd122 ${RL[x.rar] || 'B'}" style="--d:${(i * .07).toFixed(2)}s"><div class="a">${pic(x)}</div><b>${x.k === 'cxp' || x.k === 'sbk' ? big(x.n) : '+' + x.n}</b><small>${what(x)}${x.bar ? ' · guaranteed' : ''}</small></div>`).join('')}</div>
+  const gotBody = () => { const L = last, n = L.items.length, big = v => v >= 1000 ? fmt(v) : v; return `<div class="got122 got25"><p>${n} hire${n > 1 ? 's' : ''}</p>
+      <div class="cards122 ${n === 1 ? 'one' : ''}">${L.items.map((x, i) => `<div class="cd122 ${RL[x.rar] || 'B'}" style="--d:${(i * .07).toFixed(2)}s"><div class="a">${pic(x)}${x.bar ? '<em class="gua25">Guaranteed</em>' : ''}</div><b>${x.k === 'cxp' || x.k === 'sbk' ? big(x.n) : '+' + x.n}</b><small>${what(x)}</small></div>`).join('')}</div>
       ${L.joined.map(k => `<div class="join122"><img src="${img(k, 'p')}" alt=""><div><small>New coach!</small><b>Coach ${esc(BY[k].sur)}</b><small>joins your staff</small></div><button class="btn blu122" data-act="gotview" data-v="${k}">View</button></div>`).join('')}
-      <div class="after122">${guar()}</div><div class="grow122"></div>
-      <div class="two122"><div><div class="c"></div><button class="btn blu122" data-act="back">Done</button></div><div><div class="c ${num('rtk') < 10 ? 'no' : ''}">${TKI(24)} 10 <em>of ${num('rtk')}</em></div><button class="btn grn122" data-act="rdraw" data-v="10">Again ×10</button></div></div></div>`; };
+      <div class="after122">${guar()}</div></div>`; };
   A.nop = () => { };
   A.gotview = k => { const c = ownC(k); C.ui.back(); if (c) C.openCoach(c.id); };
   A.rdraw = v => { const n = +v, r = C.recruit(n); if (r === 'tickets') return C.notAvail122(`Hire ×${n} needs <b>${n} ticket${n > 1 ? 's' : ''}</b>. You have <b>${num('rtk')}</b>.`, 'rtk');
-    last = r; if (C.ui.topTitle() === 'You got') C.ui.back(); C.ui.refresh(); C.ui.open('You got', gotBody, { modal: true }); C.render(); };
+    last = r; if (C.ui.topTitle() === 'You got') C.ui.back(); C.ui.refresh(); C.ui.open('You got', gotBody, { head: tkHead, bot: () => `<div class="bot25">${two()}</div>` }); C.render(); };
   // "Not available": what's missing and where to get more (QA-398, QA-387)
   C.notAvail122 = (txt, kind, title = 'Not available') => { const ev = C.curEvent && C.curEvent().th.id === 'coaching', bw = C.boostOn && C.boostOn();
     const rows = kind === 'hex' ? [['Hire Coaches', 'Hexes of a coach, or of any coach of a rarity', 'recruit'], ev && ['Coaching Event', 'Event milestones', 'event'], bw && ['Boost Week', 'Ultra Hexes at each milestone', 'boost'], ['Daily gift', 'From Coaches\' Office Lv 10', 'gift']]
@@ -425,13 +425,13 @@
   A.rtickets = () => C.notAvail122('', 'rtk', 'Get tickets');
   A.nago = v => { C.ui.closeAll(); if (v === 'recruit') C.openRecruit121(); else if (v === 'event') C.openEvents('event'); else if (v === 'gift') C.openMissions('daily'); else if (v === 'main') C.openMissions('main'); else C.openStoreAt(v === 'boost' ? 'boost' : 'items'); };
   A.rrates = () => C.ui.open('Hiring rates', () => `<div class="na122">${[['Ultra coach’s Hex', 2], ['Elite coach’s Hexes', 8], ['Pro coach’s Hexes', 12], ['Ultra Hex, any Ultra', 1], ['Elite Hex, any Elite', 5], ['Pro Hexes, any Pro', 10], ['Coach XP', 40], ['Skill books', 15], ['Kit parts', 7]].map(([n, p]) => `<div class="lr122"><span>${n}</span><b>${p}%</b></div>`).join('')}
-    <p>The newest Ultras get half of the Ultra chance. Hire ×10 always includes an Elite item or better. The first 50 hires give Coach Grant; after that, every 100 give 10 Hexes of one Ultra coach. Ultras you can hire now: ${inDrop().map(k => esc(BY[k].sur)).join(', ')}.</p></div>`, { popup: true });
+    <p>The newest Ultras get half of the Ultra chance. Hire ×10 always includes an Elite item or better. The first 50 hires give Coach Grant; after that, every 100 give 10 Hexes of one Ultra coach, enough to hire them. If you already have that coach, the Hexes go toward their stars. Ultras you can hire now: ${inDrop().map(k => esc(BY[k].sur)).join(', ')}.</p></div>`, { popup: true });
   // the Ultras on sale: the Store's Deals tab and each coach's own page
   C.coachDeals122 = () => { const L = onSale().filter(([k]) => k === 'navarro' ? !ownC(k) : true).sort((a, b) => b[1] - a[1]).slice(0, 2); if (!L.length) return ''; const r2 = L.map(([k]) => BY[k]);
     return `<h3 class="jh">Ultra coaches</h3>${r2.flatMap(r => [['cs_', '+ 2 stars', `85 Hexes of Coach ${r.sur}`], ['cb_', '', ownC(r.k) ? `10 Hexes of Coach ${r.sur}` : '10 Hexes: joins your staff']].map(([p, t, d]) => `<div class="dl122"><img src="${img(r.k, 'p')}" alt="" data-act="cgone" data-v="${r.k}"><div><b>Coach ${esc(r.sur)} ${t}</b>${d}</div>${C.pill(C.PACKS[p + r.k].price, 'buypack', p + r.k)}</div>`)).join('')}`; };
 
   // ---------- duty on Squad → Tactics (FEEDBACK 344) ----------
-  const oOpen = C.ui.open; C.ui.open = (t, f, o) => { if (t === 'Tactics' && typeof f === 'function') { const g = f; f = (...a) => g(...a).replace(/^(<div class="tac2">)/, `$1<div class="tacduty121"><b>Staff A</b>${duty()}<small>⚡ ${C.squadPower('A').toLocaleString()}</small></div>`); } return oOpen(t, f, o); };
+  const oOpen = C.ui.open; C.ui.open = (t, f, o) => { if (t === 'Tactics' && typeof f === 'function') { const g = f; f = (...a) => g(...a).replace(/^(<div class="tac2">(?:<div class="fit25">)?)/, `$1<div class="tacduty121"><b>Staff A</b>${duty()}<small>⚡ ${C.squadPower('A').toLocaleString()}</small></div>`); } return oOpen(t, f, o); };
 
   C.K121 = { card, BADGE, R_, myList, boost, shareOf, teamStyle, styleOfTeam, FULLP, sorted };   // for b123.js
 

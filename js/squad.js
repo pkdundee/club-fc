@@ -65,10 +65,10 @@
         return `<div class="sqtop19"><button class="frs15 ${low ? 'low' : ''}" data-act="rejuv">${C.DROP ? C.DROP(22) : ''}<span><b>Freshness · XI ${avg(xi)}% · Squad ${avg(fit)}%</b><small>${low ? `${low} player${low > 1 ? 's' : ''} under 60%: ` : ''}Team session, kits and rest</small></span><em>Rejuvenate ›</em></button><button class="gb18 blue tac19" data-act="tactics"><i class="xoi"></i>Tactics</button></div>`; })()}
       <div class="ptabs9">${(cv => [['all', 'All', sq.length, C.PRE_MIN], ['gk', 'GK', cv.gk, C.COVER.gk], ['def', 'DEF', cv.def, C.COVER.def], ['mid', 'MID', cv.mid, C.COVER.mid], ['att', 'ATT', cv.fwd, C.COVER.fwd]])(C.coverage(car)).map(([k, n, have, need]) => `<button class="${f9 === k ? 'on' : ''}" data-act="sqf" data-v="${k}">${n}<small class="${have < need ? 'short' : 'ok'}">${have}/${need}</small></button>`).join('')}</div>
       <div class="sqscroll" id="sqscroll">${(n => n.length ? `<div class="slimadv" data-act="advall">${n[0]}${n.length > 1 ? `<em class="advn">+${n.length - 1} tip${n.length > 2 ? 's' : ''}</em>` : ''}</div>` : '')(C.allAdvice())}${rare}
-      ${list.map(p => `<button class="prow" style="--mk:${p.inj ? '#dc2626' : ROLE[roles[p.id]][1]}" data-act="player" data-v="${p.id}">
-        <div class="av plain"><div class="face">${C.faceOf(p)}</div><span class="num">${p.num}</span>${p.inj ? '<span class="injx"></span>' : ''}</div>
+      ${list.map(p => `<button class="prow" style="--mk:${p.inj ? '#dc2626' : 'transparent'}" data-act="player" data-v="${p.id}">
+        <div class="av plain"><div class="face">${C.faceOf(p)}</div>${p.inj ? '<span class="injx"></span>' : ''}</div>
         <div class="pinfo"><b>${C.esc(p.fn)} ${C.esc(p.ln)}${car.captains.includes(p.id) ? ' <span class="cap">C</span>' : ''}${C.inDev(p.id) ? ' <span title="In training">🏋️</span>' : ''}${C.cardBadges ? C.cardBadges(p) : ''}${p.want && p.want !== p.num ? ` <span class="wantno" title="Wants to wear No. ${p.want}">wants No. ${p.want}</span>` : ''}</b>
-          <div class="tags">${selBadge(p, t, roles[p.id])}<span class="yr plain">${yrN[p.year]}</span>${STARS(p.stars)}${p.rs ? '<span class="sch" title="Medical redshirt: this season doesn\'t count">🩹 MRS</span>' : ''}</div>
+          <div class="tags">${selBadge(p, t, roles[p.id])}<span class="no25" title="Squad number">${p.num}</span><span class="yr plain">${yrN[p.year]}</span>${STARS(p.stars)}${p.rs ? '<span class="sch" title="Medical redshirt: this season doesn\'t count">🩹 MRS</span>' : ''}</div>
           <div class="pmatch">${C.topPositions(p).map(([x, v]) => `<i style="background:${C.FITPILL[C.fit(p, x)]}">${x}${v}</i>`).join('')}</div></div>
         <div class="rate3"><b>${p.rating}</b>${p.up > 0 ? `<span class="up">▲ +${p.up}</span>` : ''}<span class="cond" style="color:${C.condCol(p.energy)}">${C.condRing(p.energy, 13)} ${Math.round(p.energy)}%</span>${voiceFace(p)}</div></button>`).join('')}
       <p class="note" style="padding:0 16px">★ Development Stars come from completing training plans. Freshness drops when players play and comes back when they rest a match.</p></div></div>`;
@@ -94,14 +94,13 @@
     const car = C.car(), p = C.P(id); if (!p) return '<p class="note">This player has left.</p>';
     const col = C.college(), gk = p.pos === 'GK', A = C.attrsOf(p), q = C.inDev(id), rar = C.RARITY[p.rar];
     const acol = v => v >= 65 ? 'var(--fit5)' : v >= 55 ? 'var(--fit4)' : v >= 45 ? 'var(--fit3)' : v >= 30 ? 'var(--fit2)' : 'var(--fit1)';
-    const heroBg = gk ? 'radial-gradient(120% 90% at 50% 20%,#facc15 0%,#ca8a04 55%,#713f12 100%)' : `radial-gradient(120% 90% at 50% 20%,${C.shade(col.c1, .25)} 0%,${col.c1} 55%,${C.shade(col.c1, -.5)} 100%)`;
     const devHTML = q ? `<div class="card devnow"><span>🏋️</span><div><b>${q.focus.startsWith('pos:') ? 'Retraining: ' + q.focus.slice(4) : 'Training: ' + A[q.focus][1]}</b><small><span data-dtimer="${id}">${C.dur(C.remaining(q))}</span> left</small></div>
         <button class="btn sm2 go" data-act="devspeedpop" data-v="${id}">⏩ Speed up</button></div>`
       : `${C.capNote ? C.capNote(p) : ''}<button class="trainbtn" data-act="train" data-v="${id}"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 12h20M6 7v10M18 7v10M3.5 9.5v5M20.5 9.5v5" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Train</button>`;
     const P = C.portalOpen(), risk = P && P.risk[id], roleNow = C.roles()[id];
     const kept = C.promiseKept(p, roleNow);
     const extras = [p.acad && p.schol ? '📚 Academic aid' : '', p.cjob ? '💼 Campus job' : '', p.house ? '🏠 Housing help' : '', p.raise ? `📈 +${Math.round(p.raise * 100)}% next year` : ''].filter(Boolean);
-    return `${risk ? `<button class="riskbn" data-act="keep" data-v="${id}">🚪 Thinking about the portal: ${C.REASONS[risk.why][0]} ${C.REASONS[risk.why][2]}. <b>Try to keep</b></button>` : ''}<div class="phero" style="background:${heroBg}">
+    return `${risk ? `<button class="riskbn" data-act="keep" data-v="${id}">🚪 Thinking about the portal: ${C.REASONS[risk.why][0]} ${C.REASONS[risk.why][2]}. <b>Try to keep</b></button>` : ''}<div class="phero ph25" style="--kc:${kitOf(p).k1}">
         <div class="bignum">${p.num}</div><div class="phf">${C.faceOf(p)}${p.inj ? '<span class="injx"></span>' : ''}</div>
         <div class="phi"><b>${C.esc(p.fn)} ${C.esc(p.ln)}${car.captains.includes(id) ? ' <span class="cap big">C</span>' : ''}</b>
           <div class="pmatch">${C.topPositions(p).map(([x, v]) => `<i style="background:${C.FITPILL[C.fit(p, x)]}">${x}${v}</i>`).join('')}<span class="yr plain" style="border-color:rgba(255,255,255,.5);color:#fff">${yrN[p.year]}</span></div>

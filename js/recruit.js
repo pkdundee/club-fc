@@ -344,7 +344,7 @@
   function profileHTML(id) {
     const x = C.R(id); if (!x) return '<p class="note">This recruit is no longer available.</p>';
     const A = C.attrsOf(x), rar = C.RARITY[x.rar], src = SRC[x.src];
-    return `<div class="rhero" style="background:linear-gradient(160deg,${x.kit[0]},${C.shade(x.kit[0], -.45)})"><div class="rport">${rface(x, '10 0 100 100')}</div>
+    return `<div class="rhero rh25"><div class="rport">${rface(x, '10 0 100 100')}</div>
         <div class="nameplate"><b>${C.esc(x.fn)} ${C.esc(x.ln)}</b><div class="tags"><span class="pos ${C.POSGROUP(x.pos)}">${x.pos}</span><span class="yr plain" style="border-color:rgba(255,255,255,.5);color:#fff">${yrN[x.year]}</span><span class="rarp" style="background:${rar[1]}">${rar[0]}</span></div>
         <small class="hometown">${x.flag} ${C.esc(x.town)} · GPA ${x.gpa}</small><small class="hometown">${src[0]} ${src[1]}${x.from ? ' · from ' + C.esc(x.from) : ''}</small></div></div>
       <div class="kpis" style="margin-top:12px"><div class="kpi"><b class="${x.scouted ? '' : 'fz'}" style="${x.scouted ? '' : 'font-size:18px'}">${ratingTxt(x)}</b><small>Rating</small></div><div class="kpi"><b style="color:var(--fit5)">${x.scouted ? x.pot : '?'}</b><small>Potential</small></div>
