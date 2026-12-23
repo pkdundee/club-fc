@@ -49,6 +49,7 @@
   };
   // the items that cover the time left (rule 4), or null (kept for callers from 1.02)
   C.speedPlan = (kind, secs) => { const p = C.pickItems(kind, secs); return p.covers && Object.keys(p.plan).length ? p.plan : null; };
+  C.xnName26 = k => { const s = C.XN[k][1].replace(/^\d+(m|h) /, ''); return s.charAt(0).toUpperCase() + s.slice(1); };   // 1.26 (QA-448): the size is on the icon
   C.itemsValue = plan => Object.keys(plan).reduce((s, k) => s + C.coinsFor(C.XN[k][2] * 60) * plan[k], 0);
 
   // ---------- 5. the recommendation: 'free', 'items' or 'coins' ----------
@@ -58,7 +59,7 @@
     if (C.isFreeFinish(q)) return { rec: 'free', q };
     const secs = C.remaining(q), p = C.pickItems(kind, secs), coins = C.coinsFor(secs), gold = C.acct().gold, has = Object.keys(p.plan).length > 0;
     let rec = 'coins';
-    if (has && p.covers && (C.itemsValue(p.plan) <= coins || gold < coins)) rec = 'items';
+    if (has && p.covers) rec = 'items';   // 1.26 (QA-446): your items first whenever they cover the time; Coins have their own button
     else if (has && !p.covers && gold < coins) rec = 'items';
     return { rec, q, secs, pick: p, coins };
   };
@@ -100,7 +101,7 @@
         `<button class="spbtn gold ${gold < a.coins ? 'short' : ''}" data-act="spcoins"><span class="${gold < a.coins ? 'spshort' : ''}">${C.GEM} ${C.full(a.coins)}</span></button>`).replace('class="sprow"', `class="sprow${rec === 'coins' ? ' sprec' : ''}"`);
       const owned = C.speedKeys(kind).filter(k => C.meta().inv[k] > 0).sort((x, y) => mins(y) - mins(x) || (C.XN[x][3] === 'g') - (C.XN[y][3] === 'g'));
       const items = owned.map(k => { const n = C.batchN(k, rem);
-        return row(ico(k, lbl(mins(k))), C.esc(C.XN[k][1]), `Owned ${C.meta().inv[k]}`, `<span class="spbtns">${n > 1 ? `<button class="spbtn blue" data-act="spone" data-v="${k}|${n}">×${n}</button>` : ''}<button class="spbtn blue" data-act="spone" data-v="${k}|1">Use</button></span>`); }).join('');
+        return row(ico(k, lbl(mins(k))), C.esc(C.xnName26(k)), `Owned ${C.meta().inv[k]}`, `<span class="spbtns">${n > 1 ? `<button class="spbtn blue" data-act="spone" data-v="${k}|${n}">×${n}</button>` : ''}<button class="spbtn blue" data-act="spone" data-v="${k}|1">Use</button></span>`); }).join('');
       const recFirst = rec === 'coins' ? fin + inst : inst + fin;   // 1.13: the recommended option first
       return head + `<div class="sprows">${recFirst}${items || ''}</div>` + (owned.length ? '' : '<p class="note">No speed-up items for this. They come from Missions, events and the Store.</p>');
     }, { popup: true });
@@ -133,6 +134,14 @@
       C.acct().gold -= g2; C.fwEvent && C.fwEvent('speed'); cur = c; finishNow(); }); };
 
   // every speed-up entry point now goes through the popup (FEEDBACK 196): building Finish Now, research cards and slots, training
+  // 1.26 (QA-446): Finish Now in gold goes straight to the Coin confirmation, Speed Up in blue opens your speed-ups
+  C.finishCoins26 = (kind, key, done) => { const q = runningQ(kind, key); if (!q) return; const end = () => { const z = runningQ(kind, key); if (!z) return; z.end = C.now(); C.save(); done(); };
+    if (C.isFreeFinish(q)) return end(); const g = C.coinsFor(C.remaining(q)); if (C.acct().gold < g) return C.openMissing('coins', g);
+    C.confirmCoins(g, () => { C.ok2spend = 0; const q2 = runningQ(kind, key); if (!q2) return; if (C.isFreeFinish(q2)) return end(); const g2 = C.coinsFor(C.remaining(q2)); if (C.acct().gold < g2) return C.toast('Not enough Coins');
+      C.acct().gold -= g2; C.fwEvent && C.fwEvent('speed'); end(); }); };
+  C.twoBtns26 = (kind, key, fin, spd) => { const a = C.speedAdvice(kind, key); if (!a) return '';
+    if (a.rec === 'free') return `<div class="bt one"><button class="fin" data-act="${spd}" data-v="${key}"><span>Finish Now</span><em style="color:#15803d">Free</em></button></div>`;
+    return `<div class="bt"><button class="fin" data-act="${fin}" data-v="${key}"><span>Finish Now</span><em class="${C.acct().gold < a.coins ? 'short' : ''}">${C.GEM} ${C.full(a.coins)}</em></button><button class="upg" data-act="${spd}" data-v="${key}">Speed Up</button></div>`; };
   C.finishRunning = (kind, key, done) => { const q = runningQ(kind, key); if (!q) return;
     if (C.isFreeFinish(q)) { q.end = C.now(); C.save(); return done(); }
     C.openSpeedUp(kind, key, done); };

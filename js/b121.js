@@ -308,7 +308,7 @@
   const sorted = () => R.map((r, i) => ({ r, c: ownC(r.k), i })).sort((p, q) => !!q.c - !!p.c || (p.c ? (q.c.nw || 0) - (p.c.nw || 0) || C.coachPower(q.c) - C.coachPower(p.c) : ORDER[p.r.rar] - ORDER[q.r.rar]) || p.i - q.i);   // QA-400: by power alone, "New" first, coaches you don't have last
   const card = ({ r, c }) => { const h = num('hx_' + r.k);
     return `<button class="cc121 ${RL[r.rar]}${c ? '' : ' no'}" data-act="${c ? 'coach' : 'cgone'}" data-v="${c ? c.id : r.k}" aria-label="Coach ${esc(r.sur)}"><span class="im"><img src="${img(r.k, 'p')}" alt="" loading="lazy"></span>
-      <span class="cl">${BADGE('c_' + r.cls, 19)}</span>${c && c.nw ? '<span class="nw122">New</span>' : c && C.staffOf && C.staffOf(c.id) ? `<span class="sqb">${C.staffOf(c.id)}</span>` : ''}
+      <span class="cl">${BADGE('c_' + r.cls, 19)}</span>${c && c.nw ? '<span class="nw122">New</span>' : c && C.staffOf && C.staffOf(c.id) ? `<span class="stm123">${C.staffOf(c.id)}</span>` : ''}
       <span class="bd"><span class="lr">${BADGE('s_' + r.style, 20)}<b>${c ? 'Lv.' + c.level : h + '/10'}</b>${c && canTier(c) ? '<i class="dot122"></i>' : ''}</span><span class="cst">${BALLS(c || { ht: 0 }, 14)}</span></span></button>`; };
   let filt = 'All';   // QA-408
   A.cfilt = v => { filt = v; C.ui.refresh(); };

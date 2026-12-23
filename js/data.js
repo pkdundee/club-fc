@@ -112,7 +112,7 @@
       stats: l => [['🩺', 'Physio sessions', '+1 every 3 matches'], ['👥', 'Team sessions', '+1 every 3 matches']] },
     lab: { name: 'Performance Lab', icon: '🔬', owner: 'program', start: 0, mult: 1.15,
       desc: 'Sports science and data. Runs your Playbook research: a second research slot at Lv 10, and its level sets which Economy research you can start.',
-      stats: l => [['🔬', 'Research', l >= 10 ? '2 research slots' : 'Lv 10: a 2nd research slot'], ['📈', 'Economy research up to', 'Lv ' + l]] },   // 1.13: CP moved to the Coaches' Office   // 1.12: research speed moved into Research Time research
+      stats: l => [['🔬', 'Research slots', l >= 10 ? '2' : '1', l < 9 ? '2nd slot at Lv 10' : ''], ['📈', 'Economy research up to', 'Lv ' + l]] },   // 1.13: CP moved to the Coaches' Office   // 1.12: research speed moved into Research Time research
     recruit: { name: 'Recruiting Office', icon: '✉️', owner: 'program', start: 0, mult: 1.15,
       desc: 'More applications and more campus jobs to offer recruits. (Sharper scouting: Scouting Accuracy research.)',   // 1.14 boosts rule
       stats: l => [['📨', 'Applications / day', 3 + l], ['💼', 'Campus job places', 2 + Math.floor(l / 3)]] },

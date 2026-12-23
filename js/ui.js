@@ -9,7 +9,7 @@
 
   // Open a page or popup. render() returns its body HTML and is re-run on refresh (live timers).
   C.ui.open = (title, render, opts = {}) => {
-    stack.push({ title, render, mode: modeOf(title, opts), foot: opts.foot, noBack: opts.noBack, head: opts.head, sub: opts.sub, bot: opts.bot });
+    stack.push({ title, render, mode: modeOf(title, opts), foot: opts.foot, noBack: opts.noBack, onEsc: opts.onEsc, head: opts.head, sub: opts.sub, bot: opts.bot });
     try { history.pushState({ cfcSheet: stack.length }, ''); } catch (e) { /* file:// */ }
     draw();
   };
@@ -52,7 +52,7 @@
   }
 
   // Android Back / browser back closes the top pop-up
-  window.addEventListener('popstate', () => { if (stack.length) { stack.pop(); draw(true); } });
+  window.addEventListener('popstate', () => { if (stack.length) { const e = stack.pop(); if (e.onEsc) e.onEsc(); draw(true); }   /* 1.26: the phone's back button leaves Team Changes as Cancel does */ });
 
   let tt;
   // Nothing spends on a single tap: preview what it does and what it costs, then confirm (playtest round 3)

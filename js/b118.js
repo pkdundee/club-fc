@@ -262,7 +262,7 @@
   const avgOf = s => { const xs = snapXI(s); return xs.length ? Math.round(xs.reduce((a, o) => a + o.p.rating, 0) / xs.length) : 0; };
   function teamCard(E) { const col = C.college(), s = E ? E.snap : snapOrNow(), co = snapCoaches(s);
     const seed = E ? E.seed : null;
-    return `<div class="team18" style="--c1:${col.c1}"><div class="tmh">${crest(col, 62)}<div class="tmn"><b>${esc(col.short)}</b><small>${esc(col.mascot || '')}</small><span class="pw18"><i class="ppi"></i>${C.programPower().toLocaleString()}</span></div>
+    return `<div class="team18" style="--c1:${C.deep26(col.c1, '#ffffff')}"><div class="tmh">${crest(col, 62)}<div class="tmn"><b>${esc(col.short)}</b><small>${esc(col.mascot || '')}</small><span class="pw18"><i class="ppi"></i>${C.programPower().toLocaleString()}</span></div>
       ${seed ? `<span class="seed18"><small>Seed</small>${seed}<small>of 16</small></span>` : ''}</div>
       <div class="tmb"><div class="tml">${miniXI(s)}<span class="fm">${s.form} · ${C.MENTALITY[s.ment]} · avg ${avgOf(s)}</span></div><div class="tmc">${co.slice(0, 4).map(c => hero(c, false)).join('')}</div></div>
       <div class="tmf"><small>🔒 Change it until <b>${PLAY_TXT}</b> each match day</small><button class="gb18 blue sm" data-act="tnteam">Edit team</button></div></div>`; }

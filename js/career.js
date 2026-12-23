@@ -95,7 +95,7 @@
   C.openMove = idx => { invite = []; C.ui.open('Who comes with you?', () => {
     const car = C.car(), o = car.offers[idx], c = C.COLLEGES[o.college], cand = car.squad.filter(p => p.year < 4).sort((a, b) => b.rating - a.rating);
     return `<p class="note" style="margin-top:0">Invite up to 5 players to follow you to ${C.esc(c.short)} through the portal. Each decides for themselves. Seniors are graduating.</p>
-      ${cand.map(p => { const on = invite.includes(p.id); return `<button class="pkrow ${on ? 'sel' : ''}" data-act="invite" data-v="${p.id}"><div class="pkf">${C.faceOf(p)}</div><div class="pki"><b>${C.esc(p.fn)} ${C.esc(p.ln)}</b><small><span class="pchip" style="background:var(--school)">${p.pos}</span> ${['', 'Fr', 'So', 'Jr'][p.year]} · ${on ? '✔ Invited' : 'Likely: ' + Math.round(C.followChance(p, o) * 100) + '%'}</small></div><b class="pkr">${p.rating}</b></button>`; }).join('')}
+      ${cand.map(p => { const on = invite.includes(p.id); return `<button class="pkrow ${on ? 'sel' : ''}" data-act="invite" data-v="${p.id}"><div class="pkf">${C.faceOf(p)}</div><div class="pki"><b>${C.esc(p.fn)} ${C.esc(p.ln)}</b><small><span class="pchip" style="background:var(--school);color:var(--ons)">${p.pos}</span> ${['', 'Fr', 'So', 'Jr'][p.year]} · ${on ? '✔ Invited' : 'Likely: ' + Math.round(C.followChance(p, o) * 100) + '%'}</small></div><b class="pkr">${p.rating}</b></button>`; }).join('')}
       <button class="btn full pri" data-act="domove" data-v="${idx}" style="margin-top:12px">🚚 Move to ${C.esc(c.short)} (${invite.length} invited)</button>`; }); };
 
   // career panel for the AD office / season end

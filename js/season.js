@@ -344,7 +344,9 @@
 
   // ================= Season tab =================
   let view = 'fix';
-  C.setSeasonView = v => { view = v; C.render(); };
+  const openR = new Set();   // 1.26: rounds whose other results are open
+  C.setSeasonView = v => { view = v; C.render(); }; C.seasonHome26 = () => { view = 'fix'; openR.clear(); };
+  C.ACTS.rnd26 = v => { openR.has(+v) ? openR.delete(+v) : openR.add(+v); C.render(); };
   // 1.06 (QA-81): your strength against theirs. Your XI's average rating (the same scale as a college's team rating)
   C.xiRating = (car = C.car()) => { if (!car || !car.squad || !car.squad.length) return car ? car.job.rating : 42;
     let ids = []; try { if (car === C.car() && car.tac) ids = (car.tac.xi || []).filter(Boolean); } catch (e) { }
@@ -355,15 +357,15 @@
   C.seasonHTML = () => {
     const car = C.car(), S = C.sea(), col = C.college(), T = C.table();
     const nm = i => S.teams[i].name, crest = (i, s = 26) => { const t = S.teams[i]; return C.crestSVG(t.c1, t.c2, t.abbr.slice(0, 2), s); };
-    let body = '';
-    if (view === 'fix') {
-      const mds = [...new Set(S.fx.map(f => f.md))];
-      body = mds.map(md => { const f = S.fx.find(x => x.md === md && (x.h === 0 || x.a === 0)); const others = S.fx.filter(x => x.md === md && x !== f);
-        const label = (f || S.fx.find(x => x.md === md)) ? (C.fxLabel(f || S.fx.find(x => x.md === md)).long) : 'Match ' + md;
-        const row = x => { const me = x.h === 0 || x.a === 0, done = x.hs != null; const res = done && me ? (x.h === 0 ? Math.sign(x.hs - x.as) : Math.sign(x.as - x.hs)) || (x.pens ? (x.h === 0 ? Math.sign(x.pens[0] - x.pens[1]) : Math.sign(x.pens[1] - x.pens[0])) * .5 : 0) : null;
-          return `<button class="fxrow ${me ? 'me' : ''}" ${done && me && S.reports[x.md] ? `data-act="report" data-v="${x.md}"` : !done && me && md === S.md && C.myFixture() === x ? 'data-act="prematch"' : ''}><span class="ft">${crest(x.h, 22)}<b>${C.esc(nm(x.h))}</b></span><span class="fs ${res == null ? '' : res > 0 ? 'w' : res < 0 ? 'l' : 'd'}">${done ? `${x.hs}–${x.as}${x.pens ? `<small>p ${x.pens[0]}–${x.pens[1]}</small>` : ''}` : md === S.md && me ? 'Next' : 'v'}</span><span class="ft r"><b>${C.esc(nm(x.a))}</b>${crest(x.a, 22)}</span>${me && !done ? C.oppRatingChip(S.teams[x.h === 0 ? x.a : x.h].rating) : ''}</button>`; };
-        return `<div class="fxmd ${md === S.md ? 'fxnow' : ''}"><h4>${label}</h4>${f ? row(f) : ''}${others.length ? `<details><summary>Other results</summary>${others.map(row).join('')}</details>` : ''}</div>`; }).join('');
-    }
+    let body = ''; const mine = S.fx.filter(f => f.h === 0 || f.a === 0), oppOf = f => S.teams[f.h === 0 ? f.a : f.h], isDone = f => f.hs != null;
+    const line = (f, act, end, cls = '') => `<button class="fr26 ${cls}" ${act}><small>${C.fxLabel(f).short}</small>${crest(f.h === 0 ? f.a : f.h, 28)}<b>${C.esc(oppOf(f).name)}</b>${end}</button>`, ha = f => `<span class="ha">${f.n ? 'Neutral' : f.h === 0 ? 'Home' : 'Away'}</span>`;
+    if (view === 'fix') { const up = mine.filter(f => !isDone(f)).sort((a, b) => a.md - b.md), nx = C.myFixture();   // 1.26 (QA-463): the next match first; played ones are in Results
+      body = up.length ? `<div class="h26">Upcoming</div>${up.map(f => line(f, f === nx ? 'data-act="prematch"' : 'tabindex="-1"', C.oppRatingChip(oppOf(f).rating) + ha(f), f === nx ? 'nx' : '')).join('')}` : ''; }
+    if (view === 'res') { const mds = [...new Set(S.fx.filter(isDone).map(f => f.md))].sort((a, b) => b - a);
+      const pens = (f, me) => f.pens ? `<em>p ${me && f.h !== 0 ? f.pens[1] + '–' + f.pens[0] : f.pens[0] + '–' + f.pens[1]}</em>` : '';
+      body = `${C.streakHTML ? `<div style="margin-top:12px">${C.streakHTML()}</div>` : ''}${mds.length ? '<div class="h26">Latest first</div>' : '<p class="note" style="text-align:center;margin-top:18px">No matches played yet.</p>'}${mds.map(md => { const f = mine.find(x => x.md === md && isDone(x)), oth = S.fx.filter(x => x.md === md && x !== f && isDone(x)), on = openR.has(md);
+        const g = f && (f.h === 0 ? [f.hs, f.as] : [f.as, f.hs]), w = f && (Math.sign(g[0] - g[1]) || (f.pens ? Math.sign(f.pens[0] - f.pens[1]) * (f.h === 0 ? 1 : -1) : 0));
+        return `<div class="fw26">${f ? line(f, S.reports[md] ? `data-act="report" data-v="${md}"` : 'tabindex="-1"', `${ha(f)}<span class="sc26 ${w > 0 ? 'w' : w < 0 ? 'l' : 'd'}">${g[0]}–${g[1]}${pens(f, true)}</span>`) : `<button class="fr26 nr" data-act="rnd26" data-v="${md}"><b>${C.fxLabel(oth[0]).long}</b></button>`}${oth.length ? `<button class="ch26 ${on ? 'on' : ''}" data-act="rnd26" data-v="${md}" aria-label="Other results in this round">${on ? '▴' : '▾'}</button>` : '<i></i>'}${on ? `<div class="ot26">${oth.map(x => `<div><span>${C.esc(nm(x.h))}</span><b>${x.hs}–${x.as}${x.pens ? ` (${x.pens[0]}–${x.pens[1]} p)` : ''}</b><span>${C.esc(nm(x.a))}</span></div>`).join('')}</div>` : ''}</div>`; }).join('')}`; }
     if (view === 'table') body = `<div class="card tbl2"><div class="tr2 th"><span>#</span><span></span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>
       ${T.map((t, i) => `<div class="tr2 ${t.i === 0 ? 'me' : ''} ${i === 3 ? 'cut' : ''} ${i < 4 ? 'top4' : ''}"><span>${i + 1}</span><span class="tn">${crest(t.i, 18)}<em>${C.esc(nm(t.i))}</em></span><span>${t.p}</span><span>${t.w}</span><span>${t.d}</span><span>${t.l}</span><span>${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga}</span><b>${t.pts}</b></div>`).join('')}
       <p class="note">Top 4 reach the conference tournament.${car.tier > 1 ? ` 1st and 2nd are promoted (${C.BUILDINGS.hq.name} Lv ${C.TIER_GATE[car.tier - 1]} needed); 3rd and 4th go to the play-off.` : ''} 1st plays in the National Championship.</p></div>`;
@@ -380,9 +382,9 @@
         return N.reached ? `<div class="card" style="background:${N.reached === 'champ' ? '#fef3c7' : '#e0f2fe'};color:#0c4a6e;font-weight:800;margin:6px 0">🇺🇸 National Championship: you ${lab}<br><small>+${C.full(N.prize)} Booster $ · +${N.rep} Reputation${N.reached === 'champ' ? ' · a trophy for Your college' : ''}</small></div>`
           : N.champName ? `<p class="note">🇺🇸 National champions: <b>${C.esc(N.champName)}</b>.</p>` : ''; })() : ''}
       ${S.end.aiUpName && !S.end.promo ? `<p class="note">📰 ${C.esc(S.end.aiUpName)} were promoted.</p>` : ''}${C.careerCardHTML()}<button class="btn full pri" data-act="nextseason">Start Season ${S.n + 1}${C.portalOpen() ? ' (closes the window)' : ''}</button></div>` : '';
-    return `<div class="view scrolly">${C.topBar(true)}<div class="phdr9 tall"><div class="row1"><div><b>Matchday</b><small>Season ${S.n} · ${C.tierLabel().replace(/^FCSA /, '')} · ${C.esc(S.conf)} · ${S.end ? 'Finished' : C.table()[0].p ? C.ord(C.myPos()) : 'Preseason'} · ${car.adConf >= 60 ? '😀' : car.adConf >= 40 ? '🙂' : car.adConf >= 25 ? '😐' : '😟'} Director</small></div></div></div>
-      <div class="homebn">${C.gamedayHTML()}</div>${C.cycleMatchdayHTML ? `<div class="cymd">${C.cycleMatchdayHTML()}</div>` : ''}<button class="mapbn" data-act="collegemap" data-v=""><span>🗺</span><div><b>College Map</b><small>${C.COLLEGES.length} programs across 5 tiers</small></div><em>›</em></button>${C.streakHTML ? `<div style="margin:10px 16px 0">${C.streakHTML()}</div>` : ''}${calStrip()}${formCard()}
-      ${endCard}<div class="filters">${[['fix', '📅 Fixtures'], ['table', '📊 Table'], ['stats', '⭐ Stats']].map(([k, n]) => `<button class="f ${view === k ? 'on' : ''}" data-act="seav" data-v="${k}">${n}</button>`).join('')}</div>
-      <div style="padding:0 16px 16px">${body}</div></div>`;
+    // 1.26 (QA-463; MATCHDAY_MOCKUP_v1): the standard tabs stay at the top; the College Map is on the Water Tower
+    const stage = { pre: 'Pre-season', reg: 'Regular season', post: 'Postseason', off: 'Offseason' }[C.phaseNow ? C.phaseNow() : 'reg'];
+    return `<div class="view scrolly sea26"><div class="top26">${C.topBar(true)}<div class="phdr9 tall"><b>Matchday</b><small>Season ${S.n} · ${C.tierLabel().replace(/^FCSA /, '')} · ${C.esc(S.conf)} · ${stage}</small></div>${C.tabs122([['fix', 'Fixtures'], ['res', 'Results'], ['table', 'Table'], ['stats', 'Stats']], view, 'seav')}</div>
+      <div class="bd26" data-k="${view}">${view === 'fix' ? `<div class="homebn">${C.gamedayHTML()}</div>${endCard}${C.cycleMatchdayHTML ? `<div class="cymd">${C.cycleMatchdayHTML()}</div>` : ''}${formCard()}${calStrip()}` : ''}<div class="ls26" ${view === 'table' || view === 'stats' ? 'style="padding-top:12px"' : ''}>${body}</div></div></div>`;
   };
 })(window.CFC);

@@ -176,6 +176,6 @@
   // ================= Matchday: the phase strip, the deadline, the postseason card and the bracket =================
   // inside the Matchday page, under the next-match card (1.07)
   C.cycleMatchdayHTML = () => { const car = C.car(), Se = car.sea; if (!Se) return ''; const ph = Se.phase, Rr = Se.R || 14;
-    return C.phaseStripHTML() + ((ph === 'tourn' || ph === 'po' || ph === 'nat') || (ph === 'reg' && Se.md >= Rr - 1) ? C.postCardHTML() : '') + (Se.nat ? C.bracketHTML() : ''); };
+    return ((ph === 'tourn' || ph === 'po' || ph === 'nat') || (ph === 'reg' && Se.md >= Rr - 1) ? C.postCardHTML() : '') + (Se.nat ? C.bracketHTML() : ''); };
   const oGd = C.gamedayHTML; if (oGd) C.gamedayHTML = () => C.deadlineHTML() + oGd();
 })(window.CFC);

@@ -169,11 +169,11 @@
     // 1.13.02 (QA-265): one bubble per research queue and per training slot: ready (tick), running (timer), idle ("!")
     if (k === 'lab' && C.pbSlots) { const q = car.pbq || [], n = Math.max(C.pbSlots(), q.length), out = [];
       for (let i = 0; i < n; i++) { const r = C.laneItem ? C.laneItem(q, i) : q[i]; out.push(!r ? { kind: 'residle', act: 'bpop', v: 'playbook' } : r.end <= C.now() ? { kind: 'resready', act: 'pbready', v: '' } : { kind: 'resrun', act: 'bpop', v: 'playbook' }); }
-      return out; }
+      return C.rot26(out); }
     if (k === 'training' && (car.pre || !C.devOpenSlots)) return null;   // 1.13.03 (QA-287): no training before the season starts
     if (k === 'training' && C.devOpenSlots) { const q = car.devq || [], n = Math.max(C.devOpenSlots(), q.length), out = [];
       for (let i = 0; i < n; i++) { const r = q[i]; out.push(!r ? { kind: 'trainidle', act: 'trainpage', v: '' } : { kind: 'trainrun', act: 'trainpage', v: '' }); }
-      return out; }
+      return C.rot26(out); }
     if (k === 'med') { const M = C.medState(); if (C.teamN() > 0 && C.teamTired && C.teamTired()) return { kind: 'session', act: 'bpop', v: 'medical' }; }
     if (k === 'kitroom' && C.kitReady && C.kitReady()) return { kind: 'gear', act: 'bpop', v: 'kitroom' };
     return null; };

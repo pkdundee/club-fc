@@ -44,7 +44,7 @@
     const read = e.injured ? 'Injured: change them now' : en < 45 ? 'Out on their feet: a good one to change' : en < 60 && r < 6.5 ? 'Tiring, quiet game: a good one to change' : r >= 7.2 ? 'Playing well: worth keeping' : en < 60 ? 'Tiring, but playing their part' : 'Doing a job: fine to keep';
     const mo = Math.round(e.p.morale), mc = mo >= 75 ? 'pfok' : mo >= 45 ? 'pfwarn' : 'pfbad';
     return `${C.pfHead(e.p, e.slot.pos)}
-      <div class="pfgrid"><div><small>Freshness now</small><b class="${en < 45 ? 'pfbad' : en < 60 ? 'pfwarn' : 'pfok'}">${C.kDrop ? C.kDrop(15) : ""} ${en}%</b></div><div><small>Health</small>${e.injured ? '<b class="pfbad">🩹 Injured</b>' : e.knock ? '<b class="pfwarn">🤕 A knock</b>' : '<b class="pfok">✔ Fit</b>'}</div>
+      <div class="pfgrid"><div><small>Freshness now</small><b class="${en < 45 ? 'pfbad' : en < 60 ? 'pfwarn' : 'pfok'}">${C.kDrop ? C.kDrop(15) : ""} ${en}%</b></div><div><small>Health</small>${e.injured ? '<b class="pfbad">' + C.INJX(16) + ' Injured</b>' : e.knock ? '<b class="pfwarn">' + C.INJX(16) + ' A knock: 12% weaker</b>' : '<b class="pfok">✔ Fit</b>'}</div>
         <div><small>Morale</small><b class="${mc}">${C.kMorale ? C.kMorale(mo, 16) : ''} ${mo}</b></div><div><small>This match</small><b class="pfbig">⭐ ${C.matchRatingOf(m, e)}</b><em>${s.g || 0} G · ${s.a || 0} A · ${s.sh || 0} shots</em><em>${s.pa ? Math.round(s.pc / s.pa * 100) + '% passing · ' : ''}${s.tk || 0} tackles${e.bin || s.yc ? ' · 🟨' : ''}</em></div></div>
       <p class="pfv">📋 ${read}</p>`; };
 

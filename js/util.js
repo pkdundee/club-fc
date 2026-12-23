@@ -33,6 +33,12 @@ window.CFC = window.CFC || {};
   C.GEM = '<i class="coin"></i>';  // the premium currency (Coins), drawn the same way everywhere
   C.crestSVG = (c1, c2, letters, size = 40) => `<svg viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true"><path d="M20 2 L37 8 V20 C37 30 29 36 20 39 C11 36 3 30 3 20 V8 Z" fill="${c1}" stroke="${c2}" stroke-width="2.5"/><path d="M20 7 L32 11 V20 C32 27 26 32 20 34 C14 32 8 27 8 20 V11Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1"/><text x="20" y="25" text-anchor="middle" font-family="Graduate,serif" font-size="${letters.length > 2 ? 10 : 12}" fill="#fff">${letters}</text><path d="M12 30 Q20 26 28 30" stroke="${c2}" stroke-width="2" fill="none"/></svg>`;
 
+  // 1.26 (QA-455): one rule for school colors: they fill shapes; text on them is white or navy, whichever reads (WCAG contrast)
+  const L26 = h => { const n = parseInt(String(h).replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3'), 16), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(n >> 16 & 255) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); };
+  C.contrast26 = (a, b) => { const x = L26(a), y = L26(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  C.ink26 = bg => C.contrast26('#ffffff', bg) >= 3.6 ? '#ffffff' : '#0f172a';
+  // a school color used as text (or behind white text): the same hue, darkened until it reads
+  C.deep26 = (h, on = '#edf2fb') => { let n = parseInt(String(h).slice(1), 16), c = [n >> 16 & 255, n >> 8 & 255, n & 255], s = h; for (let i = 0; i < 40 && C.contrast26(s, on) < 4.6; i++) { c = c.map(v => v * .94); s = '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); } return s; };
   C.ringSVG = (pct, col, size = 54, w = 4) => { const r = (size - w) / 2, c = 2 * Math.PI * r;
     return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="${w}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${c * C.clamp(pct, 0, 1)} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg>`; };
 

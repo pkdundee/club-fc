@@ -124,12 +124,12 @@
   const MASCOT = { Jackrabbits: '🐇', Crawdads: '🦞', Pheasants: '🐓', Miners: '⛏️', Ridgebacks: '🐗', Gulls: '🕊️', Roadrunners: '🐦', Herons: '🦩', Cranes: '🦢', Bobcats: '🐈', Prospectors: '💰', Mariners: '⚓' };
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   C.crestSVG = (c1, c2, letters, size = 40) => {
-    const h = hash(letters + c1 + c2), shape = SHAPES[h % SHAPES.length], pat = (h >> 3) % 5, k = 'cr' + (uid++);
+    const h = hash(letters + c1 + c2), shape = SHAPES[h % SHAPES.length], pat = (h >> 3) % 5, k = 'cr' + (uid++), ink = C.ink26(c1) === '#ffffff' ? `fill="#fff" stroke="${C.shade ? C.shade(c1, -.5) : '#000'}"` : 'fill="#0f172a" stroke="#fff"';   // 1.26 (QA-455)
     const col = C.COLLEGES && C.COLLEGES.find(c => c.c1 === c1 && c.abbr.startsWith(letters)), mascot = col && size >= 44 ? MASCOT[col.mascot] : '';
     const patt = [ '', `<path d="M3 22 L20 12 L37 22 V28 L20 18 L3 28Z" fill="${c2}" opacity=".9"/>`, `<rect x="15" y="0" width="10" height="40" fill="${c2}" opacity=".85"/>`, `<path d="M0 6 L40 34 V42 L0 14Z" fill="${c2}" opacity=".85"/>`, `<rect x="20" y="0" width="20" height="20" fill="${c2}" opacity=".85"/><rect x="0" y="20" width="20" height="20" fill="${c2}" opacity=".85"/>` ][pat];
     return `<svg class="crest" viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true"><defs><clipPath id="${k}"><path d="${shape}"/></clipPath><linearGradient id="${k}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
       <path d="${shape}" fill="${c1}"/><g clip-path="url(#${k})">${patt}<rect width="40" height="40" fill="url(#${k}g)"/></g><path d="${shape}" fill="none" stroke="${c2}" stroke-width="2.5"/>
-      ${mascot ? `<circle cx="20" cy="15" r="7.5" fill="#fff" opacity=".92"/><text x="20" y="18.3" text-anchor="middle" font-size="9">${mascot}</text><text x="20" y="32" text-anchor="middle" font-family="Graduate,serif" font-size="8" fill="#fff" stroke="${C.shade ? C.shade(c1, -.5) : '#000'}" stroke-width=".6" paint-order="stroke">${letters}</text>`
-      : `<text x="20" y="25" text-anchor="middle" font-family="Graduate,serif" font-size="${letters.length > 2 ? 10 : 12}" fill="#fff" stroke="${C.shade ? C.shade(c1, -.5) : '#000'}" stroke-width=".8" paint-order="stroke">${letters}</text>`}</svg>`;
+      ${mascot ? `<circle cx="20" cy="15" r="7.5" fill="#fff" opacity=".92"/><text x="20" y="18.3" text-anchor="middle" font-size="9">${mascot}</text><text x="20" y="32" text-anchor="middle" font-family="Graduate,serif" font-size="8" ${ink} stroke-width=".6" paint-order="stroke">${letters}</text>`
+      : `<text x="20" y="25" text-anchor="middle" font-family="Graduate,serif" font-size="${letters.length > 2 ? 10 : 12}" ${ink} stroke-width=".8" paint-order="stroke">${letters}</text>`}</svg>`;
   };
 })(window.CFC);

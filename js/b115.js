@@ -124,7 +124,8 @@
 
   // ================= 1.15.02 (QA-336): a GOAL announcement on the pitch =================
   C.goalFlash = (e, T, mine) => { const w = document.querySelector('.pitchw'); if (!w) return; const d = document.createElement('div');
-    d.className = 'goal15' + (mine ? ' mine' : ''); d.style.setProperty('--c1', T.c1 || '#16a34a'); d.style.setProperty('--c2', T.c2 || '#fff');
+    d.className = 'goal15' + (mine ? ' mine' : ''); d.style.setProperty('--c1', T.c1 || '#16a34a'); d.style.setProperty('--c2', T.c2 || '#fff'); d.style.color = C.ink26(T.c1 || '#16a34a');   // 1.26 (QA-455)
+   
     d.innerHTML = `<b>GOAL!</b><small>${C.esc(e.who ? e.who.p.fn[0] + '. ' + e.who.p.ln : '')} · ${C.esc(T.abbr || T.short || '')}</small>`;
     w.appendChild(d); setTimeout(() => d.remove(), 2600); };
 })();

@@ -32,7 +32,7 @@
   function seasonCard() {
     const S = C.sea(), t = C.table().find(x => x.i === 0) || { p: 0, w: 0, d: 0, l: 0, pts: 0, form: [] }, form = (t.form || []).slice(-5);
     const pos = S.end ? C.ord(S.end.pos) : t.p ? C.ord(C.myPos()) : '—';
-    return `<div class="card sec19"><h4>Season ${S.n} · ${esc(S.conf)} <button class="lk19" data-act="tab" data-v="season">Table ›</button></h4>
+    return `<div class="card sec19"><h4>Season ${S.n} · ${esc(S.conf)} <button class="lk19" data-act="sttable26">Table ›</button></h4>
       <div class="ssn19"><div><b>${pos}</b><small>Position</small></div><div><b>${t.p}</b><small>Played</small></div><div><b>${t.w}-${t.d}-${t.l}</b><small>W-D-L</small></div><div><b>${t.pts}</b><small>Points</small></div></div>
       ${form.length ? `<div class="form19">${form.map(r => `<i class="${r === 'W' ? 'fw' : r === 'L' ? 'fl' : 'fd'}">${r}</i>`).join('')}</div>` : ''}</div>`;
   }
@@ -56,6 +56,6 @@
 
   C.standingHTML19 = () => {
     const h = C.programInfoHTML(), k = h.indexOf('<div class="card powhd">'), top = k > 0 ? h.slice(0, k) : '', rest = k > 0 ? h.slice(k) : h;
-    return `<div class="st19">${top}${fcsaCard()}${seasonCard()}${boardCard()}<h3 class="jh">Program Power and facts</h3>${rest}</div>`; };
+    return `<div class="st19">${top}<button class="mapbn" data-act="collegemap" data-v=""><span>🗺</span><div><b>College Map</b><small>${C.COLLEGES.length} programs across 5 divisions</small></div><em>›</em></button>${fcsaCard()}${seasonCard()}${boardCard()}<h3 class="jh">Program Power and facts</h3>${rest}</div>`; };
   C.openProgramInfo = () => C.ui.open('Program standing', C.standingHTML19);
 })(window.CFC);

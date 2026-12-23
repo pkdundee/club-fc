@@ -106,7 +106,7 @@
         <div class="tkm"><span class="tp">${L[i]}</span><span class="tr">${C.posRating(p, s[0])}</span></div></div>`; }).join('');
     const row = (p, chip, chipCol, rating, slot) => `<button class="lrw" data-act="${slot != null ? 'pick' : 'player'}" data-v="${slot != null ? slot : p.id}">
         <span class="lchip" style="background:${chipCol}">${chip}</span><span class="lnm">${C.esc(p.fn[0] + '. ' + p.ln)}${C.badges(p)}</span><b class="lrt">${rating}</b>
-        <span class="ltop">${C.topPositions(p).map(([x, v]) => `<i style="background:${PILL[C.fit(p, x)]}">${x}${v}</i>`).join('')}</span><span class="lfr" style="color:${fcol(p.energy)}">${ring(p.energy)} ${Math.round(p.energy)}%</span></button>`;
+        <span class="ltop">${C.topPositions(p).filter(([x]) => slot == null || !F[slot] || x !== F[slot][0]).map(([x, v]) => `<i style="background:${PILL[C.fit(p, x)]}">${x}${v}</i>`).join('')}</span><span class="lfr" style="color:${fcol(p.energy)}">${ring(p.energy)} ${Math.round(p.energy)}%</span></button>`;
     const list = F.map((s, i) => { const p = C.P(t.xi[i]); return p ? row(p, L[i], PILL[C.fit(p, s[0])], C.posRating(p, s[0]), i) : `<button class="lrw" data-act="pick" data-v="${i}"><span class="lchip" style="background:${PILL[0]}">${L[i]}</span><span class="lnm">Empty: tap to pick</span></button>`; }).join('')
       + t.bench.map((id, i) => row(C.P(id), 'SUB', '#64748b', C.P(id).rating, 'b' + i)).join('')
       + car.squad.filter(p => !t.xi.includes(p.id) && !t.bench.includes(p.id)).sort((a, b) => b.rating - a.rating).map(p => row(p, 'RES', '#334155', p.rating, null)).join('');

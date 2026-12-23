@@ -7,11 +7,11 @@
     // white text must always read on the action color: a pale second color (cream, white, sky) is swapped for the main color,
     // or a strong orange if both are pale (9q, FEEDBACK 80)
     const lum = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
-    if (col) { r.setProperty('--school', col.c1); r.setProperty('--ons', lum(col.c1) > .6 ? '#0f172a' : '#fff');   // 1.25 (QA-427): text on the school color
+    if (col) { r.setProperty('--school', col.c1); r.setProperty('--ons', C.ink26(col.c1)); r.setProperty('--schoolT', C.deep26(col.c1)); r.setProperty('--school2T', C.deep26(col.c2)); r.setProperty('--schoolD', C.deep26(col.c1, '#ffffff'));   // 1.25 (QA-427): text on the school color
        r.setProperty('--school2', lum(col.c2) > .55 ? (lum(col.c1) < .5 ? col.c1 : '#ea580c') : col.c2); } };
 
   let e2 = null;
-  C.BUILD = 'SoccerU 1.25 · 22 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
+  C.BUILD = 'SoccerU 1.26 · 23 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
   // actions that spend something: show a preview first, act only once confirmed
   const NEEDS_OK = { signjob: 1, firstpick: 1, buyweekly: 1, buydeal: 1, buy: 1, buypack: 1, cmanual: 1, clic: 1, ctrait: 1, treatc: 1, buykitc: 1, teamsess: 1, chire: 1 };
   function preview(a, v) {
@@ -46,7 +46,7 @@
     if (C.drawerOpen && a !== 'drawer' && a !== 'drawertab') { C.drawerOpen = false; const d = C.$('.drawer'); if (d) d.remove(); }   // any action from the drawer closes it
     if (C.ACTS[a]) return C.ACTS[a](v, el);   // actions registered by later modules (meta.js)
     switch (a) {
-      case 'tab': if (v === 'staff') { C.openStaffPop(); break; }   /* 1.22 (QA-391) */ if (v === 'recruit') C.rec122.setRoute('inbox');   /* QA-405 */ if (v === 'squad' && C.car() && C.meta) C.meta().ms.squadview = 1; C.tab = v; C.selB = null; C.ui.closeAll(); C.render(); break;
+      case 'tab': if (v === 'staff') { C.openStaffPop(); break; }   /* 1.22 (QA-391) */ if (v === 'recruit') C.rec122.setRoute('inbox');   /* QA-405 */ if (v === 'squad' && C.car() && C.meta) C.meta().ms.squadview = 1; if (v === 'season') C.seasonHome26(); C.tab = v; C.selB = null; C.ui.closeAll(); C.render(); break;
       case 'proginfo': C.openProgramInfo(); break;
       case 'back': C.ui.back(); break;
       case 'close': C.ui.closeAll(); if (C.car() && C.tab === 'campus') C.render(); break;
@@ -65,6 +65,7 @@
         if (C.startUpgrade(v)) { C.selB = null; C.fwEvent('upgrade'); C.toast(`🔨 ${LEVEL_NAMES(v)} upgrade started`); C.ui.closeAll(); C.render(); } break;
       case 'instant': if (!C.ok2spend) { const lv0 = car.b[v], g0 = C.coinsFor(C.timeOf(v, lv0 + 1)); if (C.acct().gold < g0) return C.openMissing('coins', g0);   /* 1.11.01 (QA-199) */ return C.confirmCoins(C.coinsFor(C.timeOf(v, lv0 + 1)), () => C.act('instant', v)); } C.ok2spend = 0; if (C.instantUpgrade(v)) { C.fwEvent('upgrade'); C.fwEvent('speed'); if (v === 'hq') { C.toast(`✨ ${LEVEL_NAMES(v)} is now Lv ${car.b[v]}`); C.ui.closeAll(); } else { C.ui.refresh(); setTimeout(() => C.ui.refresh(), 4100); } C.render(); } break;   // 1.06 (QA-97): the popup stays, now on the next level
       case 'speed': { const q = C.inQueue(v); if (!q) break; return C.finishRunning('b', v, () => { if (C.completeBuild(v)) { C.fwEvent('speed'); C.ui.closeAll(); C.render(); } }); }
+      case 'speedcoins': C.finishCoins26('b', v, () => { if (C.completeBuild(v)) { C.ui.closeAll(); C.render(); } }); break;
       case 'speedold': { const q = C.inQueue(v); if (!q) break; const free = C.isFreeFinish(q);
         if (C.finishNow(q, !free)) { C.fwEvent('speed'); C.toast(`✨ ${LEVEL_NAMES(v)} is now Lv ${car.b[v]}`); C.ui.closeAll(); C.render(); } else C.toast('Not enough Coins'); break; }
       case 'collect': { const amt = C.collect(v); if (amt) C.fwEvent(C.PRODUCERS[v] === 'cp' ? 'collect_cp' : 'collect_cash'); if (amt) C.toast(`${C.PRODUCERS[v] === 'cp' ? '<i class="cpi"></i>' : '💵'} +${C.full(amt)} collected`); if (C.ui.isOpen()) C.ui.refresh(); C.redrawMap(); C.updateLive(); break; }

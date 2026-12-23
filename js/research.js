@@ -10,6 +10,12 @@
   C.pbPower = () => 0;   // 1.23: what each level adds is in b123.js
   // 1.06 (QA-92): research is one of the Program Power parts (screens.js C.powerParts), so it isn't added again here
   const val = (n, lv) => n[1] === 'slot' ? (lv ? n[4] : '—') : n[1] === 'fuzz' ? '±' + lv + ' narrower rating range' : '+' + Math.round(lv * n[2] * 1000) / 10 + '% ' + n[4];
+  // 1.26 (QA-450): running totals. A node's figure includes what the rest of the program's research already gives to the same boost
+  const pc26 = v => '+' + Math.round(v * 1000) / 10 + '%';
+  C.pbCum26 = (key, lv) => { const { n } = node(key); return C.pbv(n[1]) - C.pbLv(key) * n[2] + lv * n[2]; };
+  // each kind of boost in a path, in order; the first is the path's main one
+  C.pathBoosts26 = b => { const B = C.PB.find(x => x[0] === b), out = []; B[3].forEach((n, t) => { const lv = C.pbLv(b + '.' + t), f = out.find(o => o.k === n[1]); if (f) { f.v += lv * n[2]; f.lv += lv; } else out.push({ k: n[1], what: n[4], v: lv * n[2], lv }); });
+    out.forEach(o => { o.txt = o.k === 'fuzz' ? '±' + o.lv : o.k === 'slot' ? '1 slot' : pc26(o.v); }); return out; };
   C.pbAffordable = key => { const to = C.pbLv(key) + 1, k = C.pbCost(key, to), car = C.car(); return car.cp >= k.cp && car.cash >= k.cash; };
   const open = key => { const { n } = node(key); return C.pbUnlocked(key) && C.pbLv(key) < n[3] && !C.pbInQueue(key); };
   // recommended next research: an open node, affordable first, then the cheapest
@@ -53,7 +59,7 @@
     const pct = B => { const tot = B[3].reduce((s, n) => s + n[3], 0), got = B[3].reduce((s, n, t) => s + C.pbLv(B[0] + '.' + t), 0); return Math.round(got / tot * 100); };
     const tabs = `<div class="bigtabs">${[['fb', 'Sports'], ['eco', 'Economy']].map(([k, n]) => `<button class="${pbTab === k ? 'on' : ''}" data-act="pbtab" data-v="${k}">${n}</button>`).join('')}</div>`;   // 1.12: the Economy branch
     const cards = C.PB.filter(B => (B[4] === 'eco') === (pbTab === 'eco')).map(B => { const p = pct(B), qi = pbq().findIndex(q => q.key.split('.')[0] === B[0]), off = !B[3].some((n, t) => C.pbUnlocked(B[0] + '.' + t) && C.pbLv(B[0] + '.' + t) < n[3]) && p < 100;
-      return `<button class="pbcat2 ${off ? 'off' : ''}" data-act="pbtree" data-v="${B[0]}">${qi >= 0 ? hn(qi) : ''}${B[0] === recB ? '<s class="rib">RECOMMENDED</s>' : ''}<span class="ring13">${(() => { const a = C.PATHART ? C.PATHART()[B[0]] : null, col = a ? a[0] : '#475569', gl = a ? a[1].replace(/"C"/g, `"${col}"`) : ''; return `<svg viewBox="0 0 56 56" width="56" height="56"><circle cx="28" cy="28" r="25" fill="none" stroke="#94a3b8" stroke-width="5"/><circle cx="28" cy="28" r="25" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(157.08 * p / 100).toFixed(1)} 157.08" transform="rotate(-90 28 28)"/><circle cx="28" cy="28" r="20.5" fill="${col}"/><g transform="translate(14 14) scale(${28 / 24})">${gl}</g></svg>`; })()}</span><b>${p}%</b><small>${C.esc(B[2])}</small></button>`; }).join('');
+      return `<button class="pbcat2 ${off ? 'off' : ''}" data-act="pbtree" data-v="${B[0]}">${qi >= 0 ? hn(qi) : ''}${B[0] === recB ? '<s class="rib">RECOMMENDED</s>' : ''}<span class="ring13">${(() => { const a = C.PATHART ? C.PATHART()[B[0]] : null, col = a ? a[0] : '#475569', gl = a ? a[1].replace(/"C"/g, `"${col}"`) : ''; return `<svg viewBox="0 0 56 56" width="56" height="56"><circle cx="28" cy="28" r="25" fill="none" stroke="#94a3b8" stroke-width="5"/><circle cx="28" cy="28" r="25" fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(157.08 * p / 100).toFixed(1)} 157.08" transform="rotate(-90 28 28)"/><circle cx="28" cy="28" r="20.5" fill="${col}"/><g transform="translate(14 14) scale(${28 / 24})">${gl}</g></svg>`; })()}</span><b>${C.pathBoosts26(B[0])[0].txt}</b><small>${C.esc(B[2])}</small></button>`; }).join('');
     return tabs + `<div class="pbcats2">${cards}</div><p class="note">${pbTab === 'eco' ? 'Economy research makes the whole program run better: faster and cheaper building and research, more Booster $ and Coaching Points, shorter injuries. Each node opens when the one before is complete (10/10); each level needs a Performance Lab level.' : 'Research runs in the Performance Lab with Coaching Points. Bonuses are small and capped: tactics, players and fitness still decide matches.'}</p>`; }, { foot: C.pbSlotsHTML });
   let pbTab = 'fb'; A.pbtab = v => { pbTab = v; C.ui.refresh(); };
 
@@ -61,11 +67,11 @@
   let branch = 'att';
   C.openPBTree = b => { branch = b; C.ui.open('Playbook', treeHTML, { foot: C.pbSlotsHTML }); };
   function treeHTML() { const B = node(branch + '.0').B, H = 94, GAP = 52, y = t => 16 + t * (H + GAP);
-    const tot = B[3].reduce((s, n) => s + n[3], 0), got = B[3].reduce((s, n, t) => s + C.pbLv(B[0] + '.' + t), 0);
+    const bo = C.pathBoosts26(B[0]), more = bo.slice(1).filter(o => o.lv);
     const links = B[3].slice(1).map((_, t) => `<i class="pblink ${C.pbUnlocked(branch + '.' + (t + 1)) ? 'on' : ''}" style="top:${y(t) + H - 6}px;height:${GAP + 12}px"></i>`).join('');
     const hex = (n, t) => { const key = branch + '.' + t, lv = C.pbLv(key), un = C.pbUnlocked(key), q = C.pbInQueue(key), si = slotOf(key);
       return `<button class="pbhex pbnode13 ${un ? '' : 'off'}" style="top:${y(t)}px" data-act="${q && q.end <= C.now() ? 'pbdone' : 'pbnode'}" data-v="${key}">${C.nodeSVG ? C.nodeSVG(key) : hexSVG(un ? '#2563eb' : '#475569')}${si >= 0 ? hn(si) : ''}<span class="nm13">${C.esc(n[0])}</span></button>`; };   // 1.13 (QA-234): round nodes
-    return `<div class="pbtree2" style="--mh:${y(B[3].length - 1) + H + 70}px"><div class="bh"><span class="e">${C.pathBadge ? C.pathBadge(B[0], 30) : B[1]}</span><b>${C.esc(B[2])}</b><span class="pc">${Math.round(got / tot * 100)}%</span></div><div class="nodes">${links}${B[3].map(hex).join('')}</div></div>`; }
+    return `<div class="pbtree2" style="--mh:${y(B[3].length - 1) + H + 70}px"><div class="bh"><span class="e">${C.pathBadge ? C.pathBadge(B[0], 30) : B[1]}</span><b>${C.esc(B[2])}</b><span class="pc">${bo[0].txt}</span></div>${more.length ? `<div class="mb26">${[bo[0]].concat(more).map(o => `<span>${C.esc(o.what.charAt(0).toUpperCase() + o.what.slice(1))} <b>${o.txt}</b></span>`).join('')}</div>` : ''}<div class="nodes">${links}${B[3].map(hex).join('')}</div></div>`; }
 
   // ---------- 3. the node card ----------
   C.openPBNode = key => C.ui.open('Research', () => {   // 1.13 (QA-231, 251; POPUP_STYLE_v1): the building card's layout
@@ -74,12 +80,12 @@
     const AR = '<span class="ar">\u25B6\uFE0E</span>', lab = s => s.charAt(0).toUpperCase() + s.slice(1);
     const head = `<div class="uc pbuc"><div class="top"><div class="pic pbpic">${C.nodeSVG ? C.nodeSVG(key) : ''}</div><div class="ttl"><b>${C.esc(n[0])}</b><div class="lv">${k ? `Lv.${lv} ${AR} ${to}` : `Lv.${lv} \u2605`}</div><div class="xp">${eco ? 'Economy' : 'Sports'} · ${C.esc(B[2])}</div></div><button class="xbtn" data-act="close" aria-label="Close">\u2715</button></div>
       <div class="desc"><span>${C.esc(B[2])} ${['I', 'II', 'III'][t]}: ${C.esc(n[4])}, for your whole program.</span></div>`;
-    const vs = l => String(val(n, l)).replace(' ' + n[4], '');   // the number only; the label says what it is (QA-221: one line)
+    const vs = l => n[1] === 'slot' || n[1] === 'fuzz' ? String(val(n, l)).replace(' ' + n[4], '') : pc26(C.pbCum26(key, l));   // the number only; the label says what it is (QA-221: one line)
     const stat = `<div class="tr"><span class="k">${C.pathBadge ? C.pathBadge(B[0], 20) : B[1]} ${C.esc(lab(n[4]))}</span><span class="v">${k ? `${vs(lv)} ${AR} <em>${vs(to)}</em>` : `<em>${vs(lv)}</em>`}</span></div>`;
     const clock = '<svg viewBox="0 0 24 24" width="30" height="30" class="clk"><circle cx="12" cy="13" r="10" fill="#fde047" stroke="#a16207" stroke-width="2"/><circle cx="12" cy="13" r="7" fill="#fff"/><path d="M12 9v4.4l2.8 1.8" stroke="#0f172a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
     if (q) { const done = q.end <= C.now(), f = done ? 1 : 1 - C.remaining(q) / ((q.end - q.start) / 1000);
       return head + `<div class="tbl">${stat}</div><div class="tbar13">${clock}<div class="trk"><i class="${done ? 'done' : ''}" style="width:${Math.round(f * 100)}%"></i><b>${done ? '' : `<span data-until="${q.end}">${C.dur(C.remaining(q))}</span>`}</b></div></div>
-        <div class="bt one">${done ? `<button class="upg" data-act="pbdone" data-v="${key}">Complete</button>` : `<button class="upg" data-act="pbspeed" data-v="${key}">Speed Up</button>`}</div></div>`; }
+        ${done ? `<div class="bt one"><button class="upg" data-act="pbdone" data-v="${key}">Complete</button></div>` : C.twoBtns26('r', key, 'pbcoins26', 'pbspeed')}</div>`; }
     if (!k) return head + `<div class="tbl">${stat}</div><div class="maxed">Fully researched</div></div>`;
     const row = (icon, txt, ok, kind, need) => `<div class="cr ${ok ? '' : 'bad'}"><span class="ic">${icon}</span><span class="ct">${txt}</span>${ok ? '<b class="ok">\u2714</b>' : kind ? `<button class="obtain" data-act="pbobtain" data-v="${kind}|${need}">Obtain</button>` : '<b class="no">\u2716</b>'}</div>`;
     const prev = t ? B[0] + '.' + (t - 1) : null;
@@ -158,5 +164,6 @@
   A.pbinstant = v => { const to = C.pbLv(v) + 1, tm = C.pbTime(v, to), g = C.coinsFor(tm); if (C.acct().gold < g) return C.openMissing('coins', g);   // 1.11.01 (QA-199)
     C.confirmCoins(g, () => { const car = C.car(), k = C.pbCost(v, to); if (C.acct().gold < g) return C.toast('Not enough Coins'); if (car.cp < k.cp || car.cash < k.cash) return C.toast('Not enough resources');
       car.cp -= k.cp; car.cash -= k.cash; C.acct().gold -= g; car.pb[v] = to; C.save(); C.ui.back(); C.powerFlash(C.pbPowerOf(v, to) - C.pbPowerOf(v, to - 1), `Research on ${C.pbName(v)} Lv ${to} completed.`); C.ui.refresh(); C.render(); }); };
+  A.pbcoins26 = v => C.finishCoins26('r', v, () => { C.pbComplete(v); C.ui.back(); C.ui.refresh(); C.render(); });   // 1.26 (QA-446)
   A.pbspeed = v => C.finishRunning('r', v, () => { C.pbComplete(v); C.ui.back(); C.ui.refresh(); C.render(); });
 })(window.CFC);

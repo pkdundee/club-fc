@@ -260,7 +260,7 @@
   // only shortcuts that aren't already a tap away elsewhere (tabs, campus buttons, collect bubbles)
   // every action button opens a popup: it never leaves the map (round 6)
   // 1.10 (SCOPE_1.10 C): the building tap ring: blue Info, orange for the building's own screens, green Upgrade, light green Speed up
-  const SHORTCUTS = { hq: [['staff', 'Coaches', 'bpop', 'hqstaff'], ['staff', 'Hire Coaches', 'recruit121', '']],   /* 1.21: Recruit Coaches */ stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'trainpage', '']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
+  const SHORTCUTS = { hq: [['staff', 'Coaches', 'bpop', 'hqstaff']],   /* 1.26 (QA-452): one Coaches button */ stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'trainpage', '']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
   C.buildingActions = k => {
     const lvl = C.level(k), q = C.inQueue(k), ready = C.readyArrow(k), out = [];
     if (lvl) out.push({ g: 'info', label: 'Info', act: 'bldopen', v: k, col: C.kRingCol.blue });
@@ -401,7 +401,7 @@
     const rows = (next || now).map((r, i) => {
       const icon = r[0] === 'seat' ? C.seatIcon(C.college().c1) : r[0];
       const a = now ? now[i][2] : '—', b = next ? next[i][2] : null;
-      return `<div class="tr"><span class="k">${icon} ${r[1]}</span><span class="v">${b != null ? `${a} <span class="ar">▶︎</span> <em>${b}</em>` : `<em>${a}</em>`}</span></div>`;
+      return `<div class="tr"><span class="k">${icon} ${r[1]}${r[3] ? ` <small class="n26">${r[3]}</small>` : ''}</span><span class="v">${b != null && a === b ? a : b != null ? `${a} <span class="ar">▶︎</span> <em>${b}</em>` : `<em>${a}</em>`}</span></div>`;
     });
     if (lv < C.topLevel(k)) { const f = C.featureAt(k, lv + 1); if (f) rows.push(`<div class="tr new"><span class="k">✨ New at Lv ${lv + 1}</span><span class="v"><em>${f}</em></span></div>`); }
     return rows.join('');
@@ -440,7 +440,7 @@
       const rem = C.remaining(q), free = C.isFreeFinish(q), g = C.goldToFinish(q), gems = C.acct().gold;
       return head(`Lv.${lv} <span class="ar">▶︎</span> ${q.to}`) + `<div class="tbl">${statRows(k, lv)}</div>
         <div class="orig"><span>Under construction · <b data-timer="${k}">${C.dur(rem)}</b> left</span><span>${C.GEM} ${C.short(gems)}</span></div>
-        <div class="bt"><button class="fin" data-act="speed" data-v="${k}" style="flex:1;width:100%;max-width:none">${C.speedButtonHTML('b', k)}</button></div></div>`;   // 1.03 (P8): one recommended button; the popup has every option
+        ${C.twoBtns26('b', k, 'speedcoins', 'speed')}</div>`;   // 1.26 (QA-446): the same two places as before the build starts
     }
     if (lv >= C.topLevel(k)) return head(`Lv.${lv} <span class="ar">★</span>`) + `<div class="tbl">${statRows(k, lv)}</div><div class="maxed">${C.topLevel(k) >= 30 ? '✨ Maximum level for the college game' : '✨ Fully upgraded'}</div></div>`;   // 1.11 (A-3, FEEDBACK 244)
 
