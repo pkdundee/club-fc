@@ -109,20 +109,20 @@
   };
 
   // ---- production (the Clubhouse makes Booster $, the Coaches' Office makes Coaching Points: 1.13) ----
-  C.PRODUCERS = { booster: 'cash', hq: 'cp' };   // 1.13 (FEEDBACK 264 #3): the Coaches' Office makes CP (was the Performance Lab)
+  C.PRODUCERS = { booster: 'cash', hq: 'cp', workshop: 'kitp' };   // 1.13 (FEEDBACK 264 #3): the Coaches' Office makes CP (was the Performance Lab)
   C.stored = k => {
     const car = C.car(), lv = C.level(k); if (!lv) return 0;
-    const hrs = Math.min((C.now() - car.store[k]) / 3.6e6, C.STORE_HOURS(lv));
+    const hrs = Math.min((C.now() - car.store[k]) / 3.6e6, C.hoursOf(k, lv));
     return Math.floor(C.prod[k](lv) * hrs);
   };
   // 1.03 (FEEDBACK 208): collecting takes whole units only and KEEPS the fraction: the clock moves on by the time those units took
   // (when storage was full, the clock restarts from the full point, keeping the part-unit). Collectible from 1 unit.
   C.collect = k => {
     const car = C.car(), lv = C.level(k), amt = C.stored(k); if (amt <= 0) return 0;
-    const rate = C.prod[k](lv), held = Math.min((C.now() - car.store[k]) / 3.6e6, C.STORE_HOURS(lv));
-    car[C.PRODUCERS[k]] += amt; car.store[k] = C.now() - Math.max(0, held - amt / rate) * 3.6e6; C.save(); return amt;
+    const rate = C.prod[k](lv), held = Math.min((C.now() - car.store[k]) / 3.6e6, C.hoursOf(k, lv));
+    if (k === 'workshop') { const I = C.meta().inv; I.kitp = (I.kitp || 0) + amt; } else car[C.PRODUCERS[k]] += amt; car.store[k] = C.now() - Math.max(0, held - amt / rate) * 3.6e6; C.save(); return amt;
   };
-  C.storeCap = k => Math.floor(C.prod[k](C.level(k)) * C.STORE_HOURS(C.level(k)));
+  C.storeCap = k => Math.floor(C.prod[k](C.level(k)) * C.hoursOf(k, C.level(k)));
   // 1.03 (FEEDBACK 208): the map bubble appears at 30 minutes of production (kept apart from "collectible"); it stays and counts up live
   C.bubble = k => { const a = C.stored(k), lv = C.level(k); return lv && a >= Math.max(1, Math.ceil(C.prod[k](lv) * C.ECON.prod.bubbleMins / 60)) ? a : 0; };
 })(window.CFC);

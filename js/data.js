@@ -81,6 +81,7 @@
   C.prod = {
     booster: l => { const P = C.ECON.prod; return l ? Math.round((P.clubBase + P.clubPerLv * l * Math.pow(P.clubGrowth, l)) * (P.clubMult ?? 1)) : 0; },   // 1.11: x clubMult // Booster $ per hour (Clubhouse fundraising)
     lab: l => C.ECON.prod.labBase + C.ECON.prod.labPerLv * l,                                       // the CP curve (1.13: read at the Coaches' Office level)
+    workshop: l => { if (!l) return 0; const T = [[1, 4], [5, 16], [10, 30], [15, 46], [20, 60], [25, 76], [30, 90]]; for (let i = 1; i < T.length; i++) if (l <= T[i][0]) { const a = T[i - 1], b = T[i]; return Math.round(2 * (a[1] + (b[1] - a[1]) * (l - a[0]) / (b[0] - a[0]))); } return 180; },   // 1.27: Kit parts an hour, twice Last War's
     hq: l => l ? C.prod.lab(l) : 0                                                                   // 1.13: Coaching Points per hour, made by the Coaches' Office
   };
   // Media Center (9p, FEEDBACK 67): exposure, not hourly income. Broadcast money after each home match, more for a win and at higher tiers,
@@ -93,6 +94,9 @@
   C.physGrowth = l => 2 * l;                   // % faster Pace and Physical growth from matches
   C.nutMorale = l => l * .05;                  // morale after each match
   C.STORE_HOURS = l => C.ECON.prod.storeBase + l * C.ECON.prod.storePerLv;   // 1.03 (B5): 8 h + 0.2 h a level
+
+  C.WORK_HOURS = 11;   // 1.27: the Parts Workshop stores 11 hours of parts at every level
+  C.hoursOf = (k, l) => k === 'workshop' ? C.WORK_HOURS : C.STORE_HOURS(l);
 
   C.BUILDINGS = {
     hq: { name: "Coaches' Office", icon: '🏛', owner: 'program', start: 0, mult: 1.6,
@@ -130,8 +134,11 @@
       desc: "Every player's package and grades in one place. Academic aid for recruits, and players are less likely to enter the portal.",   // 1.14 boosts rule
       stats: l => [['📚', 'Academic aid', '+' + pct(l)], ['🚪', 'Transfer portal risk', '−' + pct(Math.min(30, l * 1.5))]] },
     kitroom: { name: 'Kit Room', icon: '🎒', owner: 'program', start: 0, mult: 1.1,
-      desc: 'Where your gear lives. New pieces are delivered here, and its level sets how far gear can be upgraded. (Better gear chance: Kit Deals research.)',   // 1.14 boosts rule
-      stats: l => [['📦', 'New gear', l ? 'Every ' + Math.max(8, 26 - l * 2) + 'h' : '—'], ['⬆', 'Gear upgrade limit', 'Lv ' + (2 + l * 2)]] },
+      desc: "Craft gear for your coaches from Kit parts, merge parts and dismantle spare gear. Its level sets how far gear can be upgraded. (Faster crafting: Kit Deals research.)",   // 1.27
+      stats: l => [['⬆', 'Gear upgrade limit', l ? 'Lv ' + Math.min(40, 10 + l) : '—']] },
+    workshop: { name: 'Parts Workshop', icon: '🔧', owner: 'program', start: 0, mult: 1.1,
+      desc: 'Makes Grey Kit parts every hour. Collect them here, then use them in the Kit Room to craft gear for your coaches.',
+      stats: l => [['<i class="kpi27"></i>', 'Kit parts / hour', C.workRate27 ? C.workRate27(l) : C.prod.workshop(l)], ['📦', 'Storage', C.full((C.workRate27 ? C.workRate27(l) : C.prod.workshop(l)) * C.WORK_HOURS)]] },   // 1.27
     booster: { name: 'Clubhouse', icon: '🥂', owner: 'school', start: 0, mult: 1.0,
       desc: 'Where players relax and supporters meet. Fundraisers here bring in Booster $ every hour.',
       stats: l => [['💵', 'Booster $ / hour', C.money(C.prod.booster(l))], ['📦', 'Storage', C.STORE_HOURS(l).toFixed(1) + 'h']] },
@@ -148,14 +155,14 @@
 
   // Unlocks (9q, FEEDBACK 84): a new career starts with blank plots; the Coaches' Office is built first, then 7 more.
   // These appear as the Coaches' Office grows. Before that their plot is blank ground with nothing on the map.
-  Object.entries({ booster: 2, kitroom: 2, video: 3, academic: 3, gym: 4, skills: 4, transport: 5, nutrition: 10 }).forEach(([k, l]) => C.BUILDINGS[k].needHQ = l);
+  Object.entries({ booster: 2, kitroom: 2, workshop: 2, video: 3, academic: 3, gym: 4, skills: 4, transport: 5, nutrition: 10 }).forEach(([k, l]) => C.BUILDINGS[k].needHQ = l);
   // Building types for the builders drawer and the full list (FEEDBACK 87)
-  C.BTYPE = { hq: 'economy', booster: 'economy', media: 'economy', lab: 'economy', recruit: 'economy', transport: 'economy', academic: 'economy',
+  C.BTYPE = { hq: 'economy', booster: 'economy', media: 'economy', lab: 'economy', recruit: 'economy', transport: 'economy', academic: 'economy', workshop: 'economy',
     stadium: 'soccer', training: 'soccer', gym: 'soccer', med: 'soccer', video: 'soccer', nutrition: 'soccer', kitroom: 'soccer', dorms: 'soccer', skills: 'soccer' };
   C.BJOB = { hq: 'Leads the campus: no building goes above it', stadium: 'Seats, gate money and home advantage', training: 'Training plan speed and a training slot',
     gym: 'Freshness recovery', med: 'Physio and team sessions', lab: 'Research slots and Economy gates', recruit: 'Applications and campus jobs',
     video: 'Opponent reports', media: 'Broadcast money and Reputation', dorms: 'Roster size, housing and Helpers',
-    academic: 'Academic aid and portal risk', kitroom: 'Gear deliveries and upgrades', booster: 'Fundraising: Booster $ every hour',
+    academic: 'Academic aid and portal risk', kitroom: 'Crafts and upgrades coach gear', workshop: 'Kit parts every hour', booster: 'Fundraising: Booster $ every hour',
     transport: 'Fresher legs on away days', nutrition: 'Faster physical growth', skills: 'Skills mini-games (coming later)' };
 
   // Cost to reach level `to` (Booster $, Coaching Points) and build time in seconds.
@@ -189,7 +196,7 @@
     { s: 4, d: -2, b: 'gym' }, { s: 4, d: 0, b: 'stadium', span: 1 }, { s: 4, d: 2, b: 'video' },
     { s: 6, d: -2, b: 'booster' }, { s: 6, d: 2, b: 'academic' },
     { s: 7, d: -1, b: 'media' }, { s: 7, d: 1, k: 'lake' },
-    { s: 8, d: -2, b: 'transport' }, { s: 8, d: 0, k: 'land', tier: 4 }, { s: 8, d: 2, b: 'kitroom' },
+    { s: 8, d: -2, b: 'transport' }, { s: 8, d: 0, b: 'workshop' }, { s: 8, d: 2, b: 'kitroom' },
     { s: 9, d: -1, k: 'trees' }, { s: 9, d: 1, b: 'nutrition' },
     { s: 10, d: -2, k: 'trees' }, { s: 10, d: 0, k: 'land', tier: 3 }, { s: 10, d: 2, k: 'trees' }
   ];

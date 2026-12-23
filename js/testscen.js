@@ -49,6 +49,10 @@
     ['sq23', 'Staff A, B and C filled (1.23)', 'The HQ 25 save with 15 coaches: three full staffs, each with its own Style match'],
     ['vp23', 'VIP on, about to end (1.23)', 'The HQ 15 save at VIP 7 with 10 minutes of VIP left, a building under way and 5,000 Coins: watch VIP end, then buy more'],
     ['pk23', 'Building packs at their limits (1.23)', 'The HQ 15 save with every building pack bought except one Ultra, the packs waiting in the Inventory, and 5,000 Coins'],
+    // 1.27: coach gear
+    ['g27a', 'Gear · ready to craft (1.27)', 'The HQ 15 save with Kit parts of every color, spare gear in all three rarities and enough Booster $ to craft and upgrade. Grant has two items on'],
+    ['g27b', 'Gear · craft in progress (1.27)', 'The same save with an Elite Tactics Tablet part-way through crafting, and a few general speed-ups'],
+    ['g27c', 'Gear · full Ultra set (1.27)', 'The HQ 30 save with an Ultra set at Lv 40 on all five Staff A coaches'],
     ['s4', 'S4 Mid-season, losing run', 'Matchday 6 of 14, bottom half after a poor start, the Progression Pass open. Play the next league match: the "How to improve" reminder follows']];
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } };
@@ -114,9 +118,9 @@
     C.meta().seenSys = (C.meta().seenSys || []).concat(['112', '113']); C.save(); return car;
   }
   // 1.11 Foundation (B-5): a campus account from a level save, with the model's building levels and tight or plenty resources
-  const MODEL = { 17: { academic: 13, booster: 13, dorms: 13, gym: 13, hq: 17, kitroom: 13, lab: 17, med: 13, media: 14, nutrition: 13, recruit: 13, skills: 13, stadium: 13, training: 13, transport: 13, video: 15 },
-    25: { academic: 21, booster: 21, dorms: 21, gym: 22, hq: 25, kitroom: 21, lab: 24, med: 21, media: 23, nutrition: 21, recruit: 21, skills: 21, stadium: 21, training: 21, transport: 21, video: 24 },
-    29: { academic: 26, booster: 26, dorms: 26, gym: 26, hq: 29, kitroom: 26, lab: 29, med: 27, media: 26, nutrition: 26, recruit: 28, skills: 26, stadium: 29, training: 26, transport: 26, video: 26 } };
+  const MODEL = { 17: { academic: 13, workshop: 9, booster: 13, dorms: 13, gym: 13, hq: 17, kitroom: 13, lab: 17, med: 13, media: 14, nutrition: 13, recruit: 13, skills: 13, stadium: 13, training: 13, transport: 13, video: 15 },
+    25: { academic: 21, workshop: 17, booster: 21, dorms: 21, gym: 22, hq: 25, kitroom: 21, lab: 24, med: 21, media: 23, nutrition: 21, recruit: 21, skills: 21, stadium: 21, training: 21, transport: 21, video: 24 },
+    29: { academic: 26, workshop: 21, booster: 26, dorms: 26, gym: 26, hq: 29, kitroom: 26, lab: 29, med: 27, media: 26, nutrition: 26, recruit: 28, skills: 26, stadium: 29, training: 26, transport: 26, video: 26 } };
   function resources(car, kind, bank) { const nx = Math.min(C.level('hq') + 1, 30), up = C.costOf('hq', nx).cash || 0, inv = C.meta().inv;
     ['spb1', 'spb5', 'spb15', 'spb60', 'spb180', 'spb480', 'spb1440', 'sp1', 'sp480', 'sp1440'].forEach(k => { if (kind === 'tight') delete inv[k]; });
     if (kind === 'tight') { car.cash = Math.round(up * 1.2 / 100) * 100; car.cp = 300; C.acct().gold = 150; }
@@ -133,7 +137,11 @@
     ['att', 'def', 'pos', 'set', 'mor', 'con'].forEach(b => { let n = Math.round(25 * res / 5); const B = C.PB.find(x => x[0] === b); B[3].forEach((k, i) => { car.pb[b + '.' + i] = Math.min(k[3], n); n = Math.max(0, n - k[3]); }); });
     car.day0 = C.now() - day * 864e5; C.syncOpp(); C.save(); return car; }
   C.spendSave = spendSave;
+  function gearSave(run) { const car = levelSave(15); C.testStaff121(15); C.openWork27(12); const I = C.meta().inv, A2 = C.addGear27; Object.assign(I, { kitp: 1862, kitp1: 38, kitp2: 126, kitp3: 168, kitp4: 12, sp60: 1, sp5: 6 }); car.cash = 3e6;
+    A2('tablet', 1, 15, 'hgrant'); A2('vest', 0, 8, 'hgrant'); A2('drone', 0, 6); A2('tablet', 0, 1); A2('vest', 0, 1); A2('headset', 0, 1); A2('drone', 1, 1); A2('vest', 2, 1);
+    if (run) { C.craft27('tablet', 1); const q = C.craftQ27(), t = q.end - q.start; q.start -= t * .45; q.end -= t * .45; } C.save(); return car; }
   const BUILD = {
+    g27a: () => gearSave(0), g27b: () => gearSave(1), g27c: () => { const car = levelSave(30); C.testStaff121(30, 'high'); C.openWork27(500); C.onStaff().forEach(c => C.G27.K.forEach(k => C.addGear27(k, 2, 40, c.id))); C.save(); return car; },
     c05t: () => campusSave(5, 'tight'), c17t: () => campusSave(17, 'tight'), c17p: () => campusSave(17, 'plenty', 25000000), c25t: () => campusSave(25, 'tight'),
     c29p: () => campusSave(29, 'plenty', 88000000), c30p: () => campusSave(30, 'plenty', 92000000),
     m15: () => { const car = levelSave(10); const t = C.tac(), xi = t.xi.map(C.P).filter(Boolean);   // 1.15 test save
@@ -179,12 +187,12 @@
       <button class="lrow" data-act="uikit" data-v="0"><span class="li">🎨</span><span class="lt"><b>UI kit</b><small>Every 1.10 component, in three college colour sets</small></span><span class="lr">›</span></button>
       ${variantsHTML()}
       <h3 class="jh">Player faces (1.24)</h3><button class="lrow" data-act="pfaces124"><span class="li">${C.v5faces && C.v5faces() ? '✏️' : '🎨'}</span><span class="lt"><b>${C.v5faces && C.v5faces() ? 'Showing the drawn v5 faces' : 'Showing the painted players'}</b><small>Tap to switch, to compare the two. Only on this device; the save is not changed.</small></span><span class="lr">⇄</span></button><button class="lrow" data-act="pgal124" data-v="m"><span class="li">🧑</span><span class="lt"><b>Painted players gallery</b><small>40 new players made from the parts rules, men or women, at the four ages</small></span><span class="lr">›</span></button>
-      <p class="note">The test list for this build is TEST_1.25.md.</p>`;
+      <p class="note">The test list for this build is TEST_1.27.md.</p>`;
   });
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v126_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v127_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set: a variant with no save starts from a copy of the save you are playing when you switch'}<br>

@@ -13,7 +13,7 @@
   // ---------- 2. the earned free-finish window, in seconds ----------
   C.freeWindow = q => {
     if (!q) return 0;
-    if (q.pid) return 0;                                                   // training plans
+    if (q.pid || q.gear) return 0;                                                   // training plans
     if (String(q.key).includes('.')) return 15 * Math.max(0, (C.eff('lab') || 0) - 1);   // research: +15 s a Lab level
     const hq = C.level('hq') || 0;                                         // buildings: +20 s a Coaches' Office level to Lv 10, then +60 s
     return hq <= 1 ? 0 : hq <= 10 ? 20 * (hq - 1) : 180 + 60 * (hq - 10);
@@ -53,7 +53,7 @@
   C.itemsValue = plan => Object.keys(plan).reduce((s, k) => s + C.coinsFor(C.XN[k][2] * 60) * plan[k], 0);
 
   // ---------- 5. the recommendation: 'free', 'items' or 'coins' ----------
-  const runningQ = (kind, key) => kind === 'r' ? C.pbInQueue(key) : kind === 't' ? C.inDev(key) : C.inQueue(key);
+  const runningQ = (kind, key) => kind === 'c' ? C.craftQ27() : kind === 'r' ? C.pbInQueue(key) : kind === 't' ? C.inDev(key) : C.inQueue(key);
   C.speedAdvice = (kind, key) => {
     const q = runningQ(kind, key); if (!q) return null;
     if (C.isFreeFinish(q)) return { rec: 'free', q };
@@ -72,7 +72,7 @@
 
   // ---------- 6. the Speed Up popup ----------
   let cur = null;   // { kind, key, done }
-  const NAMES = { b: k => `${C.BUILDINGS[k].name}`, r: k => C.pbName ? C.pbName(k) : k, t: k => { const p = C.P(k); return p ? 'Training: ' + C.sn(p) : 'Training' } };
+  const NAMES = { c: () => C.gearName27(C.craftQ27()), b: k => `${C.BUILDINGS[k].name}`, r: k => C.pbName ? C.pbName(k) : k, t: k => { const p = C.P(k); return p ? 'Training: ' + C.sn(p) : 'Training' } };
   const tile = (k, n) => { if (C.invTileHTML) return `<span class="ukt">${C.invTileHTML({ k, n, tier: 2, icon: '' })}</span>`; const m = C.XN[k][2]; return `<span class="itile t2">${C.XN[k][0]}<b>${m >= 60 ? m / 60 + 'h' : m + 'm'}</b>${n ? `<em>${n}×</em>` : ''}</span>`; };   // 1.11.01 (QA-200): approved tiles: "N×" bottom left
   function finishNow() { const c = cur; if (!c) return; const q = runningQ(c.kind, c.key); if (q) q.end = C.now(); C.save(); C.ui.back(); cur = null; c.done(); }
   function after() { const c = cur; if (!c) return; const q = runningQ(c.kind, c.key); if (!q) return C.ui.back();

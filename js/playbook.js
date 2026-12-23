@@ -12,7 +12,7 @@
     ['dev', '🏋️', 'Development', [['Training Speed I', 'trn', .01, 10, 'training speed'], ['Training Speed II', 'trn', .01, 10, 'training speed'], ['Hidden Potential', 'xp', .04, 5, 'match development']]],
     ['scout', '🔍', 'Recruiting', [['Scouting Network', 'apps', .03, 10, 'applications'], ['Recruiting Pitch', 'pitch', .006, 10, 'offer appeal'], ['International Pipeline', 'agency', .06, 5, 'cheaper agency scouts'], ['Scouting Accuracy', 'fuzz', 1, 3, 'a narrower rating range on recruits']]],
     ['acad', '🎓', 'Academics', [['Study Hall', 'aid', .01, 10, 'academic aid'], ['Academic Aid', 'aid', .01, 10, 'academic aid'], ["Dean's List", 'aid', .02, 5, 'academic aid']]],
-    ['prog', '💵', 'Program', [['Fan Engagement', 'crowd', .01, 10, 'attendance'], ['Boosters', 'gate', .02, 10, 'gate income'], ['Campus Jobs', 'jobs', .2, 5, 'campus jobs'], ['Kit Deals', 'gearq', .03, 5, 'better gear chance']]],
+    ['prog', '💵', 'Program', [['Fan Engagement', 'crowd', .01, 10, 'attendance'], ['Boosters', 'gate', .02, 10, 'gate income'], ['Campus Jobs', 'jobs', .2, 5, 'campus jobs'], ['Kit Deals', 'craft', .03, 5, 'faster crafting']]],
     ['staff', '🧑‍🏫', 'Staff', [['Staff Room', 'cxp', .03, 10, 'coach XP'], ['Extra Queue Slot', 'slot', 1, 1, 'a free 4th research and training slot'], ['Headhunter', 'hunt', .1, 5, 'better coaches in the market'], ['Opposition Analysis', 'oppan', .006, 5, 'shooting, defending and passing v the scouted side']]]
   ];
   C.PBSLOTS = [{ id: 'free', name: 'Free slot' }, { id: 'prog', name: 'Earned slot', why: 'Playbook: Extra Queue Slot, or Performance Lab Lv 10' }];

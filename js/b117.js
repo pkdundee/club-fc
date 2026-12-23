@@ -17,7 +17,7 @@
   // ---------- the value table (provisional, to tune): what each reward is worth in Coins ----------
   // Speed-ups at the Finish Now rate; crates by their hours; the rest by their Store prices (1 Coin = 1 diamond, 120 Coins per $).
   C.COINS_PER_USD = 120;
-  const VAL = { gold: 1, manual: 10, books: 50, badge: 10, credits: 2, tokens: 33, rare: 200, coach: 300, gear: 50, crate: 25, pts: 0 };
+  const VAL = { gold: 1, manual: 10, books: 50, badge: 10, credits: 2, tokens: 33, rare: 200, coach: 300, gear: 1, kitp: .047, kitp1: .19, kitp2: .75, kitp3: 3, kitp4: 12, crate: 25, pts: 0 };
   const CRV = h => h <= 1 ? 15 : h <= 4 ? 50 : h <= 8 ? 100 : 250;
   C.valOf = r => { let s = 0; for (const k in r || {}) { const n = +r[k] || 0; let v = 0;
       if (C.XN && C.XN[k] && /^sp[btr]\d/.test(k)) v = C.coinsFor(C.XN[k][2] * 60);
@@ -47,7 +47,7 @@
       C.buyPopup({ title: esc(P.name), pic: P.queue ? `<span class="pic17">${C.taskIco('🔨', 76)}</span>` : r ? picOf(r) : coin(60), lv: P.queue ? `${['2nd', '3rd', '4th'][P.queue - 1]} builder, permanent` : fb ? 'First buy ×2' : P.once ? 'Once only' : '', desc: P.pass ? 'Opens the Season Pass premium track.' : P.queue ? 'Adds a permanent builder, so one more building can be upgraded at once.' : P.desc || 'Arrives in your Inventory as one pack.',
         body: (r ? `<div class="sh17">You get</div>${P.queue ? `<div class="tr tr17"><span class="k">${C.taskIco('🔨', 32)}<em>${['2nd', '3rd', '4th'][P.queue - 1]} builder<small>Permanent, and works straight away</small></em></span></div>` : ''}${rowsOf(r)}` : '') + (fb ? '<p class="fine17 in">First buy of this size: the Coins are doubled.</p>' : ''), worth: r ? C.valOf(r) : 0, price: P.price, act: 'buypack', v }); return true; }
     if (a === 'buyweekly' && C.WEEKLY) { const w = C.WEEKLY.find(x => x.id === v); if (!w) return false; const n = (C.meta().wbuy || {})[w.id] || 0;
-      C.buyPopup({ title: esc(w.name), pic: picOf(w.r), lv: `<span class="ptag t-${w.tag.toLowerCase()}">${w.tag}</span> ${w.lim - n} of ${w.lim} left`, desc: 'A weekly deal. Arrives in your Inventory as one pack.', body: `<div class="sh17">You get</div>${rowsOf(w.r)}`, worth: C.valOf(w.r), fine: `Ends in ${left(wkEnd() - Date.now())}.`, price: w.price, act: 'buyweekly', v }); return true; }
+      C.buyPopup({ title: esc(w.name), pic: picOf(w.r), lv: `<span class="ptag t-${w.tag.toLowerCase()}">${w.tag}</span> ${w.lim - n} of ${w.lim} left`, desc: w.kp ? 'Kit parts for the Kit Room. They arrive straight away.' : 'A weekly deal. Arrives in your Inventory as one pack.', body: `<div class="sh17">You get</div>${rowsOf(w.r)}`, worth: w.kp ? 0 : C.valOf(w.r), fine: `Ends in ${left(wkEnd() - Date.now())}.`, price: w.price, act: 'buyweekly', v }); return true; }
     if (a === 'buydeal') { const dl = C.todayDeal(); C.buyPopup({ title: "Today's deal: " + esc(dl.name), pic: picOf(dl.r), lv: `${pct(dl)}% off`, desc: 'One purchase a day.', body: `<div class="sh17">You get</div>${rowsOf(dl.r)}`, worth: C.valOf(dl.r), price: `<s>${dl.was}</s> ${dl.price}`, act: 'buydeal', v: '' }); return true; }
     if (a === 'buy' && BUYNAMES[v]) { const [n, p, d] = BUYNAMES[v]; C.buyPopup({ title: n, pic: v === 'tokens' ? picOf({ tokens: 3 }) : v === 'gold' ? picOf({ gold: 500 }) : coin(60), lv: v === 'vip' ? '30 days' : '', desc: d, body: `<div class="sh17">${esc(d)}</div>`, worth: v === 'gold' ? 500 : 0, price: v === 'vip' ? '$4.99 / month' : p, act: 'buy', v }); return true; }
     if (a === 'kit' && C.KITS[v] && C.KITS[v][2] && !C.lo().cos.includes('kit_' + v)) { const K = C.KITS[v]; C.buyPopup({ title: esc(K[1]), pic: coin(60), lv: 'Cosmetic', desc: 'Changes how your team looks, nothing else.', body: '<div class="sh17">Yours to wear any time</div>', price: K[2], act: 'kit', v }); return true; }
@@ -96,11 +96,11 @@
   C.ppActive = () => { const i = C.ppIdx(); return i >= 0 && i < PPD; };
   C.ppCanClaim = () => C.ppActive() && pps().last !== C.todayKey();
   C.ppClaim = () => { if (!C.ppCanClaim()) return null; const s = pps(), r = C.ppDay(C.ppIdx()); s.last = C.todayKey(); s.n = (s.n || 0) + 1; C.giveReward(r); C.save(); return r; };
-  C.ppBuy = () => { if (C.ppActive()) return 'owned'; const a = C.acct(); a.pp117 = { start: dayNo(), n: 0, last: '' }; a.vipUntil = Math.max(a.vipUntil || 0, C.now()) + 30 * D; if (C.pass) C.pass().prem = true;
-    C.mail('purchases', '🧾', 'Purchase: Program Pass $19.99', "30 days of VIP, Coach's Club and the Season Pass premium track are active now. Claim your Program Pass share each day for 30 days (Store → Passes).<br><small>Test store: nothing was charged.</small>", null); C.save(); return true; };
+  C.ppBuy = () => { if (C.ppActive()) return 'owned'; const a = C.acct(); a.pp117 = { start: dayNo(), n: 0, last: '', at: C.now() }; a.vipUntil = Math.max(a.vipUntil || 0, C.now()) + 30 * D; if (C.pass) C.pass().prem = true;
+    C.mail('purchases', '🧾', 'Purchase: Program Pass $19.99', "30 days of VIP, Coach's Club, the Season Pass premium track and a 25% faster Parts Workshop are active now. Claim your Program Pass share each day for 30 days (Store → Passes).<br><small>Test store: nothing was charged.</small>", null); C.save(); return true; };
   const ppTotal = () => { const t = {}; for (let d = 0; d < PPD; d++) { const r = C.ppDay(d); for (const k in r) t[k] = (t[k] || 0) + r[k]; } return t; };
   A.ppbuy = (v, el) => { if (C.ppActive()) return C.toast('Your Program Pass is active');
-    if (!(el && el.dataset.ok)) return C.buyPopup({ title: 'Program Pass', pic: C.storeArt('evpic17'), lv: '30 days', desc: "VIP, Coach's Club and the Season Pass premium track for 30 days, plus a share to claim each day.",
+    if (!(el && el.dataset.ok)) return C.buyPopup({ title: 'Program Pass', pic: C.storeArt('evpic17'), lv: '30 days', desc: "VIP, Coach's Club and the Season Pass premium track for 30 days, a Parts Workshop that is 25% faster, plus a share to claim each day.",
       body: `<div class="sh17">Straight away</div><div class="tr tr17"><span class="k"><em>VIP and Coach's Club for 30 days · the Season Pass premium track</em></span></div><div class="sh17">Each day for 30 days</div>${C.itemTiles(C.ppDay(0))}<div class="sh17">In all</div>${C.itemTiles(ppTotal())}`,
       worth: C.valOf(ppTotal()), fine: 'Claim each day in Store → Passes. A day you miss is not added later.', price: '$19.99', act: 'ppbuy', v: '' });
     if (C.ppBuy() === true) { C.toast('✅ Test purchase complete'); C.ui.refresh(); C.render(); } };
@@ -153,7 +153,7 @@
   function dealsHTML() { const dl = C.todayDeal(), dd = C.dealBought(), M = C.meta(); if (M.wk !== weekKey()) { M.wk = weekKey(); M.wbuy = {}; }
     const gift = `<div class="gift17">${ico(GIFT17)}<b>Free daily gift<small>A 15m building speed-up · new every day</small></b>${giftDone() ? '<button class="btng17" disabled>✔ Claimed</button>' : '<button class="btng17" data-act="gift117">Claim</button>'}</div>`;
     const deal = card({ ico: ico(dl.r), name: "Today's deal: " + esc(dl.name), tags: `<span class="ptag">Daily</span><span class="off17">${pct(dl)}% off</span>`, r: dl.r, foot: '1 purchase a day', btn: dd ? owned('✔ Bought') : C.pill(`<s>${dl.was}</s> ${dl.price}`, 'buydeal', '') });
-    const wk = C.WEEKLY.filter(w => !w.bp).map(w => { const n = (M.wbuy || {})[w.id] || 0, l = w.lim - n; return card({ ico: ico(w.r), name: esc(w.name), tags: `<span class="ptag t-${w.tag.toLowerCase()}">${w.tag}</span><span class="val17">×${C.valX(w.r, w.price)} value</span>`, r: w.r, foot: `${l} of ${w.lim} left`, btn: l ? C.pill(w.price, 'buyweekly', w.id) : owned('Sold out') }); }).join('');
+    const wk = C.WEEKLY.filter(w => !w.bp).map(w => { const n = (M.wbuy || {})[w.id] || 0, l = w.lim - n; return card({ ico: ico(w.r), name: esc(w.name), tags: `<span class="ptag t-${w.tag.toLowerCase()}">${w.tag}</span>${w.kp ? '' : `<span class="val17">×${C.valX(w.r, w.price)} value</span>`}`, r: w.r, foot: `${l} of ${w.lim} left`, btn: l ? C.pill(w.price, 'buyweekly', w.id) : owned('Sold out') }); }).join('');
     return `${feat()}${gift}${C.bpHTML ? C.bpHTML() : ''}${C.coachDeals122 ? C.coachDeals122() : ''}${deal}${C.piggyHTML ? C.piggyHTML() : ''}<h3 class="jh">Weekly deals <small class="tmrw17">ends in ${left(wkEnd() - Date.now())}</small></h3>${wk}`; }
 
   function coinsHTML() { const S = sp(), max = SPEND[SPEND.length - 1][0];

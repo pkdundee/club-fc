@@ -53,7 +53,7 @@
   // ================= match power (scope C1, FEEDBACK 421 / 512): 1,000 = 300 players + 300 research + 400 Staff A =================
   // Players: 5 for each rating point of the XI above 35 (300 at 95), so a rating point is worth what it always was in the engine.
   // Research: 2 for each level of the six team branches (150 levels). Staff A: coach power, Style match and Style edge; 400 for five fully built
-  // coaches with both. Until coach gear exists, the coaches fill that 400 on their own.
+  // coaches with both. 1.27: a full set of gear on all five is 83 of the 400.
   const BR = ['att', 'def', 'pos', 'set', 'mor', 'con'], MAXS = 1.2 * 1.2;
   // AI programs are the benchmark (FEEDBACK 515, 516): they have what an active free player has on the same day of a career, and never more than
   // your own Coaches' Office level allows. [day, staff boost points, share of the team research], measured in results/pvp_122.json ($0)
@@ -75,8 +75,9 @@
   // The calendar runs through HQ 2 to 8 on the first day, so early on their level is your own, never ahead of it
   const lvlE = d => hq() < 10 ? Math.min(lvlF(d), hq()) : lvlF(d);
   C.easeAt = L => Math.max(.05, Math.min(1, (L - 5) / 5));
-  const oAI = C.aiStaff; C.aiStaff = (seed, L) => { const d = L ? C.dayMid(Math.max(1, Math.min(30, L))) : C.aiDay(), list = oAI(seed, L ? lvlAt(d) : Math.floor(lvlE(d))), ease = C.easeAt(L || lvlE(d)), raw = list.reduce((s, x) => s + K.shareOf(x.P), 0), want = C.freeAt(d).pts * ease;
-    Object.defineProperty(list, 'f', { value: raw ? want / raw : 1, enumerable: false }); Object.defineProperty(list, 'ease', { value: ease, enumerable: false }); return list; };
+  const oAI = C.aiStaff; C.aiStaff = (seed, L) => { const d = L ? C.dayMid(Math.max(1, Math.min(30, L))) : C.aiDay(), list = oAI(seed, L ? lvlAt(d) : Math.floor(lvlE(d))), ease = C.easeAt(L || lvlE(d)), gear = 100 * C.freeGear27(d), want = (C.freeAt(d).pts + K.shareOf(gear) * 5) * ease;   // 1.27: + the gear a free player has, this long after your Workshop opened
+    list.forEach(x => { x.P += gear; }); const raw2 = list.reduce((s, x) => s + K.shareOf(x.P), 0);
+    Object.defineProperty(list, 'f', { value: raw2 ? want / raw2 : 1, enumerable: false }); Object.defineProperty(list, 'ease', { value: ease, enumerable: false }); return list; };
   // their squads: level with yours, up to the squad a free player has by that day, never below the division's own standard (MP.below)
   const bestXI = () => { const c = C.car(), r = ((c && c.squad) || []).map(p => p.rating).sort((a, b) => b - a).slice(0, 11); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 42; };
   C.oppBase = (tier, d = C.aiDay()) => Math.max(C.tierBase(tier || 5) - 1, Math.min(line(XIF, lvlE(d)), bestXI()) - C.MP.below);
@@ -93,7 +94,7 @@
   { const o = C.render; C.render = (...a) => { try { C.syncOpp(); } catch (e) { console.error(e); } return o(...a); }; }
   const levels = () => BR.reduce((s, b) => s + [0, 1, 2].reduce((t, i) => t + C.pbLv(b + '.' + i), 0), 0);
   const mpP = r => Math.max(0, Math.min(300, C.MP.per * (r - 35)));
-  const mpC = pts => Math.min(400, 400 * pts / (C.CO.full_boost * (K.FULLP - 100) / K.FULLP * MAXS));
+  const mpC = pts => Math.min(400, 400 * pts / (C.CO.full_boost * MAXS));
   const mpR = L => { const d = L ? C.dayMid(Math.max(1, Math.min(30, L))) : C.aiDay(); return 300 * C.freeAt(d).res * C.easeAt(L || lvlE(d)); };
   const avg = T => { const x = (T.xi || []).filter(Boolean); return x.length ? x.reduce((a, p) => a + (p.rating || 50), 0) / x.length : 55; };
   const mk = (rating, res, pts) => { const p = mpP(rating), c = mpC(pts); return { players: p, research: res, coaches: c, total: p + res + c, rating }; };
@@ -138,12 +139,11 @@
     const N = pathN(B), d = B[3].slice(0, +t).reduce((s, n) => s + n[3], 0); return Math.round(PP.part * N / rwT * (grow((d + lv) / N, PP.rk) - grow(d / N, PP.rk))); };
   C.pbPower = () => Object.entries(C.car().pb || {}).reduce((s, [k, v]) => s + C.pbPowerOf(k, v), 0);
   C.playerPower = r => Math.round(PP.squad / 24 * Math.pow(Math.max(0, r) / 95, PP.sk));
-  C.gearPower = g => Math.round(40 * (1 + g.rar) * g.lv);
   C.powerParts = () => { const c = C.car(), S = C.staffState();
     return [['campus', '🏗', 'Buildings', C.power()], ['research', '📋', 'Research', C.pbPower()], ['coach', '🧑‍🏫', 'Coaches', (S.list || []).reduce((s, x) => s + C.coachPower(x), 0)],
-      ['squad', '👕', 'Players', c.squad.reduce((s, p) => s + C.playerPower(p.rating), 0) + (C.gearList ? C.gearList() : []).reduce((s, g) => s + C.gearPower(g), 0)]]; };
+      ['squad', '👕', 'Players', c.squad.reduce((s, p) => s + C.playerPower(p.rating), 0)]]; };
   // what a program at Coaches' Office level L with this XI has, as a free player builds (the leaderboard and the tournament's other programs)
   C.typicalPower = (L, rat, d = C.dayMid(Math.max(1, Math.min(30, Math.round(L))))) => { const f = C.freeAt(d), x = Math.max(1, L);
-    return Math.round((PP.part * (.15 * grow(x / 30, PP.bk) + .85 * grow(x * .87 / 30, PP.bk)) + PP.part * grow(f.res, PP.rk) + PP.part * f.pts / C.CO.full_boost * 1.15 + 24 * C.playerPower(rat - 2)) / 10) * 10; };
+    return Math.round((PP.part * (.15 * grow(x / 30, PP.bk) + .85 * grow(x * .87 / 30, PP.bk)) + PP.part * grow(f.res, PP.rk) + PP.part * f.pts / C.CO.full_boost * 1.15 + 10000 * C.freeGear27(d) + 24 * C.playerPower(rat - 2)) / 10) * 10; };
   C.rivalPower = rat => { const d = C.aiDay(), c = C.car(), b = C.oppBase(c.tier, d); return Math.round(C.typicalPower(lvlF(d), b, d) * (1 + (rat - b) * .04) / 10) * 10; };
 })(window.CFC);

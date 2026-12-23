@@ -42,7 +42,7 @@
   const DESC = { gold: 'Coins: finish timers, coaching searches and more. Shared by all your careers.', cash: 'Booster $: pays for buildings, research and recruiting.', cp: 'Coaching Points: pay for Playbook research.',
     manual: 'Coaching manual: gives a coach 100 XP.', credits: 'Clinic Credits: pay for coach licences.', kit: "Recovery kit: restores a tired player's Freshness.", books: "Trait Book: upgrades a coach's trait.",
     tokens: 'Number Change: gives a player the shirt number they want.', rare: 'Rare recruit: signs a Rare freshman on academic aid.', coach: 'Rare coach: joins your staff.', badge: "Coaching Badge: raises a coach's stars.",
-    crate: 'Booster crate: $5,000 Booster $.', gear: 'Gear: goes to your Kit Room; equip it from a player\'s card.' };
+    crate: 'Booster crate: $5,000 Booster $.', gear: 'Kit parts for the Kit Room.' };
   C.itemInfo = k => { if (CRH[k]) return [XN[k][0], XN[k][1], `${CRH[k]} hours of ${isChoice(k) ? "Clubhouse or Coaches' Office" : isCP(k) ? "Coaches' Office" : 'Clubhouse'} output at your level when opened. Now: ${isCP(k) ? C.full(C.crateAmount(k, 'cp')) + ' Coaching Points' : C.money(C.crateAmount(k, 'cash'))}${isChoice(k) ? ' or ' + C.full(C.crateAmount(k, 'cp')) + ' Coaching Points' : ''}.`];
     if (XN[k] && XN[k][3]) return [XN[k][0], XN[k][1], `Takes ${XN[k][2] >= 60 ? XN[k][2] / 60 + ' h' : XN[k][2] + ' min'} off ${({ g: 'any building, research or training plan', b: 'buildings', r: 'research', t: 'training plans' })[XN[k][3]]}.`];
     return [XN[k] ? XN[k][0] : ICON[k] || '🎁', XN[k] ? XN[k][1] : NAME[k] || k, DESC[k] || '']; };
@@ -50,7 +50,7 @@
     C.ui.open(nm, () => `<div style="text-align:center"><div style="font-size:48px">${ic}</div><b style="font-size:18px">${C.esc(nm)}${+n > 1 && !['cash', 'gold', 'cp'].includes(k) ? ' ×' + n : ['cash'].includes(k) ? ' ' + C.money(+n) : ['gold', 'cp'].includes(k) ? ' ' + C.full(+n) : ''}</b><p class="note">${ds}</p></div>`, { popup: true }); };
 
   // use a speed-up on something running: b = building, t = training, r = research
-  const target = (kind, id) => kind === 'b' ? C.inQueue(id) : kind === 't' ? C.inDev(id) : C.car().pbq.find(q => q.key === id);
+  const target = (kind, id) => kind === 'c' ? C.craftQ27() : kind === 'b' ? C.inQueue(id) : kind === 't' ? C.inDev(id) : C.car().pbq.find(q => q.key === id);
   C.useSpeed = (kind, id, key) => { const inv = meta().inv, q = target(kind, id), x = XN[key]; if (!q || !(inv[key] > 0) || !(x[3] === 'g' || x[3] === kind)) return false; inv[key]--; q.end -= x[2] * 60000; C.save(); if (kind === 'b') C.tick(); return true; };
   C.speedRow = (kind, id) => { const inv = meta().inv, ks = C.speedKeys(kind).filter(k => inv[k] > 0); return ks.length ? `<div class="spitems">${ks.map(k => `<button data-act="usespeed" data-v="${kind}|${id}|${k}">${XN[k][0]} ${XN[k][2] >= 60 ? XN[k][2] / 60 + 'h' : XN[k][2] + 'm'}<em>×${inv[k]}</em></button>`).join('')}</div>` : ''; };
   C.openCrate = () => { const inv = meta().inv; if (!(inv.crate > 0)) return false; inv.crate--; C.car().cash += 5000; C.save(); return true; };
@@ -97,7 +97,7 @@
   C.openInventory = () => { invTab = 'special'; invSel = null; C.ui.open('Inventory', () => {
     const tabs = [['special', 'Special'], ['res', 'Resources'], ['speed', 'Speed-ups'], ['coach', 'Coach'], ['gear', 'Gear']];   // 1.10: a Coach tab
     const tabsHTML = `<div class="bigtabs invtabs">${tabs.map(([k, n]) => `<button class="${invTab === k ? 'on' : ''}" data-act="invtab" data-v="${k}">${n}</button>`).join('')}</div>`;
-    if (invTab === 'gear') return `${tabsHTML}${C.kitRoomHTML ? C.kitRoomHTML() : ''}<p class="note">Equip gear from a player's card. It returns here when a player leaves.</p>`;
+    if (invTab === 'gear') return tabsHTML + C.invGear27();
     const L = invItems().filter(x => x.tab === invTab && (x.n > 0 || (invTab === 'speed' && !(C.XN[x.k] && C.XN[x.k][3] === 'g')) || invTab === 'res' || invTab === 'coach'));   // 1.12: general speed-ups only show when owned
     if (invSel && !L.find(x => x.k === invSel)) invSel = null;
     const sel = L.find(x => x.k === invSel);
@@ -129,11 +129,12 @@
     if (ty === 'g' || ty === 'b') car.queue.forEach(x => rows.push(['b', x.key, C.BUILDINGS[x.key].icon, `${C.BUILDINGS[x.key].name} → Lv ${x.to}`, C.remaining(x)]));
     if (ty === 'g' || ty === 't') car.devq.forEach(x => { const p = C.P(x.pid); if (p) rows.push(['t', x.pid, '🏋️', `Training: ${C.sn(p)}`, C.remaining(x)]); });
     if (ty === 'g' || ty === 'r') car.pbq.forEach(x => rows.push(['r', x.key, '📋', C.pbName ? C.pbName(x.key) : 'Playbook research', C.remaining(x)]));
+    if (ty === 'g' && C.craftQ27()) rows.push(['c', 'craft', '🎒', `Crafting: ${C.gearName27(C.craftQ27())}`, C.remaining(C.craftQ27())]);
     const live = rows.filter(x => x[4] > 0);
     if (!live.length) return C.toast('Nothing is running that this speed-up can use');
     C.ui.open('Use a speed-up', () => `<p class="note" style="margin-top:0">${n}× ${XN[key][1]}: pick what to speed up.</p>${live.map(x => `<button class="lrow" data-act="usespeedn" data-v="${x[0]}|${x[1]}|${key}|${n}"><span class="li">${x[2]}</span><span class="lt"><b>${C.esc(x[3])}</b><small>${C.dur(x[4])} left</small></span><span class="lr">⏩</span></button>`).join('')}`, { popup: true }); }
   A.usespeedn = v => { const [kind, id, key, nn] = v.split('|'); let used = 0;
-    for (let i = 0; i < +nn; i++) { const q = kind === 'b' ? C.inQueue(id) : kind === 't' ? C.inDev(id) : C.car().pbq.find(x => x.key === id); if (!q || q.end <= C.now()) break; if (C.useSpeed(kind, id, key)) used++; else break; }
+    for (let i = 0; i < +nn; i++) { const q = kind === 'c' ? C.craftQ27() : kind === 'b' ? C.inQueue(id) : kind === 't' ? C.inDev(id) : C.car().pbq.find(x => x.key === id); if (!q || q.end <= C.now()) break; if (C.useSpeed(kind, id, key)) used++; else break; }
     if (used) { C.toast(`${XN[key][0]} ${used}× ${XN[key][1]} used`); C.dailyEvent('speed'); } C.ui.back(); C.ui.refresh(); C.render(); };
   A.invcrate = () => { if (C.openCrate()) { C.toast('📦 +$5K Booster $'); C.ui.refresh(); C.render(); } };
   A.invspeed = v => { const car = C.car(), ty = XN[v][3], rows = [];
@@ -473,7 +474,7 @@
   C.WEEKLY = WEEKLY;
   const wkEnd = () => new Date(weekKey()).getTime() + 7 * D;
   // 1.06 (QA-87): a bought pack arrives in the Inventory as one item; opening it adds its contents. Coins, crates, builders and slots stay instant.
-  C.packToInv = (id, P) => { if (!P || !P.r || !C.car()) return false; const ks = Object.keys(P.r); if (!ks.length || (ks.length === 1 && (ks[0] === 'gold' || /^cr[bpc]\d$/.test(ks[0])))) return false;
+  C.packToInv = (id, P) => { if (!P || !P.r || !C.car()) return false; const ks = Object.keys(P.r); if (!ks.length || (ks.length === 1 && (ks[0] === 'gold' || /^cr[bpc]\d$|^kitp/.test(ks[0])))) return false;
     const M = meta(); M.pk = M.pk || {}; const e = M.pk[id] || (M.pk[id] = { name: P.name, icon: P.icon || '🎁', r: P.r, n: 0 }); e.n++; C.save(); return true; };
   C.buyWeekly = id => { const M = meta(), w = WEEKLY.find(x => x.id === id); if (M.wk !== weekKey()) { M.wk = weekKey(); M.wbuy = {}; } const n = M.wbuy[id] || 0; if (!w || n >= w.lim) return 'limit'; M.wbuy[id] = n + 1; if (!C.packToInv(id, w)) C.giveReward(w.r); receipt(w.name, w.r); return true; };
   A.buyweekly = v => { const r = C.buyWeekly(v); C.toast(r === true ? '✅ Test purchase complete' : 'Purchase limit reached this week'); C.ui.refresh(); C.render(); };

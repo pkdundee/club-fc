@@ -252,8 +252,7 @@
 
   // hero cards (the Staff page's look): small on the club card, big on the team page
   function hero(c, big) { const rc = C.RARITY[c.rar][1], st = C.cStars ? C.cStars(c) : 1, sp = C.SPECS[c.spec] || ['', c.spec];
-    const gear = big ? '<div class="gr18">' + ['boots', 'shins', 'base', 'tracker'].map(s => { const g = C.gearOn ? C.gearOn(c, s) : null, ic = C.GEAR && C.GEAR[s] ? C.GEAR[s].icon : '';
-      return g ? `<span class="gt18 r${g.rar}"><i>${ic}</i><b>Lv.${g.lv}</b><em>${'★'.repeat(Math.max(1, g.rar))}</em></span>` : `<span class="gt18 empty"><i>${ic}</i><b>+</b></span>`; }).join('') + '</div>' : '';
+    const gear = '';   // 1.27: player gear is gone
     return `<div class="hc18 ${big ? 'big' : 'sm'}" style="--rc:${rc}"><span class="hlv">Lv.${c.level}</span>${big ? `<span class="hrar">${C.RARITY[c.rar][0]}</span>` : ''}<span class="ks18">${sp[0]}</span>
       <div class="hpic">${C.coachFace(c)}</div><div class="hst">${'★'.repeat(st)}<i>${'★'.repeat(Math.max(0, 5 - st))}</i></div><b>${esc(c.fn)} ${esc(c.ln)}</b>
       ${big ? `<small>${esc(sp[1])}</small><span class="boost18">▲ ${BOOST[c.spec] || ''}</span>` : ''}${gear}</div>`; }
