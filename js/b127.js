@@ -39,6 +39,7 @@
   C.openWork27 = daysAgo => { st().open = C.now() - daysAgo * 864e5; };
   const since = () => { const c = C.car(); if (!c) return 0; if (c.live) { if (c.live.gd27 == null) c.live.gd27 = raw(); return c.live.gd27; } return raw(); };   // held during a match
   const raw = () => { const s = st(); if (!s.open && C.level('workshop') > 0) s.open = C.now(); return s.open ? Math.floor((C.now() - s.open) / 36e5) / 24 : 0; };
+  C.gearAt27 = curve;   // 1.28: a free player's gear on a day of a career, whenever your own Workshop opened (fixed opponents)
   C.freeGear27 = d => C.car() ? curve(Math.min(d, since())) : 0;
 
   // ---------- crafting ----------
@@ -167,7 +168,7 @@
     return `<div class="invg27"><h6>Kit parts</h6><div class="gr27">${[4, 3, 2, 1, 0].map(i => G('parts', GC[i], cnt(parts(i)), parts(i) ? '' : 'dim', '', `data-act="itemdet" data-v="${pk(i)}|${parts(i)}"`)).join('')}</div><h6>Coach gear</h6>${L.length ? `<div class="gr27">${L.map(g => tileOf(g, '', '', `data-act="gdet27" data-v="${g.id}"`)).join('')}</div>` : '<p class="note">None yet. Craft gear in the Kit Room.</p>'}</div>`; };
 
   // ---------- the Store's weekly Kit parts packs ----------
-  C.WEEKLY.push({ id: 'kp1', icon: '🔩', name: 'Kit Parts Pack', r: { kitp3: 200 }, price: '$4.99', lim: 1, tag: 'Elite', kp: 1 }, { id: 'kp2', icon: '🔩', name: 'Elite Kit Parts Pack', r: { kitp3: 800 }, price: '$19.99', lim: 1, tag: 'Epic', kp: 1 }, { id: 'kp3', icon: '🔩', name: 'Ultra Kit Parts Pack', r: { kitp4: 500 }, price: '$49.99', lim: 2, tag: 'Legendary', kp: 1 });
+  C.WEEKLY.push({ id: 'kp1', icon: '🔩', name: 'Kit Parts Pack', r: { kitp3: 200, gold: 500 }, price: '$4.99', lim: 1, tag: 'Elite', kp: 1 }, { id: 'kp2', icon: '🔩', name: 'Elite Kit Parts Pack', r: { kitp3: 800, gold: 2000 }, price: '$19.99', lim: 1, tag: 'Epic', kp: 1 }, { id: 'kp3', icon: '🔩', name: 'Ultra Kit Parts Pack', r: { kitp4: 500, gold: 5000 }, price: '$49.99', lim: 2, tag: 'Legendary', kp: 1 });
 
   // ---------- once per career: player gear becomes Kit parts, and what you spent on it comes back ----------
   const OLDP = [10, 20, 40, 80, 160], oldCost = (rar, lv) => Math.round(600 * (lv + 1) * (1 + rar * .5) / 50) * 50;

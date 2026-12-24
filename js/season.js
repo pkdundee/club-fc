@@ -1,9 +1,9 @@
-// Club FC: the season (Phase 5). Conference of 8, 14 matches home and away, a top-4 conference tournament,
+// Club FC: the season (Phase 5). Conference of 12, 22 matches home and away (since 1.28), a top-4 conference tournament,
 // results, the table, energy and recovery, match-based development, promises, and rolling into the next season.
 (function (C) {
   const H = 3.6e6, ROUNDS = 14;
   const CONF = ['Prairie', 'Gulf Coast', 'Heartland', 'Frontier', 'Great Lakes', 'Sun Belt', 'Big Sky', 'Tidewater'];
-  const GOALS = { 3: ['Top 4 and reach the conference final', s => s.pos <= 4 && s.final], 2: ['Finish in the top half', s => s.pos <= 4], 1: ['Stay out of the bottom 2', s => s.pos <= 6] };
+  const GOALS = { 3: ['Top 4 and reach the conference final', s => s.pos <= 4 && s.final], 2: ['Finish in the top half', s => s.pos <= (s.n || 8) / 2], 1: ['Stay out of the bottom 2', s => s.pos <= (s.n || 8) - 2] };
   C.SEASON_GOAL = GOALS;
   C.SEASON_BUDGET = C.ECON.seasonBudget;  // the Director's budget each new season (ECONOMY.md)
   const pois = (r, l) => { let k = 0, p = Math.exp(-l), s = p, u = r(); while (u > s && k < 9) { k++; p *= l / k; s += p; } return k; };
@@ -22,10 +22,14 @@
     car.conf = { tier: car.tier, ids, out: spare ? ids[Math.floor(r() * ids.length)] : -1, name: reg + ' Conference', region: 2 };   // 1.05: your state's region; 1.16: its own colleges
     return car.conf;
   };
+  // 1.28: a conference from before 1.28 (8 or 10 colleges) grows to its region's 12 when the next season is made
+  C.fillConf28 = (car, conf) => { const N = C.CONF_SIZE[car.tier] || 12; if (conf.ids.length >= N) return conf;
+    const own = C.regionOf(C.college(car).state), add = C.COLLEGES.filter(c => !c.custom && c.tier === car.tier && c.region === own && c.id !== car.college && !conf.ids.includes(c.id)).map(c => c.id);
+    conf.ids = conf.ids.concat(add).slice(0, N); if (conf.ids.length < N) conf.out = -1; else if (!conf.ids.includes(conf.out)) conf.out = conf.ids[N - 1]; return conf; };
   C.hqOkFor = tier => C.level('hq') >= (C.TIER_GATE[tier] || 0);
   C.ensureSeason = (car = C.car()) => {
     if (!car || car.sea) return;
-    const r = C.rng((car.created & 0xffffff) ^ 0x2545f491 ^ (car.season * 7919)), col = C.college(car), conf = C.ensureConf(car), N = C.CONF_SIZE[car.tier] || 8;
+    const r = C.rng((car.created & 0xffffff) ^ 0x2545f491 ^ (car.season * 7919)), col = C.college(car), conf = C.fillConf28(car, C.ensureConf(car)), N = C.CONF_SIZE[car.tier] || 8;
     const others = conf.ids.filter(id => id !== conf.out).slice(0, N - 1).map(id => C.COLLEGES[id]);
     const teams = [{ me: 1, col: car.college, name: col.short, abbr: col.abbr, c1: col.c1, c2: col.c2, rating: car.job.rating }]
       .concat(others.map(c => ({ col: c.id, name: c.short, abbr: c.abbr, c1: c.c1, c2: c.c2, rating: C.collegeRating(c.id, car.season),   /* 1.05 (QA-55): each college at its own strength */ form: Object.keys(C.FORMATIONS)[Math.floor(r() * 5)], ment: 1 + Math.floor(r() * 3), seed: Math.floor(r() * 1e9) })));
@@ -34,7 +38,7 @@
     for (let rd = 0; rd < n - 1; rd++) { for (let i = 0; i < n / 2; i++) { const a = ids[i], b = ids[n - 1 - i]; fx.push({ md: rd + 1, h: rd % 2 ? b : a, a: rd % 2 ? a : b }); } ids.splice(1, 0, ids.pop()); }
     fx.slice().forEach(f => fx.push({ md: f.md + n - 1, h: f.a, a: f.h }));
     fx.forEach(f => f.wx = Math.floor(r() * 5));
-    car.sea = { n: car.season, conf: conf.name, R, teams, fx: fx.sort((a, b) => a.md - b.md), md: 1, phase: 'reg', reports: {}, end: null };
+    car.sea = { v28: 1, n: car.season, conf: conf.name, R, teams, fx: fx.sort((a, b) => a.md - b.md), md: 1, phase: 'reg', reports: {}, end: null };
     // 1.04 (SCOPE_1.04 s6): Pre-season = 5 friendlies (matchdays -4 to 0) against colleges from your tier and the tier above
     // 1.06 (QA-80): 5 friendlies, never against your own conference: 3 easier (4-8 below you), 1 even (-2..+1), 1 a little harder (+2..+4),
     // in the order easier, easier, even, easier, harder. The guest is the college outside your conference nearest that strength.
@@ -87,7 +91,11 @@
   // ---------- simulate the other fixtures on a matchday ----------
   function quickResult(f, r, ko) {
     const S = C.sea(), rh = S.teams[f.h].rating, ra = S.teams[f.a].rating;
-    f.hs = pois(r, 1.5 * Math.exp(Math.max(-8, Math.min(8, rh - ra)) * .125)); f.as = pois(r, 1.2 * Math.exp(Math.max(-8, Math.min(8, ra - rh)) * .125));
+    if (S.v28 && C.simMP28) {   // 1.28: results between other programs come from the whole match power, as yours do
+      const g = Math.max(-110, Math.min(110, C.simMP28(f.h) - C.simMP28(f.a))), up = x => Math.exp(x > 0 ? x * .0125 : x * .02);
+      f.hs = pois(r, 1.5 * up(g)); f.as = pois(r, 1.2 * up(-g)); }
+    else {
+    f.hs = pois(r, 1.5 * Math.exp(Math.max(-8, Math.min(8, rh - ra)) * .125)); f.as = pois(r, 1.2 * Math.exp(Math.max(-8, Math.min(8, ra - rh)) * .125)); }
     if (ko && f.hs === f.as) { f.pens = [3 + Math.floor(r() * 3), 0]; f.pens[1] = f.pens[0] + (r() < .5 ? 1 : -1); if (f.pens[1] < 0) f.pens[1] = 2; }
   }
   const winnerOf = f => f.hs > f.as ? f.h : f.hs < f.as ? f.a : (f.pens[0] > f.pens[1] ? f.h : f.a);
@@ -225,7 +233,7 @@
   function finishSeason() {
     const car = C.car(), S = car.sea, R = S.R || 14; if (S.end) return;
     const fin = S.fx.find(f => f.md === R + 2 && f.ko && !f.po), champ = fin && fin.hs != null ? winnerOf(fin) : null, po = S.fx.find(f => f.po);
-    const pos = S.regPos || C.myPos(), st = { pos, final: !!(fin && (fin.h === 0 || fin.a === 0)), champ: champ === 0 };
+    const pos = S.regPos || C.myPos(), st = { pos, n: C.table().length, final: !!(fin && (fin.h === 0 || fin.a === 0)), champ: champ === 0 };
     const goal = GOALS[car.job.stars], met = C.isTransition && C.isTransition(car) ? pos <= 4 : goal[1](st);
     car.adConf = C.clamp(car.adConf + (met ? 15 : -15) + (st.champ ? 10 : 0), 0, 100);
     // prize money from the Director (ECONOMY.md): goal met, conference final, champions

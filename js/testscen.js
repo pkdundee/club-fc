@@ -3,6 +3,8 @@
 (function (C) {
   const A = C.ACTS, BK = () => C.SAVE_KEY + '_testbackup', BKT = () => C.SAVE_KEY + '_testbackup_at';
   const LIST = [
+    ['x25', 'Coach XP · chests to open (1.28)', 'HQ 25, with Blue, Purple and Gold Coach XP Chests, VIP items and no Coach XP. For leveling a coach with Missing Resources, the Inventory slider and the Coach packs'],
+    ['x20', 'Research · above the Lab (1.28)', 'HQ 20 with the Performance Lab at Lv 14 and team research already past what it allows. Finished research keeps counting; the next step asks for a higher Lab'],
     ['s1', 'S1 Pre-season ready', 'Season 1 Pre-season: every task done except the 5 friendlies. 22 players, a full XI. For the 1.05.01 Tactics checks'],
     ['s2', 'S2 Last match, 1st', 'Season 1, last league matchday, top of the table. Play it for the National Championship'],
     ['s3', 'S3 Last match, 3rd', 'Season 1, last league matchday, 3rd, Coaches\' Office Lv 10 (needed to play the play-off). Play it for the promotion play-off'],
@@ -141,6 +143,8 @@
     A2('tablet', 1, 15, 'hgrant'); A2('vest', 0, 8, 'hgrant'); A2('drone', 0, 6); A2('tablet', 0, 1); A2('vest', 0, 1); A2('headset', 0, 1); A2('drone', 1, 1); A2('vest', 2, 1);
     if (run) { C.craft27('tablet', 1); const q = C.craftQ27(), t = q.end - q.start; q.start -= t * .45; q.end -= t * .45; } C.save(); return car; }
   const BUILD = {
+    x25: () => { const car = levelSave(25); Object.assign(C.meta().inv, { cxp: 0, xpc1: 60, xpc2: 12, xpc3: 25, vpi1: 2, vpi2: 1, vpi3: 1, vpi4: 1 }); C.save(); return car; },
+    x20: () => { const car = levelSave(20); car.b.lab = 14; C.save(); return car; },
     g27a: () => gearSave(0), g27b: () => gearSave(1), g27c: () => { const car = levelSave(30); C.testStaff121(30, 'high'); C.openWork27(500); C.onStaff().forEach(c => C.G27.K.forEach(k => C.addGear27(k, 2, 40, c.id))); C.save(); return car; },
     c05t: () => campusSave(5, 'tight'), c17t: () => campusSave(17, 'tight'), c17p: () => campusSave(17, 'plenty', 25000000), c25t: () => campusSave(25, 'tight'),
     c29p: () => campusSave(29, 'plenty', 88000000), c30p: () => campusSave(30, 'plenty', 92000000),
@@ -187,12 +191,12 @@
       <button class="lrow" data-act="uikit" data-v="0"><span class="li">🎨</span><span class="lt"><b>UI kit</b><small>Every 1.10 component, in three college colour sets</small></span><span class="lr">›</span></button>
       ${variantsHTML()}
       <h3 class="jh">Player faces (1.24)</h3><button class="lrow" data-act="pfaces124"><span class="li">${C.v5faces && C.v5faces() ? '✏️' : '🎨'}</span><span class="lt"><b>${C.v5faces && C.v5faces() ? 'Showing the drawn v5 faces' : 'Showing the painted players'}</b><small>Tap to switch, to compare the two. Only on this device; the save is not changed.</small></span><span class="lr">⇄</span></button><button class="lrow" data-act="pgal124" data-v="m"><span class="li">🧑</span><span class="lt"><b>Painted players gallery</b><small>40 new players made from the parts rules, men or women, at the four ages</small></span><span class="lr">›</span></button>
-      <p class="note">The test list for this build is TEST_1.27.md.</p>`;
+      <p class="note">The test list for this build is TEST_1.28.md.</p>`;
   });
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v127_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v128_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set: a variant with no save starts from a copy of the save you are playing when you switch'}<br>

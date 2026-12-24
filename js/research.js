@@ -89,7 +89,7 @@
     if (!k) return head + `<div class="tbl">${stat}</div><div class="maxed">Fully researched</div></div>`;
     const row = (icon, txt, ok, kind, need) => `<div class="cr ${ok ? '' : 'bad'}"><span class="ic">${icon}</span><span class="ct">${txt}</span>${ok ? '<b class="ok">\u2714</b>' : kind ? `<button class="obtain" data-act="pbobtain" data-v="${kind}|${need}">Obtain</button>` : '<b class="no">\u2716</b>'}</div>`;
     const prev = t ? B[0] + '.' + (t - 1) : null;
-    const rows = (C.ecoKey && C.ecoKey(key) ? C.ecoReqRows(key, row) : prev ? row(C.pathBadge ? C.pathBadge(B[0], 20) : B[1], `Lv.5 ${C.esc(B[3][t - 1][0])}`, C.pbLv(prev) >= 5) : '') +
+    const rows = (C.ecoKey && C.ecoKey(key) ? C.ecoReqRows(key, row) : prev ? row(C.pathBadge ? C.pathBadge(B[0], 20) : B[1], `Lv.5 ${C.esc(B[3][t - 1][0])}`, C.pbLv(prev) >= 5) : '') + (C.teamRes28(key) ? row('🔬', `Lv.${C.teamLab28(key)} Performance Lab`, C.ecoLabOK(key)) : '') +
       row('<i class="cpi"></i>', `<span class="${car.cp >= k.cp ? '' : 'short'}">${C.full(car.cp)}</span>/${C.full(k.cp)}`, car.cp >= k.cp, 'cp', k.cp) +
       (k.cash ? row(C.kCash ? C.kCash(20) : '💵', `<span class="${car.cash >= k.cash ? '' : 'short'}">${C.full(car.cash)}</span>/${C.full(k.cash)}`, car.cash >= k.cash, 'cash', k.cash) : '');
     const ok = un && car.cp >= k.cp && car.cash >= k.cash && (!C.ecoLabOK || C.ecoLabOK(key)), slot = pbq().length < C.pbSlots(), waitDone = !slot && pbq().some(z => z.end <= C.now());

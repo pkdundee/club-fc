@@ -29,7 +29,11 @@
   const oU = C.pbUnlocked; C.pbUnlocked = key => { if (!C.ecoKey(key)) return oU(key); const { t } = parts(key); return t === 0 || C.pbLv(key.split('.')[0] + '.' + (t - 1)) >= 10; };
   const oC = C.pbCost; C.pbCost = (key, to) => { if (C.ecoKey(key)) return C.ecoCost(key, to); const k = oC(key, to), rc = 1 - C.ecoV('rc');
     return rc < 1 ? { cp: Math.round(k.cp * rc / 5) * 5, cash: Math.round(k.cash * rc / 100) * 100 } : k; };   // Research Cost applies to all research
-  C.ecoLabOK = key => !C.ecoKey(key) || C.level('lab') >= C.ecoLab(key, C.pbLv(key) + 1);
+  // 1.28 (SCOPE_1.28 s1): team research follows the Performance Lab too: 25 steps in a path, step 5 at Lab Lv 6, 10 at 12 … 25 at 30
+  const TEAM = ['att', 'def', 'pos', 'set', 'mor', 'con']; C.teamRes28 = key => TEAM.includes(key.split('.')[0]);
+  C.teamLab28 = key => { const b = key.split('.')[0], q = ((C.car() || {}).pbq || []).filter(x => x.key.split('.')[0] === b && x.key !== key).length;
+    return Math.max(1, Math.round(1.2 * ([0, 1, 2].reduce((s, t) => s + C.pbLv(b + '.' + t), 0) + q + 1))); };
+  C.ecoLabOK = key => C.teamRes28(key) ? C.level('lab') >= C.teamLab28(key) : !C.ecoKey(key) || C.level('lab') >= C.ecoLab(key, C.pbLv(key) + 1);
   const oS = C.pbStart; C.pbStart = key => C.ecoLabOK(key) ? oS(key) : 'lab';
   // the node card's requirement rows for an Economy node: the previous node complete, and the Performance Lab level
   C.ecoReqRows = (key, row) => { const { p, t } = parts(key), to = C.pbLv(key) + 1, lab = C.ecoLab(key, Math.min(10, to));

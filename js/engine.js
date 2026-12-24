@@ -60,9 +60,14 @@
   const YEAR_RISK = [1, 1.4, 1.2, 1, .85, .8];   // first-years get hurt most; resilience grows every year
   const DRAIN = { GK: .25, CB: .6, DM: .85, AM: .9, ST: .85 };  // share of a full 90-minute drain by position (others 1.0)
   const BKEY = { sho: 'sho', def: 'def', pas: 'pas', stp: 'gk', ref: 'gk', psn: 'gk', crs: 'gk' };
+  // 1.28 (SCOPE_1.28 s4): the attack and defense settings in %. Attack counts in full for shooting and half for passing; defense in full for
+  // defending and half for goalkeeping, except Ultra defense, where the goalkeeper gets it in full
+  C.aiMent28 = (T, O) => { if (!T.auto || T.mine121 || T.keepMent) return; T.ment0 = 2; T.ment = T.mp && O.mp && T.mp.total - O.mp.total >= 40 ? 4 : 2; };   // other programs: Balanced, or all-out attack when they are 40+ match power stronger
+  C.MENTPC = [[-.5, .5, 1], [-.2, .2, .5], [0, 0, .5], [.2, -.2, .5], [.5, -.5, .5]];
+  const mentV = (i, b) => { const p = C.MENTPC[i]; return !p ? 0 : b === 'sho' ? p[0] : b === 'pas' ? p[0] / 2 : b === 'def' ? p[1] : b === 'gk' ? p[1] * p[2] : 0; };
   function eff(m, e, k) { const v = e.p.a[k] != null ? e.p.a[k] : 30, T = m.teams[e.side], bn = T.bonus || {};
     const fm = FIT_MULT[e.fit] + (1 - FIT_MULT[e.fit]) * (bn.oop || 0), late = bn.late && m.t > HALF * 1.66 && m.score[e.side] < m.score[1 - e.side] ? 1 + bn.late : 1;
-    return v * fm * C.freshPerf(e.energy) * (e.knock ? .88 : 1) * (e.p.rushed ? .85 : 1) * (T.home ? 1 + m.edge : 1) * (1 + (bn[BKEY[k]] || 0)) * (1 + (bn.all || 0)) * late * capB(m, e) * (1 + ((C.FORM_TUNE || {})[T.form] || 0)); }
+    return v * fm * C.freshPerf(e.energy) * (e.knock ? .88 : 1) * (e.p.rushed ? .85 : 1) * (T.home ? 1 + m.edge : 1) * (1 + (bn[BKEY[k]] || 0) + mentV(T.ment, BKEY[k])) * (1 + (bn.all || 0)) * late * capB(m, e) * (1 + ((C.FORM_TUNE || {})[T.form] || 0)); }
   // 1.06 (QA-69): one captain per team. While on the pitch they lift the 4 nearest players in the formation (themselves included),
   // by up to +3.5% at Leadership 90 (nothing at 35). Recomputed when the shape or the players on the pitch change.
   function capB(m, e) { const T = m.teams[e.side]; if (!T.capId) return 1; const v = (m.shapeV || 0) + ':' + m.ents.length; if (e._cv === v) return e._cb; e._cv = v; let b = 1;
@@ -495,8 +500,9 @@
         const n = mn >= 80 ? 3 : mn >= 70 ? 2 : 1, done = m.used[side] + m.pending.filter(s => s.side === side).length;
         for (const e of tired.slice(0, Math.max(0, n * 2 - done))) { const p = pick(e); if (p) C.queueSub(m, side, e, p); }
       }
-      if (mn >= 70 && T.ment0 == null) T.ment0 = T.ment;
-      if (mn >= 70) { const diff = m.score[side] - m.score[1 - side]; T.ment = diff < 0 ? Math.min(4, T.ment0 + 1) : diff > 0 && mn >= 78 ? Math.max(1, T.ment0 - 1) : T.ment0; }
+      // 1.28 (SCOPE_1.28 s5): Balanced at three goals up or down; a much stronger opponent attacks from the start; Ultra attack when losing late, Ultra defense to protect a late lead
+      if (T.ment0 == null) T.ment0 = T.ment; const O = m.teams[1 - side], diff = m.score[side] - m.score[1 - side], big = !T.mine121 && T.mp && O.mp && T.mp.total - O.mp.total >= 40;
+      T.ment = Math.abs(diff) >= 3 ? 2 : big ? 4 : mn >= 70 && diff < 0 ? 4 : mn >= 75 && diff > 0 ? 0 : T.ment0;
     });
   }
 

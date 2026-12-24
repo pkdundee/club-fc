@@ -57,7 +57,7 @@
   ];
   // 1.04 (FEEDBACK 108, 207, 212): conference size (matches = 2 x (size - 1)), the Campus HQ level needed to be promoted INTO a tier,
   // and each tier's cost to attend and funded scholarships (working values, 205/207)
-  C.CONF_SIZE = { 5: 8, 4: 8, 3: 8, 2: 10, 1: 12 };
+  C.CONF_SIZE = { 5: 12, 4: 12, 3: 12, 2: 12, 1: 12 };   // 1.28: 12 teams everywhere (a season begun before 1.28 keeps its own size)
   // 1.05 (FEEDBACK 229): 8 regional conferences per tier; yours is your state's region. The National Championship is national.
   C.REGIONS = { Northeast: ['ME', 'NH', 'VT', 'MA', 'RI', 'CT', 'NY'], 'Mid-Atlantic': ['NJ', 'PA', 'DE', 'MD', 'VA', 'WV'], Southeast: ['NC', 'SC', 'GA', 'FL', 'AL', 'MS', 'TN', 'KY'],
     'Great Lakes': ['OH', 'MI', 'IN', 'IL', 'WI'], 'Midwest Plains': ['MN', 'IA', 'MO', 'ND', 'SD', 'NE', 'KS'], 'South Central': ['TX', 'OK', 'AR', 'LA'], Mountain: ['MT', 'ID', 'WY', 'CO', 'UT', 'NV', 'AZ', 'NM'], Pacific: ['WA', 'OR', 'CA', 'AK', 'HI'] };

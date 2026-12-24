@@ -135,8 +135,7 @@
   const bwN = () => { const M = car() && C.meta(); if (M && M.bwTest && C.dayNo122() < M.bwTest) return 't' + M.bwTest; const d = C.dayNo122() - ANCH; return d >= 0 && d % BW.every < BW.days ? Math.floor(d / BW.every) : null; };
   C.boostOn = () => bwN() != null; const bwEnd = () => { const n = bwN(); return (typeof n === 'string' ? +n.slice(1) : ANCH + n * BW.every + BW.days) * D + new Date().getTimezoneOffset() * 6e4; };
   const sig2 = n => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return Math.round(n / p) * p; };
-  const cxpAt = i => { const L = Math.max(2, Math.min(30, C.level('hq'))), dl = C.CO.daily, h = C.CO.hq, k = L >= 10 ? dl[L].cxp / dl[15].cxp : dl[10].cxp / dl[15].cxp * h[L].cxp / h[10].cxp; return Math.max(1000, sig2(BW.cxp15[i] * k)); };
-  C.boostReward = i => ({ hexU: BW.hexU[i], cxp: cxpAt(i), sbk: BW.sbk[i], gold: BW.gold[i] });
+  C.boostReward = i => ({ hexU: BW.hexU[i], xpc3: Math.max(1, Math.round(BW.cxp15[i] / 26000)), sbk: BW.sbk[i], gold: BW.gold[i] });
   const bw = () => { const M = C.meta(), n = bwN(); let b = M.bw22; if (b && b.n !== n) { const got = {}; BW.ms.forEach((m, i) => { if (b.pts >= m && !b.got.includes(i)) { const r = C.boostReward(i); for (const k in r) got[k] = (got[k] || 0) + r[k]; } }); delete M.bw22; b = null;
       if (Object.keys(got).length) C.mail('rewards', '🎁', 'Boost Week: your unclaimed rewards', 'Boost Week has ended. These are the rewards you reached and did not claim.', got); C.save(); }
     if (n != null && !b) b = M.bw22 = { n, pts: 0, got: [] }; return b || { pts: 0, got: [] }; };

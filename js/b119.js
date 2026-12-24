@@ -41,7 +41,7 @@
   // estimated from their strength against yours, as in the State Tournament (b118).
   C.standingRows19 = () => {
     const car = C.car(), col = C.college(), reg = C.regionOf(col.state), S = C.sea(), my = C.programPower();
-    const strength = id => { const t = S && S.teams && S.teams.find(x => x.col === id && !x.guest && !x.me); return t ? t.rating : C.oppBase(car.tier) + ((C.collegeOffset(id) || 0) - 1) / C.MP.mult; };
+    const strength = id => { const t = S && S.teams && S.teams.find(x => x.col === id && !x.guest && !x.me); return t ? t.rating : C.oppBase(car.tier) + (S && S.v28 && car.tier < 5 ? 0 : ((C.collegeOffset(id) || 0) - 1) / C.MP.mult); };
     const rows = C.COLLEGES.filter(c => !c.custom && c.tier === car.tier && C.regionOf(c.state) === reg && c.id !== car.college)
       .map(c => ({ c, me: false, pw: C.rivalPower(strength(c.id)) }));
     rows.push({ c: col, me: true, pw: my });

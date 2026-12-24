@@ -1,0 +1,6 @@
+/* SoccerU 1.28 */
+.st25 .pc28{margin-left:auto;font:800 12.5px Nunito;color:var(--mute);text-align:right}.st25 .on .pc28{color:#9a3412}
+.cp28 .tl .itk{flex:0 1 44px}
+.dl122 .tl28{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}.dl122 .tl28 .itk,.dl122 .tl28 .itk .ktile{width:34px;height:34px}
+.use28{display:flex;gap:6px;margin-left:auto}.mrw .use28 .btn{margin:0}
+@media(max-width:350px){.st25 button{gap:8px;padding:10px}.st25 .pc28{font-size:11px}}
