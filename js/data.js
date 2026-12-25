@@ -95,8 +95,7 @@
   C.nutMorale = l => l * .05;                  // morale after each match
   C.STORE_HOURS = l => C.ECON.prod.storeBase + l * C.ECON.prod.storePerLv;   // 1.03 (B5): 8 h + 0.2 h a level
 
-  C.WORK_HOURS = 11;   // 1.27: the Parts Workshop stores 11 hours of parts at every level
-  C.hoursOf = (k, l) => k === 'workshop' ? C.WORK_HOURS : C.STORE_HOURS(l);
+  C.hoursOf = (k, l) => C.STORE_HOURS(l);
 
   C.BUILDINGS = {
     hq: { name: "Coaches' Office", icon: '🏛', owner: 'program', start: 0, mult: 1.6,
@@ -134,11 +133,11 @@
       desc: "Every player's package and grades in one place. Academic aid for recruits, and players are less likely to enter the portal.",   // 1.14 boosts rule
       stats: l => [['📚', 'Academic aid', '+' + pct(l)], ['🚪', 'Transfer portal risk', '−' + pct(Math.min(30, l * 1.5))]] },
     kitroom: { name: 'Kit Room', icon: '🎒', owner: 'program', start: 0, mult: 1.1,
-      desc: "Craft gear for your coaches from Kit parts, merge parts and dismantle spare gear. Its level sets how far gear can be upgraded. (Faster crafting: Kit Deals research.)",   // 1.27
+      desc: "Sets how far your coaches' gear can be upgraded: 10 levels above its own. Gear is crafted in the Technology Lab.",   // 1.29
       stats: l => [['⬆', 'Gear upgrade limit', l ? 'Lv ' + Math.min(40, 10 + l) : '—']] },
-    workshop: { name: 'Parts Workshop', icon: '🔧', owner: 'program', start: 0, mult: 1.1,
-      desc: 'Makes Grey Kit parts every hour. Collect them here, then use them in the Kit Room to craft gear for your coaches.',
-      stats: l => [['<i class="kpi27"></i>', 'Kit parts / hour', C.workRate27 ? C.workRate27(l) : C.prod.workshop(l)], ['📦', 'Storage', C.full((C.workRate27 ? C.workRate27(l) : C.prod.workshop(l)) * C.WORK_HOURS)]] },   // 1.27
+    workshop: { name: 'Technology Lab', icon: '🔧', owner: 'program', start: 0, mult: 1.1,
+      desc: 'Makes Grey Kit parts all the time, even while you are away. They go straight into your Inventory. Craft, merge and dismantle coach gear here. (Faster crafting: Kit Deals research.)',
+      stats: l => [['<i class="kpi27"></i>', 'Kit parts / hour', C.workRate27 ? C.workRate27(l) : C.prod.workshop(l)]] },   // 1.29: no storage
     booster: { name: 'Clubhouse', icon: '🥂', owner: 'school', start: 0, mult: 1.0,
       desc: 'Where players relax and supporters meet. Fundraisers here bring in Booster $ every hour.',
       stats: l => [['💵', 'Booster $ / hour', C.money(C.prod.booster(l))], ['📦', 'Storage', C.STORE_HOURS(l).toFixed(1) + 'h']] },
@@ -162,7 +161,7 @@
   C.BJOB = { hq: 'Leads the campus: no building goes above it', stadium: 'Seats, gate money and home advantage', training: 'Training plan speed and a training slot',
     gym: 'Freshness recovery', med: 'Physio and team sessions', lab: 'Research slots and Economy gates', recruit: 'Applications and campus jobs',
     video: 'Opponent reports', media: 'Broadcast money and Reputation', dorms: 'Roster size, housing and Helpers',
-    academic: 'Academic aid and portal risk', kitroom: 'Crafts and upgrades coach gear', workshop: 'Kit parts every hour', booster: 'Fundraising: Booster $ every hour',
+    academic: 'Academic aid and portal risk', kitroom: 'Raises the level coach gear can reach', workshop: 'Makes Kit parts and coach gear', booster: 'Fundraising: Booster $ every hour',
     transport: 'Fresher legs on away days', nutrition: 'Faster physical growth', skills: 'Skills mini-games (coming later)' };
 
   // Cost to reach level `to` (Booster $, Coaching Points) and build time in seconds.

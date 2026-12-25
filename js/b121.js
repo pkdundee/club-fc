@@ -157,7 +157,7 @@
   const oInvT = C.invTileHTML; C.invTileHTML = x => isMine(x.k) ? itemTile(x.k, x.n) : oInvT(x);
   const oInfo = C.itemInfo; C.itemInfo = k => isMine(k) ? ['', nameOf(k), INFO(k)] : oInfo ? oInfo(k) : null;
   const INFO = k => /^xpc|^vpi/.test(k) ? C.info28(k) : k === 'cxp' ? 'Levels up a coach (Level tab).' : k === 'sbk' ? 'Upgrades a coach\'s skills (Skills tab).' : k === 'rtk' ? 'One hire on Hire Coaches.'
-    : GENR[k] ? `Promotes any ${GENR[k]} coach (Tier tab).` : /^kitp/.test(k) ? 'For crafting coach gear in the Kit Room. Four of one color make one of the next.' : '10 hire this coach; after that they promote them (Tier tab).';
+    : GENR[k] ? `Promotes any ${GENR[k]} coach (Tier tab).` : /^kitp/.test(k) ? 'For crafting coach gear in the Technology Lab. Four of one color make one of the next.' : '10 hire this coach; after that they promote them (Tier tab).';
   // tiles: the own Hex is a hexagon with the painted face; the generic Hex an empty hexagon in the rarity colour (1.22, QA-395)
   const HEXP = '50,4 90,27 90,73 50,96 10,73 10,27';
   C.ownHexSVG = (k, s = 40) => { const r = BY[k], id = 'oh' + k + s, c = { Ultra: ['#fde68a', '#f59e0b', '#b45309'], Elite: ['#e9d5ff', '#a855f7', '#6b21a8'], Pro: ['#bfdbfe', '#3b82f6', '#1e3a8a'] }[r ? r.rar : 'Elite'];

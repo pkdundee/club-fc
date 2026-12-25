@@ -77,7 +77,7 @@
 
   // ---------- what counts ----------
   const wrap = (n, f) => { const o = C[n]; if (o) C[n] = (...a) => f(o, ...a); };
-  wrap('collect', (o, k) => { const r = o(k); if (r && k !== 'workshop') C.evN(C.PRODUCERS[k] === 'cp' ? 'cp' : 'cash'); return r; });
+  wrap('collect', (o, k) => { const r = o(k); if (r) C.evN(C.PRODUCERS[k] === 'cp' ? 'cp' : 'cash'); return r; });
   wrap('startPlan', (o, ...a) => { const r = o(...a); if (r === true) C.evN('plan'); return r; });
   wrap('treat', (o, id, kind) => { const r = o(id, kind); if (r === true && kind === 'kit') { C.evN('kit'); C.evN('refresh'); } return r; });
   wrap('teamSession', (o, ...a) => { const r = o(...a); if (r === true) { C.evN('team'); C.evN('refresh'); } return r; });

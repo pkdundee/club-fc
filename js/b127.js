@@ -1,9 +1,9 @@
-// SoccerU 1.27 (SCOPE_1.27): coach gear. The Parts Workshop makes Grey Kit parts (data.js, build.js); the Kit Room crafts, merges and
-// dismantles; coaches wear up to four items (b121.js); the other programs' gear starts the day your own Workshop opens (b123.js).
+// SoccerU 1.27 (SCOPE_1.27): coach gear. The Technology Lab makes Grey Kit parts, crafts, merges and
+// dismantles (1.29; before, the Parts Workshop and the Kit Room); the Kit Room's level limits gear levels; coaches wear up to four items (b121.js); the other programs' gear starts the day your own Technology Lab opens (b123.js).
 (function (C) {
   const A = C.ACTS, esc = C.esc, full = C.full;
   // ---------- the rules ----------
-  const K = ['tablet', 'vest', 'drone', 'headset'], TABS = ['tablet', 'drone', 'vest', 'headset'];   // the coach page's slots; the Kit Room's item bar
+  const K = ['tablet', 'vest', 'drone', 'headset'], TABS = ['tablet', 'drone', 'vest', 'headset'];   // the coach page's slots; the craft page's item bar
   const NM = { tablet: 'Tactics Tablet', drone: 'Drone Camera', vest: 'GPS Vest', headset: 'Coach Headset' };
   const AT = { tablet: 0, drone: 1, vest: 2, headset: 3 }, AN = ['Attack', 'Defense', 'Fitness', 'Composure'];
   const RN = ['Pro', 'Elite', 'Ultra'], RC = ['blue', 'purple', 'gold'], RM = [.25, .5, 1];
@@ -26,20 +26,27 @@
   C.gearAttrs27 = c => C.gearIdx27(c).slice(0, 4).map(x => Math.round(x * 20));
   C.gearChances27 = c => Math.round(C.gearIdx27(c)[4] * 20);
 
-  // ---------- the Parts Workshop ----------
-  // the Program Pass makes it 25% faster, for the hours the Pass was on since you last collected
-  C.passMult27 = () => { const p = C.acct().pp117; if (!p) return 1; const c = C.car(), at = p.at || 0, end = at ? at + 30 * 864e5 : (C.ppActive() ? Infinity : 0), t0 = c.store.workshop, t1 = Math.min(C.now(), t0 + C.WORK_HOURS * 36e5);
-    if (!(t1 > t0)) return C.ppActive() ? 1.25 : 1; return 1 + .25 * Math.max(0, Math.min(t1, end) - Math.max(t0, at)) / (t1 - t0); };
+  // ---------- the Technology Lab makes parts (1.29) ----------
+  // Grey Kit parts go straight into the Inventory, all the time and with no limit. lab29 = { t: counted up to, lv: the level since then, f: the part-made one }.
+  // The Program Pass makes it 25% faster, for the hours the Pass is on.
+  const made = (lv, t0, t1) => { if (!lv || !(t1 > t0)) return 0; const p = C.acct().pp117, at = p && p.at || 0, end = !p ? 0 : at ? at + 30 * 864e5 : (C.ppActive() ? Infinity : 0);
+    return C.prod.workshop(lv) * (t1 - t0 + .25 * Math.max(0, Math.min(t1, end) - Math.max(t0, at))) / 36e5; };
+  const settle = c => { if (!c || !c.meta) return 0; const now = C.now(), lv = c.b.workshop || 0; let w = c.lab29, n = 0;
+    if (!w) { w = c.lab29 = { t: now, lv, f: 0, old: 1 }; const t0 = c.store && c.store.workshop; if (lv && t0 != null) { w.f = made(lv, t0, Math.min(now, t0 + 11 * 36e5)); n = w.was = Math.floor(w.f + 1e-6); } if (c.store) delete c.store.workshop; }   // a 1.28 save: what was waiting (up to 11 hours)
+    else if (now > w.t) { w.f += made(w.lv, w.t, now); w.t = now; n = Math.floor(w.f + 1e-6); }
+    w.lv = lv; if (n) { w.f = Math.max(0, w.f - n); const I = c.meta.inv; I.kitp = (I.kitp || 0) + n; } return n; };
+  C.labTick29 = () => settle(C.car());
+  { const o = C.ppBuy; C.ppBuy = (...a) => { C.db.careers.forEach(settle); return o(...a); }; }   // hours before a new Pass are counted without it
   C.workRate27 = l => Math.round(C.prod.workshop(l) * (C.ppActive() ? 1.25 : 1));
 
-  // ---------- the other programs' gear: a free player's pace, counted from the day your own Workshop opened ----------
+  // ---------- the other programs' gear: a free player's pace, counted from the day your own Technology Lab opened ----------
   // [days since opening, share of a full Ultra set at Lv 40 on all five coaches]; from tools/regression/results/gear_v1.json
   const FG = [[0, 0], [5, .006], [10, .022], [15, .045], [20, .056], [30, .062], [40, .069], [50, .077], [60, .088], [75, .106], [90, .124], [105, .147], [120, .162], [150, .219], [180, .249], [210, .279], [240, .297], [270, .375], [300, .409], [330, .447], [365, .487], [395, .543], [450, .633], [500, .707], [540, .755], [600, .825], [660, .875], [730, .95], [800, 1]];
   const curve = d => { if (!(d > 0)) return 0; for (let i = 1; i < FG.length; i++) if (d <= FG[i][0]) { const a = FG[i - 1], b = FG[i]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); } return 1; };
   C.openWork27 = daysAgo => { st().open = C.now() - daysAgo * 864e5; };
   const since = () => { const c = C.car(); if (!c) return 0; if (c.live) { if (c.live.gd27 == null) c.live.gd27 = raw(); return c.live.gd27; } return raw(); };   // held during a match
   const raw = () => { const s = st(); if (!s.open && C.level('workshop') > 0) s.open = C.now(); return s.open ? Math.floor((C.now() - s.open) / 36e5) / 24 : 0; };
-  C.gearAt27 = curve;   // 1.28: a free player's gear on a day of a career, whenever your own Workshop opened (fixed opponents)
+  C.gearAt27 = curve;   // 1.28: a free player's gear on a day of a career, whenever your own Technology Lab opened (fixed opponents)
   C.freeGear27 = d => C.car() ? curve(Math.min(d, since())) : 0;
 
   // ---------- crafting ----------
@@ -76,7 +83,8 @@
   const cnt = n => n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 1e5 ? Math.floor(n / 1000) + 'K' : full(n);
   const extras = (g) => [[10, AN[AT[g.k]]], [20, g.k === 'tablet' ? 'Chances' : AN[AT[g.k]]], [30, AN[AT[g.k]]]];
 
-  // ---------- the Kit Room ----------
+  // ---------- the Technology Lab's gear page ----------
+  const NOLAB = () => C.locked('workshop') ? 'Gear opens with the Technology Lab, at Coaches’ Office Lv 2' : 'Build the Technology Lab first, on your campus';
   const V = { tab: 'c', k: 'tablet', r: null, m: 0, max: 0, ds: [], rar: null, open: 0 };
   const canCraft = r => parts(r + 2) >= PARTS[r];
   const pctDone = q => Math.max(0, Math.min(1, (C.now() - q.start) / (q.end - q.start)));
@@ -106,9 +114,9 @@
       ${L.length ? `<div class="gr27">${L.map(g => tileOf(g, '', V.ds.includes(g.id) ? BTK : '', `data-act="kdt27" data-v="${g.id}"`)).join('')}</div>` : '<p class="note" style="text-align:center">No spare gear. Gear a coach is wearing can’t be dismantled.</p>'}</div>`; };
   const disFoot = () => `<div class="do27"><button class="one ${V.ds.length ? '' : 'off'}" data-act="kdis27">Dismantle</button></div>`;
   const kitTabs = () => C.tabs122([['c', 'Craft', done() ? '!' : ''], ['m', 'Merge'], ['d', 'Dismantle']], V.tab, 'kt27');
-  C.openKitRoom = (tab = 'c') => { const q = st().q; V.tab = tab; V.max = 0; V.ds = []; V.rar = null; V.open = 0; if (tab === 'c') { if (q) { V.k = q.k; V.r = q.r; } else V.r = [2, 1, 0].find(canCraft) ?? 0; } C.ui.asPopup = false;
-    if (C.ui.topTitle() === 'Kit Room') return C.ui.refresh();
-    C.ui.open('Kit Room', () => { if (V.r == null) V.r = 0; return V.tab === 'c' ? craftBody() : V.tab === 'm' ? mergeBody() : disBody(); }, { sub: kitTabs, foot: () => V.tab === 'c' ? craftFoot() : V.tab === 'm' ? mergeFoot() : disFoot() }); };
+  C.openKitRoom = (tab = 'c') => { if (!C.eff('workshop')) return C.toast(NOLAB()); C.labTick29(); const q = st().q; V.tab = tab; V.max = 0; V.ds = []; V.rar = null; V.open = 0; if (tab === 'c') { if (q) { V.k = q.k; V.r = q.r; } else V.r = [2, 1, 0].find(canCraft) ?? 0; } C.ui.asPopup = false;
+    if (C.ui.topTitle() === 'Technology Lab' && document.querySelector('[data-act=kt27]')) return C.ui.refresh();
+    C.ui.open('Technology Lab', () => { if (V.r == null) V.r = 0; return V.tab === 'c' ? craftBody() : V.tab === 'm' ? mergeBody() : disBody(); }, { sub: kitTabs, foot: () => V.tab === 'c' ? craftFoot() : V.tab === 'm' ? mergeFoot() : disFoot() }); };
   const re = () => C.ui.refresh();
   A.kt27 = v => { if (v !== V.tab) { V.tab = v; V.max = 0; V.open = 0; } re(); };
   A.kk27 = k => { V.k = k; re(); };
@@ -127,24 +135,25 @@
   A.kdisok27 = () => { const got = C.dismantle27(V.ds); V.ds = []; C.toast('+' + got.map((n, r) => n ? `${full(n)} ${GN[r + 2]}` : '').filter(Boolean).join(', ') + ' Kit parts'); re(); C.render(); };
 
   // ---------- Missing Items ----------
-  C.openParts27 = r => C.ui.open('Missing Items', () => { const i = r + 2, have = parts(i), w = C.level('workshop') ? C.stored('workshop') : 0, sp = free().length, lo = parts(i - 1);
+  C.openParts27 = r => C.ui.open('Missing Items', () => { const i = r + 2, have = parts(i), L = C.eff('workshop'), sp = free().length, lo = parts(i - 1);
     const row = (t, n, s, b, v, ok = 1) => `<div class="sprow mi27"><div class="t">${t}</div><div class="sptx"><b>${n}</b><small>${s}</small></div><button class="spbtn ${ok ? 'blue' : 'off27'}" data-act="kmi27" data-v="${v}">${b}</button></div>`;
     return `<div class="gd27" style="margin-bottom:10px">${G('parts', RC[r])}<div><b>${GN[i]} Kit parts</b><small>You have <span class="${have >= PARTS[r] ? 'ok' : 'no'}">${cnt(have)}</span> of ${PARTS[r]}</small></div></div>
-      <div class="sprows">${row(G('parts', 'grey'), 'Parts Workshop', `Ready to collect: ${full(w)}`, 'Collect', 'w', w > 0)}${row(G('parts', GC[i - 1]), 'Merge', `4 ${GN[i - 1]} make 1 ${GN[i]} · you have ${cnt(lo)}`, 'Go', 'm' + (i - 1))}${row(G('vest', 'blue'), 'Dismantle', sp ? 'Parts back from spare gear' : 'No spare gear now', 'Go', 'd', sp > 0)}${row(G('parts', i === 4 ? 'gold' : 'purple'), 'Store', i === 2 ? 'Purple and Gold packs' : 'Kit parts pack, weekly limit', 'Go', 's')}</div>`; }, { popup: true });
-  A.kmi27 = v => { if (v === 'w') { const n = C.collect('workshop'); C.toast(n ? `+${full(n)} Kit parts collected` : 'Nothing to collect yet'); return re(); }
-    if (v === 's') { C.ui.closeAll(); return C.openStoreAt('deals'); } if (v === 'd' && !free().length) return C.toast('No spare gear to dismantle'); C.ui.back(); C.openKitRoom(v[0]); if (v[0] === 'm') V.m = +v[1]; re(); };
+      <div class="sprows"><div class="sprow mi27"><div class="t">${G('parts', 'grey')}</div><div class="sptx"><b>Technology Lab</b><small>${L ? `Makes ${full(C.workRate27(L))} Grey parts an hour` : 'Not built yet'}</small></div></div>${row(G('parts', GC[i - 1]), 'Merge', `4 ${GN[i - 1]} make 1 ${GN[i]} · you have ${cnt(lo)}`, 'Go', 'm' + (i - 1))}${row(G('vest', 'blue'), 'Dismantle', sp ? 'Parts back from spare gear' : 'No spare gear now', 'Go', 'd', sp > 0)}${row(G('parts', i === 4 ? 'gold' : 'purple'), 'Store', i === 2 ? 'Purple and Gold packs' : 'Kit parts pack, weekly limit', 'Go', 's')}</div>`; }, { popup: true });
+  A.kmi27 = v => { if (v === 's') { C.ui.closeAll(); return C.openStoreAt('deals'); } if (v === 'd' && !free().length) return C.toast('No spare gear to dismantle'); C.ui.back(); C.openKitRoom(v[0]); if (v[0] === 'm') V.m = +v[1]; re(); };
 
   // ---------- the clock: the chalk line moves each second; a finished craft redraws the page and the campus ----------
   let was = null;
-  setInterval(() => { if (!C.car() || !C.meta) return; const q = st().q, d = done(); if (was !== null && d !== was && d) { if (C.ui.isOpen()) re(); C.render(); } was = d; if (!q || d || C.ui.topTitle() !== 'Kit Room') return;
+  setInterval(() => { if (!C.car() || !C.meta || C.booting) return; C.labTick29();
+    if (done() && !C.eff('workshop')) { const g = C.craftCollect27(); C.toast(`<span class="tick13"></span> ${C.gearName27(g)} finished`); was = null; return; }   // crafted in the old Kit Room, with no Technology Lab yet
+    const q = st().q, d = done(); if (was !== null && d !== was && d) { if (C.ui.isOpen()) re(); C.render(); } was = d; if (!q || d || C.ui.topTitle() !== 'Technology Lab') return;
     const p = pctDone(q) * 100, $ = s => document.querySelectorAll(s); $('.ck27').forEach(e => e.style.clipPath = `inset(0 0 ${p.toFixed(1)}% 0)`); $('.rl27').forEach(e => e.style.clipPath = `inset(${(100 - p).toFixed(1)}% 0 0 0)`); $('.ln27').forEach(e => e.style.top = (190 - 1.1 * p).toFixed(0) + 'px'); $('.pb27 i').forEach(e => e.style.width = p.toFixed(1) + '%'); }, 1000);
 
   // ---------- the coach page ----------
-  C.gearSlots27 = c => { const lock = !C.eff('kitroom'); return K.map((k, i) => { const g = on(c, k), b = bestFor(c, k);
+  C.gearSlots27 = c => { const lock = !C.eff('workshop') && !st().list.length; return K.map((k, i) => { const g = on(c, k), b = bestFor(c, k);
       return g ? `<button class="kt121 p${i} f27" data-act="gdet27" data-v="${g.id}" aria-label="${C.gearName27(g)}">${G(k, RC[g.r], 'Lv ' + g.lv)}${b ? '<em class="rd27"></em>' : ''}</button>`
         : `<button class="kt121 p${i}" data-act="gpick27" data-v="${c.id}|${k}"><img src="img/gear/${k}.webp" alt="${NM[k]}"><small>${lock ? 'Locked' : 'Equip'}</small>${b ? '<em class="rd27"></em>' : ''}</button>`; }).join('')
       + (lock ? '' : `<button class="qe27" data-act="gquick27" data-v="${c.id}">Quick Equip${K.some(k => bestFor(c, k)) ? '<em class="rd27"></em>' : ''}</button>`); };
-  A.gquick27 = id => { const n = C.quickEquip27(id); C.toast(n ? `${n} item${n > 1 ? 's' : ''} equipped` : free().length ? 'Already wearing the best spare gear' : 'No spare gear. Craft some in the Kit Room'); re(); };
+  A.gquick27 = id => { const n = C.quickEquip27(id); C.toast(n ? `${n} item${n > 1 ? 's' : ''} equipped` : free().length ? 'Already wearing the best spare gear' : 'No spare gear. Craft some in the Technology Lab'); re(); };
   const detail = id => { const g = find(id); if (!g) return '<p class="note">This item is gone.</p>'; const c = coachOf(g), a = AN[AT[g.k]], x = chances(g), lim = C.gearLimit27(), max = g.lv >= MAXL, cap = !max && g.lv >= lim, n = max ? 0 : lvCost(g.lv + 1), cash = C.car().cash;
     const b2 = c && bestFor(c, g.k), nx = max ? 0 : pw(g.r, g.lv + 1) - chances({ k: g.k, r: g.r, lv: g.lv + 1 });
     return `<div class="gd27">${tileOf(g)}<div><b>${C.gearName27(g)}</b><small>Lv ${g.lv}${c ? ` · Coach ${esc(c.ln)}` : ' · not in use'}</small><em>⚡ ${pw(g.r, g.lv)}</em></div></div>
@@ -156,16 +165,16 @@
   A.gup27 = id => { const g = find(id), r = C.gearUp27(id); if (r === 'max') return C.toast('Highest level reached'); if (r === 'kit') return C.toast(`Kit Room Lv ${C.level('kitroom') + 1} raises the limit`); if (r === 'cash') return C.openMissing('cash', lvCost(g.lv + 1)); re(); };
   A.grem27 = id => { const g = find(id); if (g) g.on = null; C.save(); C.ui.back(); re(); };
   // choosing an item: spare gear first, then what other coaches wear
-  A.gpick27 = v => { const [cid, k] = v.split('|'); if (!C.eff('kitroom')) return C.toast('Gear opens with the Kit Room, at Coaches’ Office Lv 2');
+  A.gpick27 = v => { const [cid, k] = v.split('|'); if (!C.eff('workshop') && !st().list.length) return C.toast(NOLAB());
     C.ui.open(NM[k], () => { const c = C.coach(cid), cur = on(c, k), L = st().list.filter(g => g.k === k && g !== cur).sort((a, b) => !!coachOf(a) - !!coachOf(b) || pw(b.r, after(c, b)) - pw(a.r, after(c, a)));
-      if (!L.length) return `<p class="note" style="text-align:center">You have no ${cur ? 'other ' : ''}${NM[k]}.</p><button class="btn full pri" data-act="gcraft27" data-v="${k}">Go to the Kit Room</button>`;
+      if (!L.length) return `<p class="note" style="text-align:center">You have no ${cur ? 'other ' : ''}${NM[k]}.</p><button class="btn full pri" data-act="gcraft27" data-v="${k}">Go to the Technology Lab</button>`;
       return `<div class="sprows">${L.map(g => { const w = coachOf(g), l = after(c, g); return `<div class="sprow mi27"><div class="t">${tileOf(g)}</div><div class="sptx"><b>${C.gearName27(g)}</b><small>⚡ ${pw(g.r, l)}${l > g.lv ? ` · takes over Lv ${l}` : ''}${w ? ` · worn by Coach ${esc(w.ln)}` : ''}</small></div><button class="spbtn blue" data-act="gwear27" data-v="${g.id}|${cid}">Equip</button></div>`; }).join('')}</div>`; }, { popup: true }); };
   A.gwear27 = v => { const [g, c] = v.split('|'); C.wear27(g, c); while (C.ui.topTitle() && C.ui.topTitle() !== 'Coach' && C.ui.topTitle() !== 'Inventory') { C.ui.back(); } re(); };
-  A.gcraft27 = k => { while (Object.values(NM).concat('Gear details').includes(C.ui.topTitle())) C.ui.back(); C.openKitRoom('c'); V.k = k; re(); };
+  A.gcraft27 = k => { while (Object.values(NM).concat('Gear details').includes(C.ui.topTitle())) C.ui.back(); if (!C.eff('workshop')) return C.toast(NOLAB()); C.openKitRoom('c'); V.k = k; re(); };
 
   // ---------- the Inventory's Gear tab ----------
-  C.invGear27 = () => { const L = st().list.slice().sort((a, b) => b.r - a.r || b.lv - a.lv);
-    return `<div class="invg27"><h6>Kit parts</h6><div class="gr27">${[4, 3, 2, 1, 0].map(i => G('parts', GC[i], cnt(parts(i)), parts(i) ? '' : 'dim', '', `data-act="itemdet" data-v="${pk(i)}|${parts(i)}"`)).join('')}</div><h6>Coach gear</h6>${L.length ? `<div class="gr27">${L.map(g => tileOf(g, '', '', `data-act="gdet27" data-v="${g.id}"`)).join('')}</div>` : '<p class="note">None yet. Craft gear in the Kit Room.</p>'}</div>`; };
+  C.invGear27 = () => { C.labTick29(); const L = st().list.slice().sort((a, b) => b.r - a.r || b.lv - a.lv);
+    return `<div class="invg27"><h6>Kit parts</h6><div class="gr27">${[4, 3, 2, 1, 0].map(i => G('parts', GC[i], cnt(parts(i)), parts(i) ? '' : 'dim', '', `data-act="itemdet" data-v="${pk(i)}|${parts(i)}"`)).join('')}</div><h6>Coach gear</h6>${L.length ? `<div class="gr27">${L.map(g => tileOf(g, '', '', `data-act="gdet27" data-v="${g.id}"`)).join('')}</div>` : '<p class="note">None yet. Craft gear in the Technology Lab.</p>'}</div>`; };
 
   // ---------- the Store's weekly Kit parts packs ----------
   C.WEEKLY.push({ id: 'kp1', icon: '🔩', name: 'Kit Parts Pack', r: { kitp3: 200, gold: 500 }, price: '$4.99', lim: 1, tag: 'Elite', kp: 1 }, { id: 'kp2', icon: '🔩', name: 'Elite Kit Parts Pack', r: { kitp3: 800, gold: 2000 }, price: '$19.99', lim: 1, tag: 'Epic', kp: 1 }, { id: 'kp3', icon: '🔩', name: 'Ultra Kit Parts Pack', r: { kitp4: 500, gold: 5000 }, price: '$49.99', lim: 2, tag: 'Legendary', kp: 1 });
@@ -176,6 +185,6 @@
   const news = () => { const c = C.car(), M = C.meta(); if ((M.seenSys || (M.seenSys = [])).includes('127')) return; M.seenSys.push('127');
     const x = C.convGear27(M.gear || []); if (x.n) { addP(0, x.parts); c.cash += x.cash; } delete M.gear; delete M.kitAt; delete M.gearStart;
     if (!((c.b && c.b.hq > 1) || (c.season || 1) > 1)) return C.save();
-    C.mail('system', '🆕', 'What’s new in 1.27', `<b>Coach gear:</b> your coaches can now wear a Tactics Tablet, Drone Camera, GPS Vest and Coach Headset. Tap a coach to see their four slots.<br><b>Parts Workshop:</b> a new building beside the Kit Room. It makes Kit parts every hour.<br><b>Kit Room:</b> craft gear, merge four parts into one of the next color, and dismantle gear you don’t need.<br><b>Player gear is gone:</b> players no longer wear gear, and other programs no longer get a hidden lift to match it.${x.n ? ` Your ${x.n} piece${x.n > 1 ? 's' : ''} became <b>${full(x.parts)} Grey Kit parts</b>${x.cash ? `, and the <b>$${full(x.cash)}</b> you spent on upgrades is back in your Booster $` : ''}.` : ''}<br><b>Kit Deals research:</b> each level now makes crafting 3% faster. You keep your levels.<br><b>Match power:</b> gear is part of the coaches’ 40%. Other programs start with none on the day your Workshop opens.`); C.save(); };
+    C.mail('system', '🆕', 'What’s new in 1.27', `<b>Coach gear:</b> your coaches can now wear a Tactics Tablet, Drone Camera, GPS Vest and Coach Headset. Tap a coach to see their four slots.<br><b>Technology Lab:</b> a new building beside the Kit Room. It makes Kit parts every hour. Craft gear there, merge four parts into one of the next color, and dismantle gear you don’t need.<br><b>Player gear is gone:</b> players no longer wear gear, and other programs no longer get a hidden lift to match it.${x.n ? ` Your ${x.n} piece${x.n > 1 ? 's' : ''} became <b>${full(x.parts)} Grey Kit parts</b>${x.cash ? `, and the <b>$${full(x.cash)}</b> you spent on upgrades is back in your Booster $` : ''}.` : ''}<br><b>Kit Deals research:</b> each level now makes crafting 3% faster. You keep your levels.<br><b>Match power:</b> gear is part of the coaches’ 40%. Other programs start with none on the day your Technology Lab opens.`); C.save(); };
   { const o = C.render; C.render = (...a) => { try { if (C.car() && C.meta) news(); } catch (e) { console.error(e); } return o(...a); }; }
 })(window.CFC);

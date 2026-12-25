@@ -42,7 +42,7 @@
   const DESC = { gold: 'Coins: finish timers, coaching searches and more. Shared by all your careers.', cash: 'Booster $: pays for buildings, research and recruiting.', cp: 'Coaching Points: pay for Playbook research.',
     manual: 'Coaching manual: gives a coach 100 XP.', credits: 'Clinic Credits: pay for coach licences.', kit: "Recovery kit: restores a tired player's Freshness.", books: "Trait Book: upgrades a coach's trait.",
     tokens: 'Number Change: gives a player the shirt number they want.', rare: 'Rare recruit: signs a Rare freshman on academic aid.', coach: 'Rare coach: joins your staff.', badge: "Coaching Badge: raises a coach's stars.",
-    crate: 'Booster crate: $5,000 Booster $.', gear: 'Kit parts for the Kit Room.' };
+    crate: 'Booster crate: $5,000 Booster $.', gear: 'Kit parts for the Technology Lab.' };
   C.itemInfo = k => { if (CRH[k]) return [XN[k][0], XN[k][1], `${CRH[k]} hours of ${isChoice(k) ? "Clubhouse or Coaches' Office" : isCP(k) ? "Coaches' Office" : 'Clubhouse'} output at your level when opened. Now: ${isCP(k) ? C.full(C.crateAmount(k, 'cp')) + ' Coaching Points' : C.money(C.crateAmount(k, 'cash'))}${isChoice(k) ? ' or ' + C.full(C.crateAmount(k, 'cp')) + ' Coaching Points' : ''}.`];
     if (XN[k] && XN[k][3]) return [XN[k][0], XN[k][1], `Takes ${XN[k][2] >= 60 ? XN[k][2] / 60 + ' h' : XN[k][2] + ' min'} off ${({ g: 'any building, research or training plan', b: 'buildings', r: 'research', t: 'training plans' })[XN[k][3]]}.`];
     return [XN[k] ? XN[k][0] : ICON[k] || '🎁', XN[k] ? XN[k][1] : NAME[k] || k, DESC[k] || '']; };
@@ -319,7 +319,7 @@
   // the comms button: "this is what to do next", straight to Main Tasks
   A.nexttask = () => { const dd = C.daily().filter(t => t.n >= t.goal && !t.claimed).length; msTab = C.cppClaimable && C.cppClaimable() && !dd ? 'cpp' : C.mainReady() && !dd ? 'main' : C.mainNext() && !dd && C.car().pre ? 'main' : C.cpp && C.cpp() && !dd ? 'cpp' : 'daily'; const mt = msTab; C.ui.closeAll(); C.openMissions(mt); };
   // building action buttons open popups over the map
-  A.bpop = v => { C.ui.asPopup = true; if (v === 'proginfo') C.openProgramInfo(); else if (v === 'playbook') C.openPlaybook(); else if (v === 'medical') C.openMedical(); else if (v === 'hqstaff') C.openStaffPop(); else if (v === 'kitroom') C.openKitRoom(); else if (v === 'academic') C.openAcademic(); };
+  A.bpop = v => { C.ui.asPopup = true; if (v === 'proginfo') C.openProgramInfo(); else if (v === 'playbook') C.openPlaybook(); else if (v === 'medical') C.openMedical(); else if (v === 'hqstaff') C.openStaffPop(); else if (v === 'gear') C.openKitRoom(); else if (v === 'academic') C.openAcademic(); };
   // 1.06 (QA-94): the Coaches' Office Staff shortcut opens the one Staff screen; Back returns to the Coaches' Office
   C.openStaffPop = () => { C.ui.asPopup = false; C.ui.open('Staff', () => `<div class="staffpage">${C.staffHTML()}</div>`); };
   A.preseason = () => C.openPreseason();

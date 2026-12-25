@@ -55,10 +55,10 @@ const packArt=(t,cls='')=>{const [a,b,c]=PC[t],g='pk'+(++vid),O=`stroke="#172033
   // campus income: the bonus counts only for the hours VIP was on since you last collected. Booster and CP Crates are not changed
   const mult = k => { const c = C.car(), s = st(), b = BON.income[1][C.vipLv() - 1] / 100, t0 = c.store[k], cap = C.STORE_HOURS(C.level(k)) * 3.6e6, t1 = Math.min(C.now(), t0 + cap); if (!(t1 > t0)) return 1 + C.vipB('income');
     return 1 + b * Math.max(0, Math.min(t1, s.until) - Math.max(t0, s.from)) / (t1 - t0); };
-  const scaled = f => k => { if (!C.car() || !C.PRODUCERS[k] || !C.level(k)) return f(k); const p = C.prod[k], m = k === 'workshop' ? C.passMult27() : mult(k);   /* 1.27: the Workshop takes the Program Pass bonus, not VIP income */ if (m === 1) return f(k); C.prod[k] = l => p(l) * m; try { return f(k); } finally { C.prod[k] = p; } };
+  const scaled = f => k => { if (!C.car() || !C.PRODUCERS[k] || !C.level(k)) return f(k); const p = C.prod[k], m = mult(k); if (m === 1) return f(k); C.prod[k] = l => p(l) * m; try { return f(k); } finally { C.prod[k] = p; } };
   C.stored = scaled(C.stored); C.storeCap = scaled(C.storeCap); C.bubble = scaled(C.bubble);
   { const one = scaled(C.collect); C.collect = k => { const a = one(k); if (a && C.vipOn()) { const more = Object.keys(C.PRODUCERS).filter(x => x !== k && C.level(x)).map(x => [x, one(x)]).filter(x => x[1] > 0);
-        if (more.length) { more.forEach(([x]) => x !== 'workshop' && C.fwEvent(C.PRODUCERS[x] === 'cp' ? 'collect_cp' : 'collect_cash')); const all = [[k, a], ...more].map(([x, n]) => x === 'workshop' ? `${full(n)} Kit parts` : C.PRODUCERS[x] === 'cp' ? `${full(n)} Coaching Points` : `$${full(n)}`).join(' and '); setTimeout(() => { C.toast(`+${all} collected`); C.render(); }, 30); } } return a; }; }
+        if (more.length) { more.forEach(([x]) => C.fwEvent(C.PRODUCERS[x] === 'cp' ? 'collect_cp' : 'collect_cash')); const all = [[k, a], ...more].map(([x, n]) => C.PRODUCERS[x] === 'cp' ? `${full(n)} Coaching Points` : `$${full(n)}`).join(' and '); setTimeout(() => { C.toast(`+${all} collected`); C.render(); }, 30); } } return a; }; }
 
   // ================= perks =================
   { const o = C.celebrate; C.celebrate = (r, line) => C.vipHas(8) ? C.toast('✔ ' + C.rwText(r)) : o(r, line); }

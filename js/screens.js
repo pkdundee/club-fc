@@ -259,7 +259,7 @@
   // only shortcuts that aren't already a tap away elsewhere (tabs, campus buttons, collect bubbles)
   // every action button opens a popup: it never leaves the map (round 6)
   // 1.10 (SCOPE_1.10 C): the building tap ring: blue Info, orange for the building's own screens, green Upgrade, light green Speed up
-  const SHORTCUTS = { hq: [['staff', 'Coaches', 'bpop', 'hqstaff']],   /* 1.26 (QA-452): one Coaches button */ stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], kitroom: [['kit', 'Kit Room', 'bpop', 'kitroom']], workshop: [['kit', 'Kit Room', 'bpop', 'kitroom']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'trainpage', '']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
+  const SHORTCUTS = { hq: [['staff', 'Coaches', 'bpop', 'hqstaff']],   /* 1.26 (QA-452): one Coaches button */ stadium: [['match', 'Matchday', 'tab', 'season']],   /* 1.13 (QA-214, 215, 256): Matchday on the Stadium; Program moves to the water tower */ lab: [['book', 'Playbook', 'bpop', 'playbook']], med: [['med', 'Medical', 'bpop', 'medical']], workshop: [['kit', 'Gear', 'bpop', 'gear']], academic: [['book', 'Academics', 'bpop', 'academic']], training: [['train', 'Training', 'trainpage', '']], recruit: [['recruit', 'Recruit', 'tab', 'recruit']] };
   C.buildingActions = k => {
     const lvl = C.level(k), q = C.inQueue(k), ready = C.readyArrow(k), out = [];
     if (lvl) out.push({ g: 'info', label: 'Info', act: 'bldopen', v: k, col: C.kRingCol.blue });
@@ -418,9 +418,9 @@
   // 1.03 (FEEDBACK 208): a producer can be collected from its card from 1 whole unit; the map bubble waits for 30 minutes' worth
   function collectRow(k) {
     if (!C.PRODUCERS[k] || !C.level(k)) return '';
-    const cp = C.PRODUCERS[k] === 'cp', kp = k === 'workshop', amt = C.stored(k), cap = C.storeCap(k), f = v => kp ? `<i class="kpi27"></i> ${C.full(v)}` : cp ? `<i class="cpi"></i> ${C.full(v)}` : C.money(v);
+    const cp = C.PRODUCERS[k] === 'cp', amt = C.stored(k), cap = C.storeCap(k), f = v => cp ? `<i class="cpi"></i> ${C.full(v)}` : C.money(v);
     return `<div class="collrow" style="display:flex;align-items:center;gap:8px;margin:6px 12px 0;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);font-size:13px">
-      <span style="flex:1">${kp ? 'Kit parts' : cp ? 'Coaching Points' : 'Booster $'} ready: <b>${f(amt)}</b> <small style="opacity:.75">of ${f(cap)}</small></span>
+      <span style="flex:1">${cp ? 'Coaching Points' : 'Booster $'} ready: <b>${f(amt)}</b> <small style="opacity:.75">of ${f(cap)}</small></span>
       <button class="btn pri" data-act="collect" data-v="${k}" style="padding:6px 12px" ${amt >= 1 ? '' : 'disabled'}>Collect</button></div>`;
   }
   function upgradeCard(k) {

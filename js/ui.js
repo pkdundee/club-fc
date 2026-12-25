@@ -27,7 +27,7 @@
   C.ui.refresh = () => { if (stack.length) draw(true); };
 
   // the economy bar only where something can be spent (9q, FEEDBACK 75, 89)
-  const SPEND = new Set(['Store', 'Playbook', 'Inventory', 'Medical Room', 'Kit Room', 'Staff', 'Coaches', 'Buildings', 'Research', 'Coach', 'Hire Coaches', 'Missions', 'Pre-season', 'Career Progression Pass', 'VIP']);
+  const SPEND = new Set(['Store', 'Playbook', 'Inventory', 'Medical Room', 'Technology Lab', 'Staff', 'Coaches', 'Buildings', 'Research', 'Coach', 'Hire Coaches', 'Missions', 'Pre-season', 'Career Progression Pass', 'VIP']);
   // 1.22: head = right side of the title; sub = fixed under the title; bot = fixed above the footer
   const res = e => C.car && C.car() && C.resBar && SPEND.has(e.title) ? C.topBar(true) : '';
   const pageHTML = e => `<div class="page">${(t => t ? t + '<div class="pghd h122">' : '<div class="pghd">')(res(e))}<b>${C.esc(e.title)}</b>${e.head ? e.head() : ''}</div>${e.sub ? `<div class="pgsub">${e.sub()}</div>` : ''}<div class="pgbody sbody">${e.render()}</div>${e.bot ? e.bot() : ''}

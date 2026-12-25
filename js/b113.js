@@ -175,7 +175,7 @@
       for (let i = 0; i < n; i++) { const r = q[i]; out.push(!r ? { kind: 'trainidle', act: 'trainpage', v: '' } : { kind: 'trainrun', act: 'trainpage', v: '' }); }
       return C.rot26(out); }
     if (k === 'med') { const M = C.medState(); if (C.teamN() > 0 && C.teamTired && C.teamTired()) return { kind: 'session', act: 'bpop', v: 'medical' }; }
-    if (k === 'kitroom' && C.kitReady && C.kitReady()) return { kind: 'gear', act: 'bpop', v: 'kitroom' };
+    if (k === 'workshop' && C.kitReady && C.kitReady()) return { kind: 'gear', act: 'bpop', v: 'gear' };   // 1.29: on the Technology Lab
     return null; };
 })(window.CFC);
 
