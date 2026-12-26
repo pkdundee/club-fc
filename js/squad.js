@@ -19,7 +19,7 @@
     else if (p.morale < 45) line = "I'm not enjoying it here right now.";
     else line = p.morale >= 75 ? 'Loving it here, Coach.' : 'All good, Coach.';
     if (st) f.push([`Promise (${C.ROLES[p.promise][1]}): ${st.t}`, st.k === 'ok' ? 1 : st.k === 'wait' ? 0 : -1]);
-    if (p.want) f.push([p.want === p.num ? `Wears their favourite No. ${p.num}` : `Wants No. ${p.want}`, p.want === p.num ? 1 : -1]);
+    if (p.want) f.push([p.want === p.num ? `Wears their favorite No. ${p.num}` : `Wants No. ${p.want}`, p.want === p.num ? 1 : -1]);
     if (n) f.push([`League minutes: ${apps} of ${n} matches`, apps / n >= .5 ? 1 : apps / n >= .3 ? 0 : -1]);
     if (p.bonus) f.push([`Season bonus +${C.money(p.bonus)}`, 1]);
     const tb = C.table ? C.table() : [], me = tb.findIndex(x => x.i === 0); if (me >= 0 && tb[me].p) f.push([`Team: ${C.ord(me + 1)} in the table`, me < tb.length / 2 ? 1 : -1]);
@@ -208,11 +208,11 @@
         <div class="tkbtns"><button class="btn sm2 sec2" data-act="events">Events</button><button class="btn sm2 pri" data-act="numstore">Store</button></div></div>
       <p class="note" style="margin-top:8px">Tap a number. If someone wears it, you'll see who they are, and the two of you swap.</p>
       <div class="numgrid ${tk ? '' : 'nolock'}">${nums.map(n => { const t = taken[n], w = t && t.want === n; return `<button class="${t ? (t.id === id ? 'nme' : 'ntaken') : ''} ${p.want === n ? 'nwant' : ''} ${w && t.id !== id ? 'nfav' : ''} ${t && t.id !== id && roles[t.id] === 'xi' ? 'nreg' : ''}" data-act="${t && t.id === id ? 'toast' : 'numpick'}" data-v="${t && t.id === id ? 'Already wearing it' : id + '|' + n}">${n}</button>`; }).join('')}</div>
-      <p class="note">⭐ = the number ${C.esc(p.fn)} wants · ❤ = the holder's favourite · bold = worn by a starter. Get more Number Changes from Events and the Store.</p>`;
+      <p class="note">⭐ = the number ${C.esc(p.fn)} wants · ❤ = the holder's favorite · bold = worn by a starter. Get more Number Changes from Events and the Store.</p>`;
   });
   A2.numpick = v => { const [id, ns] = v.split('|'), n = +ns, p = C.P(id), car = C.car(), o = car.squad.find(q => q.num === n && q.id !== id), roles = C.roles();
     const rolTxt = { xi: 'a starter', bench: 'on the bench', res: 'in the reserves' };
-    const who = o ? `<div class="card numo"><div class="relface">${C.faceOf(o)}</div><div><b>${C.esc(o.fn)} ${C.esc(o.ln)}</b><small>${o.pos} · rating ${o.rating} · ${rolTxt[roles[o.id]]}</small><small>${o.want === n ? `<span class="short">❤ No. ${n} is their favourite: losing it hurts their morale</span>` : 'No strong feeling about this number'}</small></div></div>` : '';
+    const who = o ? `<div class="card numo"><div class="relface">${C.faceOf(o)}</div><div><b>${C.esc(o.fn)} ${C.esc(o.ln)}</b><small>${o.pos} · rating ${o.rating} · ${rolTxt[roles[o.id]]}</small><small>${o.want === n ? `<span class="short">❤ No. ${n} is their favorite: losing it hurts their morale</span>` : 'No strong feeling about this number'}</small></div></div>` : '';
     C.confirm(o ? `Swap No. ${n}?` : `Take No. ${n}?`, `${who}<p class="note">${C.esc(p.fn)} takes No. ${n}${o ? `, and ${C.esc(o.fn)} takes No. ${p.num}` : ''}. ${p.want === n ? 'That\'s the number they want. 😀 ' : ''}Uses 🎟 1 (you have ${car.tokens}).</p>`, 'Confirm', 'numgo', v); };
   A2.numgo = v => { const [id, n] = v.split('|'), r = C.swapNumber(id, +n); if (r === 'ok') { C.toast('🎟 Number changed'); C.ui.popTo('Player'); C.render(); } else C.toast('No Number Changes left (see the Store)'); };
 

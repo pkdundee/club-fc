@@ -74,7 +74,7 @@
     ['Is the store real money?', 'No. Every purchase in this build is a test and nothing is charged.', 'money'],
     ["Why are there so many women's programs?", "Title IX requires equal opportunities for women in college sport.", 'titleix'],
     ['How do players improve?', 'Open a player card and tap Train to start a plan. Young players improve fastest. Matches will add more growth later.', 'attrs'],
-    ['Why does a player want a number?', 'Some players have a favourite number. Give it to them (🎟 Number Change) to lift their morale.', 'numbers'],
+    ['Why does a player want a number?', 'Some players have a favorite number. Give it to them (🎟 Number Change) to lift their morale.', 'numbers'],
     ['How do I sign a player?', 'Open the Recruit tab, tap a recruit and make an offer: scholarship, extras and a role. Up to 3 rounds.', 'offers'],
     ['What is a campus job?', 'Paid work on campus, worth about $4,000 a year to the family. It costs no pool money, but you only have a few each season.', 'offers'],
     ['Why is the rating a range?', 'You have not seen them play. Scout them with Coaching Points, or meet them at an ID Camp. A better Recruiting Office narrows the range.', 'offers'],

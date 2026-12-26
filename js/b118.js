@@ -154,7 +154,7 @@
     const st = m.st, tot = (st.poss[0] + st.poss[1]) || 1;
     return { s: m.score.slice(), p: m.pens ? m.pens.slice() : null, g: goals, potm: top ? top.who : best ? best.fn[0] + '. ' + best.ln : '',
       st: { poss: [Math.round(st.poss[0] / tot * 100), Math.round(st.poss[1] / tot * 100)], shots: st.shots.slice(), sot: st.sot.slice(), corners: st.corners.slice(), yc: st.yc.slice() },
-      fa: TA.form, fb: TB.form };
+      fa: TA.form, fb: TB.form, mv: a === 'me' ? C.moveRows(m, 0) : b === 'me' ? C.moveRows(m, 1) : undefined };
   }
 
   // ================= the week: draw and play =================
@@ -371,7 +371,7 @@
       const opp = t.a === 'me' ? b : t.b === 'me' ? a : null;
       return `<div class="card18 rep18"><div class="rh">${RNAME[r]}</div>${scoreLine(t, R)}
         ${bar('Possession %', R.st.poss)}${bar('Shots', R.st.shots)}${bar('On target', R.st.sot)}${bar('Corners', R.st.corners)}
-        <p class="note">Shapes: ${esc(a.short)} ${R.fa} · ${esc(b.short)} ${R.fb}.${opp && opp.coaches ? ` Their coaches: ${opp.coaches.map(c => `${C.SPECS[c.spec] ? C.SPECS[c.spec][1] : c.spec} Lv ${c.level}`).join(', ')}.` : ''}</p></div>`; }).join(''); }
+        <p class="note">Shapes: ${esc(a.short)} ${R.fa} · ${esc(b.short)} ${R.fb}.${opp && opp.coaches ? ` Their coaches: ${opp.coaches.map(c => `${C.SPECS[c.spec] ? C.SPECS[c.spec][1] : c.spec} Lv ${c.level}`).join(', ')}.` : ''}</p></div>${C.moveCard(R.mv)}`; }).join(''); }
   const keysOfDay = d => { const E = T0().e; if (!E) return []; return Object.keys(E.res).filter(k => E.res[k].day === d && E.res[k].g && (() => { const B = draw(E, E.upTo, E.snap); return myPath(E, B).some(x => x.t.k === k); })()); };
 
   // ================= rewards (mockup G) =================

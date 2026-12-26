@@ -355,14 +355,14 @@
     if (hit) { m = String(hit.price).match(/(\d+\.\d\d)/); if (m) return +m[1]; } return null; };
   C.testMail = (what, add) => { const L = C.ledger(); L.acts++; Object.keys(add || {}).forEach(k => { if (L[k] != null) L[k] += add[k]; });
     const M = meta(); M.inbox.unshift({ id: 'm' + C.now() + Math.floor(Math.random() * 1e4), f: 'purchases', icon: '🧪', title: 'TEST: ' + what, body: `Test tool used: <b>${C.esc(what)}</b>. Not free-to-play: recorded so economy tests can see what came from outside the game.`, r: null, claimed: false, read: true, t: C.now(), kind: 'test' }); C.mailPrune(M); C.save(); };
-  // 1.02 (FEEDBACK 157, 171): mail with an unclaimed reward, and favourites, are never removed by the 30-day clean-up or the 120 cap.
+  // 1.02 (FEEDBACK 157, 171): mail with an unclaimed reward, and favorites, are never removed by the 30-day clean-up or the 120 cap.
   // Only other mail ages out, and the cap trims the oldest of it. (1.01 removed unclaimed rewards too.)
   const MAIL_DAYS = 30, MAIL_CAP = 120;
   C.mailKeep = x => !!(x.fav || (x.r && !x.claimed));
   C.mailPrune = M => { M = M || meta(); const keep = M.inbox.filter(C.mailKeep).length; let room = Math.max(0, MAIL_CAP - keep);
     M.inbox = M.inbox.filter(x => { if (C.mailKeep(x)) return true; if (C.now() - x.t >= MAIL_DAYS * D || room <= 0) return false; room--; return true; }); };
   function receipt(name, r) { C.mail('purchases', '🧾', 'Purchase: ' + name, `Thanks for your purchase. ${r ? 'Received: ' + C.rwText(r) + '.' : ''}<br><small>Test store: nothing was charged.</small>`, null); }
-  const FOLDERS = [['match', '📋', 'Match reports'], ['tourn', '🏆', 'Tournament'], ['director', '🏛', 'Director'], ['rewards', '🎁', 'Rewards'], ['purchases', '🧾', 'Purchases'], ['system', '⚙️', 'News & updates'], ['fav', '⭐', 'Favourites']];
+  const FOLDERS = [['match', '📋', 'Match reports'], ['tourn', '🏆', 'Tournament'], ['director', '🏛', 'Director'], ['rewards', '🎁', 'Rewards'], ['purchases', '🧾', 'Purchases'], ['system', '⚙️', 'News & updates'], ['fav', '⭐', 'Favorites']];
   C.inboxUnread = () => { const car = C.car(); if (!car) return 0; sysMail(); return meta().inbox.filter(x => !x.read || (x.r && !x.claimed)).length; };   // 1.01: mail only (the Director's notes are mail now)
   // 1.12: progression reward tasks a save has already passed are marked done (no reward); used by the migration and the test saves
   C.markReachedTasks = () => { const car = C.car(), M = meta(); for (const t of MAIN) if (/^(bhq|hq\d+|lab\d+|rot\d+)$/.test(t[0]) && !M.main.includes(t[0]) && t[3](car)) M.main.push(t[0]); };
@@ -417,7 +417,7 @@
     sysMail(); const M = meta();
     return FOLDERS.map(([k, ic, n]) => { const list = inFolder(k), un = list.filter(isNew).length, gift = list.some(x => x.r && !x.claimed);
       return `<button class="mfold" data-act="mfold" data-v="${k}"><span class="mfi">${ic}</span><b>${n}</b>${gift ? `<span class="mgift">${C.giftIco(20)}</span>` : ''}${un ? `<i class="mdot">${un}</i>` : ''}<em>›</em></button>`; }).join('')
-      + '<p class="note">Mail older than 30 days is deleted automatically. Favourites and unclaimed rewards are kept.</p>';
+      + '<p class="note">Mail older than 30 days is deleted automatically. Favorites and unclaimed rewards are kept.</p>';
   }
   const FRESH = new Set();   // 1.06 (QA-62): messages being read for the first time show a red dot inside
   A.inboxdir = () => { C.openInbox(); A.mfold('director'); };   // 1.06 (QA-89): the AD portrait opens the Director folder
@@ -436,7 +436,7 @@
   const msgFoot = id => () => { const x = meta().inbox.find(m => m.id === id); if (!x) return ''; const wait = x.r && !x.claimed;
     const L = curFolder ? inFolder(curFolder) : [], i = L.findIndex(m => m.id === id), chev = d => `<svg viewBox="0 0 24 24" width="22" height="22"><path d="${d ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6'}" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     const nav = i < 0 ? '' : `<button class="mico mchev" data-act="mnav" data-v="${id}|-1" aria-label="Previous message" ${i > 0 ? '' : 'disabled'}>${chev(0)}</button><button class="mico mchev" data-act="mnav" data-v="${id}|1" aria-label="Next message" ${i < L.length - 1 ? '' : 'disabled'}>${chev(1)}</button>`;
-    return `<div class="mbar">${nav}<button class="mico" data-act="mfav" data-v="${x.id}" aria-label="Favourite">${x.fav ? STAR_ON : STAR}</button><button class="mico" data-act="mdel" data-v="${x.id}" aria-label="Delete" ${wait ? 'disabled' : ''}>${BIN}</button>${wait ? `<button class="mbtn green" data-act="mclaim" data-v="${x.id}">Claim</button>` : '<span class="mbsp"></span>'}</div>`; };   // 1.11 (QA-174): Claim takes the remaining width
+    return `<div class="mbar">${nav}<button class="mico" data-act="mfav" data-v="${x.id}" aria-label="Favorite">${x.fav ? STAR_ON : STAR}</button><button class="mico" data-act="mdel" data-v="${x.id}" aria-label="Delete" ${wait ? 'disabled' : ''}>${BIN}</button>${wait ? `<button class="mbtn green" data-act="mclaim" data-v="${x.id}">Claim</button>` : '<span class="mbsp"></span>'}</div>`; };   // 1.11 (QA-174): Claim takes the remaining width
   function msgHTML(id) {
     const x = meta().inbox.find(m => m.id === id); if (!x) return '<p class="note">This message has been deleted.</p>';
     const fromAD = x.f === 'director' || x.f === 'system';
@@ -457,7 +457,7 @@
   A.mdel = v => { const M = meta(), x = M.inbox.find(m => m.id === v); if (!x) return; if (x.r && !x.claimed) return C.toast('Claim the reward first');
     M.inbox = M.inbox.filter(m => m !== x); C.save(); C.ui.back(); C.render(); };
   A.mdelall = k => { const del = inFolder(k).filter(x => x.read && !C.mailKeep(x)), kept = inFolder(k).length - del.length; if (!del.length) return;
-    C.confirm('Delete all', `<p>Delete <b>${del.length}</b> read message${del.length > 1 ? 's' : ''} in ${C.esc(folderName(k))}?</p><p class="note">${kept ? `${kept} kept: unread, favourites and unclaimed rewards are never deleted.` : 'Unread messages, favourites and unclaimed rewards are never deleted.'}</p>`, 'Delete', 'mdelallok', k); };
+    C.confirm('Delete all', `<p>Delete <b>${del.length}</b> read message${del.length > 1 ? 's' : ''} in ${C.esc(folderName(k))}?</p><p class="note">${kept ? `${kept} kept: unread, favorites and unclaimed rewards are never deleted.` : 'Unread messages, favorites and unclaimed rewards are never deleted.'}</p>`, 'Delete', 'mdelallok', k); };
   A.mdelallok = k => { const M = meta(), del = new Set(inFolder(k).filter(x => x.read && !C.mailKeep(x)));
     M.inbox = M.inbox.filter(x => !del.has(x)); C.save(); C.ui.back(); C.toast(`🗑 Deleted ${del.size}`); C.ui.refresh(); C.render(); };
   A.inbox = () => C.openInbox();

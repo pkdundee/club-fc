@@ -380,7 +380,7 @@
         return `<button class="sk121 ${i === sel ? 'sel' : ''} ${z.open ? '' : 'off'}" style="${pos[i]}" data-act="cskl" data-v="${i}">${ICO(n, 56)}<span>${i === 3 ? z.lv + '%' : i === 2 ? (z.open ? 'Lv 1' : '4★') : 'Lv ' + z.lv}</span></button>`; }).join('')}
         <span class="pow121 c">⚡ ${C.coachPower(c).toLocaleString()}</span></div>
       <div class="panel121 onart"><div class="ph">${esc(nm)} <span class="mu">${sel === 3 ? s.lv + '%' : sel === 2 ? (s.open ? 'Lv 1 / 1' : 'locked') : `Lv ${s.lv} / ${s.max}`}</span></div>
-        <div class="pb"><span class="kind121 ${r.cls}">${kind}${sel < 3 ? ' · ' + r.cls : ''}</span><div class="dsc">${esc(desc)}</div></div></div>
+        <div class="pb"><span class="kind121 ${r.cls}">${kind}${sel < 3 ? ' · ' + r.cls : ''}</span><div class="dsc">${esc(desc)}</div>${sel === 0 ? C.moveInfo(c, nm) : ''}</div></div>
       <div class="act121">${act}</div>`; };
   const tierTab = c => { const r = R_(c), t = c.ht || 0, need = tierCost(c), now = C.coachAttrs(c), ga = C.gearAttrs27(c), nx = t < 25 ? attrsAt(r, c.level, t + 1, (c.s1 || 1) + (c.s2 || 1)).map((v, i) => v + ga[i]) : now, gk = GEN[r.rar], ok = 'hx_' + r.k;
     return `<div class="hd121"><div class="tag121">${esc(r.tag)}</div><div class="nm121">Coach ${esc(r.sur)}</div></div>
