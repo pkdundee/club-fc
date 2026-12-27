@@ -9,7 +9,7 @@
 
   // Open a page or popup. render() returns its body HTML and is re-run on refresh (live timers).
   C.ui.open = (title, render, opts = {}) => {
-    stack.push({ title, render, mode: modeOf(title, opts), foot: opts.foot, noBack: opts.noBack, onEsc: opts.onEsc, head: opts.head, sub: opts.sub, bot: opts.bot });
+    stack.push({ title, render, mode: modeOf(title, opts), foot: opts.foot, noBack: opts.noBack, onEsc: opts.onEsc, head: opts.head, sub: opts.sub, bot: opts.bot, full: opts.full });
     try { history.pushState({ cfcSheet: stack.length }, ''); } catch (e) { /* file:// */ }
     draw();
   };
@@ -22,6 +22,7 @@
   C.ui.closeAll = () => { const had = stack.length; stack.length = 0; draw(); if (had && C.onUiClosed) C.onUiClosed(); };   // 1.01: the screen behind refreshes (badges, map)
   // close everything above the named page
   C.ui.popTo = title => { while (stack.length > 1 && stack[stack.length - 1].title !== title) stack.pop(); draw(true); };
+  C.ui.has131 = t => stack.some(x => x.title === t && x.mode === 'page');
   C.ui.isOpen = () => stack.length > 0;
   C.ui.topTitle = () => stack.length ? stack[stack.length - 1].title : '';   // 1.03.01
   C.ui.refresh = () => { if (stack.length) draw(true); };
@@ -30,7 +31,7 @@
   const SPEND = new Set(['Store', 'Playbook', 'Inventory', 'Medical Room', 'Technology Lab', 'Staff', 'Coaches', 'Buildings', 'Research', 'Coach', 'Hire Coaches', 'Missions', 'Pre-season', 'Career Progression Pass', 'VIP']);
   // 1.22: head = right side of the title; sub = fixed under the title; bot = fixed above the footer
   const res = e => C.car && C.car() && C.resBar && SPEND.has(e.title) ? C.topBar(true) : '';
-  const pageHTML = e => `<div class="page">${(t => t ? t + '<div class="pghd h122">' : '<div class="pghd">')(res(e))}<b>${C.esc(e.title)}</b>${e.head ? e.head() : ''}</div>${e.sub ? `<div class="pgsub">${e.sub()}</div>` : ''}<div class="pgbody sbody">${e.render()}</div>${e.bot ? e.bot() : ''}
+  const pageHTML = e => e.full ? `<div class="page fs8 ${e.full === 1 ? '' : e.full}">${e.render()}</div>` : `<div class="page">${(t => t ? t + '<div class="pghd h122">' : '<div class="pghd">')(res(e))}<b>${C.esc(e.title)}</b>${e.head ? e.head() : ''}</div>${e.sub ? `<div class="pgsub">${e.sub()}</div>` : ''}<div class="pgbody sbody">${e.render()}</div>${e.bot ? e.bot() : ''}
     <div class="pgft">${e.noBack ? '' : '<button class="backarrow" data-act="back" aria-label="Back"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M11 4 3 12l8 8v-5h10V9H11z" fill="#fff"/></svg></button>'}${e.foot ? e.foot() : ''}</div></div>`;
   const popHTML = e => e.mode === 'modal' ? `<div class="pop-bg" data-act="bgclose">${e.render()}</div>`
     : `<div class="pop-bg" data-act="bgclose"><div class="pop"><div class="pophd"><b>${C.esc(e.title)}</b><button class="xbtn2" data-act="back" aria-label="Close">✕</button></div><div class="popbody sbody">${e.render()}</div></div></div>`;
@@ -52,7 +53,7 @@
   }
 
   // Android Back / browser back closes the top pop-up
-  window.addEventListener('popstate', () => { if (stack.length) { const e = stack.pop(); if (e.onEsc) e.onEsc(); draw(true); }   /* 1.26: the phone's back button leaves Team Changes as Cancel does */ });
+  window.addEventListener('popstate', () => { if (stack.length) { const e = stack.pop(); if (e.onEsc) e.onEsc(); draw(true); if (!stack.length && C.onUiClosed) C.onUiClosed(); }   /* 1.26: the phone's back button leaves Team Changes as Cancel does */ });
 
   let tt;
   // Nothing spends on a single tap: preview what it does and what it costs, then confirm (playtest round 3)

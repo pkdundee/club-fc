@@ -74,11 +74,11 @@
   C.buyRecoveryKit = () => { const a = C.acct(), car = C.car(); if (a.gold < C.TREAT.kit) return 'coins'; a.gold -= C.TREAT.kit; car.items = car.items || {}; car.items.kit = (car.items.kit || 0) + 1; C.save(); return true; };
 
   // the treatment buttons for one injured player: the Medical Room and (1.01, D7.7) the player's own card use the same ones
-  C.injButtons = p => { const M = C.medState(), j = p.injury || { icon: '🩹', name: 'Injury', sev: 0 };
-    const btn = (on, act, v, label) => `<button class="btn sm2 ${on ? '' : 'off'}" data-act="${act}" data-v="${v}" ${on ? '' : 'disabled'}>${label}</button>`;
-    return `${j.sev === 0 && !j.conc && j.k !== 'flu' ? btn(!j.physio && M.physio > 0, 'treat', p.id + '|physio', '🩺 Physio') : ''}
-        ${minorOrMod(p) ? btn(!j.spec, 'treatc', p.id + '|spec', `${C.GEM} ${C.full(C.TREAT.spec)}`) : ''}
-        ${j.conc ? '<small class="mutey">Protocol: can\'t be rushed</small>' : ''}`; };
+  // 1.31 (item 55): a clear button, or a line that says it's done
+  const canSpec = p => minorOrMod(p) && !p.injury.spec, canPhys = p => { const j = p.injury; return j && j.sev === 0 && !j.conc && j.k !== 'flu' && !j.physio && C.medState().physio > 0; };
+  C.injNotes131 = p => { const j = p.injury; return !j ? '' : [j.conc && "Protocol: can't be rushed", j.spec && 'Treated: 1 match sooner', j.physio && 'Physio done: 1 match sooner', canSpec(p) && 'Treatment brings them back 1 match sooner'].filter(Boolean).map(t => `<div class="ij131">${t}</div>`).join(''); };
+  C.injBtns131 = p => [canSpec(p) && ['fin', `Treat<br>${C.GEM} ${C.full(C.TREAT.spec)}`, 'treatc', p.id + '|spec'], canPhys(p) && ['grn', 'Physio<br>Free', 'treat', p.id + '|physio']].filter(Boolean);
+  C.injButtons = p => p.injury ? `${canPhys(p) ? `<button class="btn sm2 grn131" data-act="treat" data-v="${p.id}|physio">Physio · Free</button>` : ''}${canSpec(p) ? `<button class="btn sm2 gold131" data-act="treatc" data-v="${p.id}|spec">Treat · ${C.GEM} ${C.full(C.TREAT.spec)}</button>` : ''}${C.injNotes131(p)}` : '';
   // ================= Medical Room =================
   C.openMedical = () => C.ui.open('Medical Room', () => {
     const car = C.car(), M = C.medState(), kits = (car.items && car.items.kit) || 0;

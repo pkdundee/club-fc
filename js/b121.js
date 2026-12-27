@@ -171,8 +171,8 @@
     if (k === 'sbk') return C.kTile('purple', A2.book, n == null ? '' : fmt(n), null);
     if (k === 'rtk') return C.kTile('purple', artSvg(`<svg>${C.COBADGE.ticket}</svg>`), '', n);
     if (/^kitp/.test(k)) return C.kTile(['grey', 'green', 'blue', 'purple', 'gold'][+k.slice(4) || 0], artSvg('<svg><image href="img/gear/parts.webp" x="12" y="12" width="76" height="76"/></svg>'), '', n);
-    if (GENR[k]) return C.kTile(KITC[GENR[k]], artSvg(C.genHexSVG(GENR[k])), '', n);
-    if (/^hx_/.test(k)) { const r = BY[k.slice(3)]; return C.kTile(r ? KITC[r.rar] : 'grey', artSvg(C.ownHexSVG(k.slice(3))), '', n); }
+    if (GENR[k]) return C.kTile(KITC[GENR[k]], artSvg(`<svg><g transform="translate(14 8) scale(.68)">${artSvg(C.genHexSVG(GENR[k]))()}</g></svg>`), '', n);
+    if (/^hx_/.test(k)) { const r = BY[k.slice(3)]; return C.kTile(r ? KITC[r.rar] : 'grey', artSvg(`<svg><g transform="translate(12 7) scale(.72)">${artSvg(C.ownHexSVG(k.slice(3)))()}</g></svg>`), '', n); }
     return C.kTile('grey', () => '', '', n); }
   C.item121 = itemTile;
 
@@ -361,10 +361,9 @@
       ${C.gearSlots27(c)}
       <div class="lvarr121"><button data-act="cstep" data-v="-1">‹</button><span class="lv121">Lv ${c.level}</span><button data-act="cstep" data-v="1">›</button></div></div>
       <div class="stats121">${ATTR.map((k, i) => `<div><small>${k}</small>${at[i].toLocaleString()}</div>`).join('')}</div>
-      <div class="capl121">Level cap ${L} (${capName()})${nc ? ` · ${nc[1]} at HQ ${nc[0]}` : ''}</div>
-      <div class="act121">${atCap ? costBtn(`<span class="mu">At the level cap${nc ? `: Coaches' Office Lv ${nc[0]} raises it to ${nc[1]}` : ''}</span>`, '<button class="btn sec2" disabled>Upgrade</button>')
-        : costBtn(`${XPI(22)} ${have(num('cxp'), n)}`, `<button class="btn ${num('cxp') >= n ? 'pri' : 'sec2'} big121" data-act="cup" data-v="${c.id}">Upgrade</button>`)}
-        <button class="btn ${on ? 'sec2' : 'pri'} duty121b" data-act="cassign" data-v="${c.id}">${on ? 'Take off Staff A' : 'Add to Staff A'}</button></div>`; };
+      <div class="act121">${atCap ? costBtn('&nbsp;', `<button class="btn cap131 big121" data-act="cap131">Upgrade</button>`)
+        : costBtn(`${XPI(22)} ${have(num('cxp'), n)}`, `<button class="btn ${num('cxp') >= n ? 'pri' : 'sec2'} big121" data-act="cup" data-v="${c.id}">Upgrade</button>`)}</div>`; };
+  A.cap131 = () => { const nc = nextCap(); C.toast(`Level cap ${cap()}.${nc ? ` Coaches' Office Lv ${nc[0]} raises it to ${nc[1]}` : ''}`); };   // 1.31 (item 58)
   const skillState = (c, i) => { const st_ = starsOf(c); if (i === 2) return st_ >= 4 ? { lv: 1, max: 1, open: 1 } : { lv: 0, max: 1, open: 0 };
     if (i === 3) { const p = awPct(R_(c), st_); return { lv: p, open: p > 0, max: p }; } const L = c['s' + (i + 1)] || 1; return { lv: L, max: skCap(c), open: 1 }; };
   const skillsTab = c => { const r = R_(c), names = SKN(c), sel = view.sk, pos = ['left:2px;top:6px', 'right:2px;top:6px', 'left:2px;top:128px', 'right:2px;top:128px'];

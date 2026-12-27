@@ -12,7 +12,7 @@
   C.tacMenus25 = (form, ment, fa, ma) => `<button class="dd25" data-act="tacmenu25" data-v="${fa}|${esc(form)}" aria-label="Formation"><b>${esc(form)}</b><i>▾</i></button><button class="dd25" data-act="tacmenu25" data-v="${ma}|${ment}" aria-label="Style of play"><b>${SHORT[ment]}</b><i>▾</i></button>`;
   C.ACTS.tacmenu25 = v => { const [act, cur] = v.split('|'), isF = /form/.test(act);
     const mini = f => `<svg viewBox="0 0 60 44" width="60" height="44">${C.FORMATIONS[f].map(s => `<circle cx="${(5 + s[1] * 50).toFixed(1)}" cy="${(39 - s[2] * 34).toFixed(1)}" r="2.7"/>`).join('')}</svg>`;
-    C.ui.open(isF ? 'Formation' : 'Style of play', () => isF ? `<div class="fm25">${Object.keys(C.FORMATIONS).map(f => `<button class="${f === cur ? 'on' : ''}" data-act="tacset25" data-v="${act}|${f}">${mini(f)}<b>${f}</b></button>`).join('')}</div>`
+    C.ui.open(isF ? 'Formation' : 'Style of play', () => isF ? `${act === 'form' ? C.formHead131() : ''}<div class="fm25">${Object.keys(C.FORMATIONS).map(f => `<button class="${f === cur ? 'on' : ''}" data-act="tacset25" data-v="${act}|${f}">${mini(f)}<b>${f}</b>${C.formTag131(f, act)}</button>`).join('')}</div>`
       : `<div class="st25">${C.MENTALITY.map((n, i) => `<button class="${i === +cur ? 'on' : ''}" data-act="tacset25" data-v="${act}|${i}"><i>${ARW[i]}</i><b>${esc(n)}</b><span class="pc28">${C.mentTxt28(i)}</span></button>`).join('')}</div>`, { popup: true }); };
   C.ACTS.tacset25 = v => { const [act, x] = v.split('|'); C.ui.back(); C.act(act, x); };
 

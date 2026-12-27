@@ -10,15 +10,14 @@
 
   // ================= hooks from season.js =================
   C.cycleLeagueEnd = Se => { const car = C.car();
-    if (Se.regPos === 1) { (car.trophies = car.trophies || []).push({ season: Se.n, tier: car.tier, title: 'Conference champions' }); C.cycleQueue('confchamp'); }
-    C.cycleQueue('post');
+    if (Se.regPos === 1) { (car.trophies = car.trophies || []).push({ season: Se.n, tier: car.tier, title: 'Conference champions' }); C.cycleQueue('league'); }
+    if (Se.regPos <= 4) C.cycleQueue('ctin');
     if (car.tier > 1 && Se.regPos <= 4 && !C.hqOkFor(car.tier - 1)) C.cycleQueue('deadline'); };
   C.cycleSeasonEnd = Se => { const car = C.car(); Se.awards = awards(Se); applyAwards(Se.awards, Se);
-    C.cycleQueue('awards'); if (Se.end && Se.end.promo) { Se.end.decide = 'pending'; C.cycleQueue('promo'); } C.cycleQueue('off'); C.save(); };
+C.cycleEnd131(Se); C.save(); };
 
   // show the next queued moment when nothing else is open
-  C.cycleShow = () => { const car = C.car(); if (!car || !car.cyc || !car.cyc.q.length || C.ui.isOpen()) return false; const k = car.cyc.q.shift(); C.save();
-    ({ confchamp: openConfChamp, post: openPost, deadline: openDeadline, natann: openNatAnn, awards: openAwards, promo: openPromo, off: openOff })[k](); return true; };
+C.cycleShow = () => C.cycleShow131({ deadline: openDeadline });   // 1.31: the moments are in season131.js
 
   // ================= QA-98: the conference champions moment =================
   function openConfChamp() { const Se = S(), car = C.car(), col = C.college();
@@ -71,12 +70,12 @@
   const grp = p => C.POSGROUP(p.pos);
   function awards(Se) { const car = C.car(), tbl = C.table(), r = C.rng(Se.n * 6151 + (car.created & 0xffff)), pool = [];
     // your players: their real season numbers
-    car.squad.forEach(p => { const ss = p.ss || {}, apps = ss.lapps ?? ss.apps ?? 0; pool.push({ mine: 1, id: p.id, name: p.fn[0] + '. ' + p.ln, team: C.college().short, pos: p.pos, year: p.year, apps, g: ss.g || 0, avg: apps ? (ss.rs || 0) / Math.max(1, ss.apps || apps) : 0, up: p.rating - (p.r0 ?? p.rating) }); });
+    car.squad.forEach(p => { const ss = p.ss || {}, apps = ss.lapps ?? ss.apps ?? 0; pool.push({ mine: 1, id: p.id, name: p.fn[0] + '. ' + p.ln, team: C.college().short, pos: p.pos, year: p.year, apps, g: ss.g || 0, a: ss.a || 0, avg: apps ? (ss.rs || 0) / Math.max(1, ss.apps || apps) : 0, up: p.rating - (p.r0 ?? p.rating) }); });
     // a light tally for the AI squads (the same players you meet), from their team's results
     tbl.forEach(row => { if (row.i === 0 || !Se.teams[row.i] || Se.teams[row.i].guest) return; let T; try { T = C.oppTeam(row.i); } catch (e) { return; }
       const xi = T.xi, avgR = xi.reduce((s, p) => s + p.rating, 0) / xi.length, w = xi.map(p => (POSW[p.pos] ?? 1) * p.rating), sw = w.reduce((a, b) => a + b, 0) || 1, ppg = row.p ? row.pts / row.p : 1.3;
       let left = row.gf; const goals = xi.map((p, i) => { const g = Math.floor(row.gf * w[i] / sw); left -= g; return g; }); while (left-- > 0) goals[Math.floor(r() * xi.length)]++;
-      xi.forEach((p, i) => pool.push({ id: p.id, name: p.fn[0] + '. ' + p.ln, team: T.name, pos: p.pos, year: p.year, apps: row.p, g: goals[i], avg: Math.max(5.6, Math.min(8.6, 6.4 + (ppg - 1.4) * .45 + (p.rating - avgR) * .04 + (r() - .5) * .5)) })); });
+      xi.forEach((p, i) => pool.push({ id: p.id, name: p.fn[0] + '. ' + p.ln, team: T.name, ti: row.i, pos: p.pos, year: p.year, apps: row.p, g: goals[i], avg: Math.max(5.6, Math.min(8.6, 6.4 + (ppg - 1.4) * .45 + (p.rating - avgR) * .04 + (r() - .5) * .5)) })); });
     const min = Math.ceil(R() / 2), q = pool.filter(x => x.apps >= min), best = (l, f) => l.slice().sort((a, b) => f(b) - f(a))[0] || null;
     const lead = tbl[0] ? tbl[0].i : 0, coachNames = ['Dale Hughes', 'Morgan Reyes', 'Pat Okafor', 'Robin Novak', 'Casey Silva', 'Jordan Kim', 'Lee Brennan', 'Sam Patel'];
     const coach = lead === 0 ? { name: 'You', team: C.college().short, mine: 1 } : { name: coachNames[(Se.n * 7 + lead) % coachNames.length], team: Se.teams[lead].name };
@@ -145,13 +144,13 @@
 
   // ================= QA-103: the new-season sequence =================
   const oNext = C.startNextSeason;
-  C.startNextSeason = () => { const car = C.car(), before = new Set(car.rosterAtStart || []), left = (car.leftLog || []).filter(x => x.s === car.season), up0 = car.tier;
-    const grads = car.squad.filter(p => p.year >= 4 && !p.rs).map(p => ({ n: C.sn(p), pos: p.pos, apps: ((p.cs || {}).apps || 0) + ((p.ss || {}).apps || 0), g: ((p.cs || {}).g || 0) + ((p.ss || {}).g || 0) }));
+  C.startNextSeason = () => { const car = C.car(), before = new Set((car.sea && car.sea.end && car.sea.end.sq131) || car.rosterAtStart || []), left = (car.leftLog || []).filter(x => x.s === car.season), up0 = car.tier;
+    const grads = car.squad.filter(p => p.year >= 5 && !p.rs).map(p => ({ n: C.sn(p), pos: p.pos, apps: ((p.cs || {}).apps || 0) + ((p.ss || {}).apps || 0), g: ((p.cs || {}).g || 0) + ((p.ss || {}).g || 0) }));
     const r = oNext(); const car2 = C.car();
     const fresh = car2.squad.filter(p => !before.has(p.id)).map(p => ({ n: C.sn(p), pos: p.pos, yr: p.year, r: p.rating, from: p.from || '' }));
     const yrs = [1, 2, 3, 4].map(y => car2.squad.filter(p => p.year === y).length);
     car2.nsq = { s: car2.season, up: car2.tier < up0, grads, left, fresh, yrs }; car2.rosterAtStart = car2.squad.map(p => p.id); C.save();
-    setTimeout(() => openNewSeason(0), 300); return r; };
+    setTimeout(() => C.openNewSeason131(), 300); return r; };
   let nsStep = 0;
   function openNewSeason(i) { nsStep = i; C.ui.closeAll(); C.ui.open('Season ' + C.car().season, newSeasonHTML); }
   A.nsnext = () => { nsStep++; if (nsStep > 2) { C.ui.closeAll(); return C.openPreseason(); } C.ui.refresh(); };

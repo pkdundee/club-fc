@@ -152,7 +152,7 @@
     const rep = { md: S.md, h: f.h, a: f.a, hs: f.hs, as: f.as, pens: f.pens, stats: m.st, ev: m.events.filter(e => ['goal', 'red', 'yellow', 'injury', 'penalty', 'sub'].includes(e.type)).map((e, i, A) => ({ min: e.min, side: e.side, type: e.type, who: e.who ? e.who.p.fn[0] + '. ' + e.who.p.ln : '', off: e.type === 'sub' && e.extra && e.extra.off ? e.extra.off.p.fn[0] + '. ' + e.extra.off.p.ln : undefined, pen: e.type === 'penalty' ? (A.slice(i + 1).find(x => x.type === 'goal' && x.extra && x.extra.pen && x.side === e.side) && A.slice(i + 1).find(x => x.type === 'goal' && x.extra && x.extra.pen && x.side === e.side).min - e.min <= 2 ? 'scored' : 'missed') : undefined })),   // 1.15.02 (QA-339, 340): substitutions, and each penalty's outcome
       rated: rated.map(x => ({ side: x.e.side, id: x.e.p.id, n: x.e.p.fn[0] + '. ' + x.e.p.ln, pos: x.e.slot.pos, r: x.r, g: x.e.st.g, a: x.e.st.a, mins: Math.round(x.e.st.mins) })), potm: potm ? { side: potm.e.side, n: potm.e.p.fn + ' ' + potm.e.p.ln, abbr: m.teams[potm.e.side].abbr, c1: m.teams[potm.e.side].c1, c2: m.teams[potm.e.side].c2 } : null,
       gains, gate, bc, repUp, conf: car.adConf - conf0, my, staffUps, flu, injuries: m.ents.filter(e => e.side === my && e.injured).map(e => { const p = C.P(e.p.id); return p && p.injury ? [p.fn[0] + '. ' + p.ln, p.injury.icon, p.injury.name, p.injury.season ? 'season' : p.inj] : null; }).filter(Boolean), cp: f.friendly ? 0 : res > 0 ? 15 : res === 0 ? 8 : 5, friendly: !!f.friendly, bonus: C.bonusLines() };
-    S.reports[S.md] = rep; car.restAt = C.now();
+    S.reports[S.md] = rep; car.restAt = C.now(); if (C.koDone131) C.koDone131(f, rep);
     advance(); C.save(); return rep;
   };
 
@@ -171,11 +171,14 @@
     } else if (S.phase === 'tourn' && S.md === R + 3) playoff();
     else if (S.phase === 'po' && S.md === R + 4) { const mine = S.fx.find(f => f.po && f.md === R + 3 && (f.h === 0 || f.a === 0)); S.fx.filter(f => f.po && f.md === R + 3 && f.hs == null && f.upw != null).forEach(f => upperWins(f, f.upw, C.rng(S.n * 733 + 1)));
       if (mine && mine.hs != null && winnerOf(mine) === 0) { const other = S.fx.find(f => f.po && f.md === R + 3 && f !== mine); S.fx.push({ md: R + 4, h: winnerOf(other), a: 0, ko: 1, po: 1, pof: 1, n: 1, wx: 2 }); }
-      else { S.md = R + 7; finishSeason(); } }
-    else if (S.phase === 'po' && S.md >= R + 5) { S.md = R + 7; finishSeason(); }
-    else if (S.phase === 'nat' && (S.md === R + 4 || S.md === R + 5)) natNext();
-    else if (S.phase === 'nat' && S.md >= R + 6) { S.md = R + 7; finishSeason(); }
+      else afterPo(); }
+    else if (S.phase === 'po' && S.md >= R + 5) afterPo();
+    else if (S.phase === 'nat' && (S.md === natBase() + 1 || S.md === natBase() + 2)) natNext();
+    else if (S.phase === 'nat' && S.md >= natBase() + 3) { S.md = R + 7; finishSeason(); }
   }
+  // 1.31 (QA-526): the Conference Tournament winner always plays the National Championship. After a play-off it starts two matchdays later
+  const natBase = () => { const S = C.sea(); return S.nb || (S.R || 14) + 3; };
+  function afterPo() { const S = C.sea(), R = S.R || 14; S.nb = R + 5; nationalsOrEnd(); }
   function simKO() { const S = C.sea(), R = S.R || 14, r = C.rng(S.n * 4441); for (let md = S.md; md <= R + 2; md++) {
     S.fx.filter(f => f.md === md && f.hs == null && f.ko && !f.po).forEach(f => quickResult(f, r, true));
     if (md === R + 1 && !S.fx.some(f => f.md === R + 2 && f.ko)) { const s = S.fx.filter(f => f.md === R + 1 && f.ko); S.fx.push({ md: R + 2, h: winnerOf(s[0]), a: winnerOf(s[1]), ko: 1, wx: 2 }); }
@@ -185,6 +188,7 @@
   // AI side, so if you win your semi-final the final is against the other upper-league team. Only winning the final promotes you.
   // Without the HQ level for the tier above, your semi-final is a walkover. No play-off at T1 (going pro comes later).
   const upperWins = (f, up, r) => { quickResult(f, r, true); if (winnerOf(f) !== up) { if (f.h === up) { f.hs = Math.max(f.hs, f.as + 1); } else { f.as = Math.max(f.as, f.hs + 1); } delete f.pens; } };
+  C.poPair131 = () => { const car = C.car(); if (car.tier <= 1) return []; return C.COLLEGES.filter(c => c.tier === car.tier - 1 && c.id !== car.college && !c.custom).sort((a, b) => C.collegeOffset(b.id) - C.collegeOffset(a.id)).slice(-2); };
   function playoff() { const car = C.car(), S = car.sea, R = S.R || 14; S.md = R + 3; S.phase = 'po';
     if (S.legacy || !S.regTable) { S.md = R + 7; return finishSeason(); }
     if (car.tier <= 1) return nationalsOrEnd();
@@ -195,7 +199,8 @@
     const mine = [sA, sB].find(f => f.a === 0), other = [sA, sB].find(f => f !== mine);
     if (!mine) { upperWins(sA, sA.h, r); upperWins(sB, sB.h, r); return nationalsOrEnd(); }
     other.upw = other.h;   // 1.07 (QA-98): played after your semi-final
-    if (!C.hqOkFor(car.tier - 1)) { mine.wo = mine.h; mine.hs = 3; mine.as = 0; S.md = R + 7; return finishSeason(); }
+    if (!C.hqOkFor(car.tier - 1)) { mine.wo = mine.h; mine.hs = 3; mine.as = 0; return afterPo(); }
+    if (C.cycleQueue) C.cycleQueue('poin');
     // you play your semi-final; the final follows in advance() if you win it
   }
   // ---------- 1.05: the National Championship. The 8 regular-season champions of the tier: yours (1st in your conference, you or an
@@ -205,7 +210,7 @@
   function natField() { const car = C.car(), S = car.sea, R = S.R || 14; if (S.nat) return S.nat;
     const r = C.rng(S.n * 9157 + car.tier * 31 + (car.created & 0xffff)), mine = C.regionOf(C.college(car).state), base = C.tierBase(car.tier), tbl = C.table();
     const fin0 = S.fx.find(f => f.md === R + 2 && f.ko && !f.po && f.hs != null), tw = fin0 ? winnerOf(fin0) : S.regTable[0], tl = fin0 ? (tw === fin0.h ? fin0.a : fin0.h) : S.regTable[1];
-    const champ = tw === 0 && car.tier > 1 && (S.regPos === 3 || S.regPos === 4) ? tl : tw;   // 1.07 (QA-98): the tournament winner qualifies; never in both the play-off and the National Championship
+    const champ = tw;   // 1.31 (QA-526): the tournament winner qualifies, always
     const cp = (tbl.find(t => t.i === champ) || { pts: 0 }).pts, field = [{ ti: champ, pts: cp, rating: S.teams[champ].rating }];
     // 1.16 (QA-316): each other region's champion is one of that region's own colleges at your tier (one of its three strongest)
     NREG().filter(g => g !== mine).slice(0, 7).forEach((g, k) => { const top = C.COLLEGES.filter(c => !c.custom && c.region === g && c.tier === car.tier).sort((x, y) => C.collegeRating(y.id, car.season) - C.collegeRating(x.id, car.season) || x.id - y.id).slice(0, 3),
@@ -220,8 +225,8 @@
   function natRound(md, pairs, final) { const S = C.sea(), r = C.rng(S.n * 4111 + md); const fx = pairs.map(([a, b]) => natFix(md, a, b, final)); S.fx.push(...fx);
     if (!fx.some(f => f.h === 0 || f.a === 0)) fx.forEach(f => quickResult(f, r, true)); return fx; }   // 1.07 (QA-98): with you in the round, the others are played after your match
   function nationalsOrEnd() { const car = C.car(), S = car.sea, R = S.R || 14; const N = natField(), by = k => N.field.find(x => x.seed === k).ti;
-    natRound(R + 3, [[by(1), by(8)], [by(4), by(5)], [by(2), by(7)], [by(3), by(6)]]);
-    if (N.mine) { S.phase = 'nat'; S.md = R + 3; if (C.cycleQueue) C.cycleQueue('natann'); return; }
+    natRound(natBase(), [[by(1), by(8)], [by(4), by(5)], [by(2), by(7)], [by(3), by(6)]]);
+    if (N.mine) { S.phase = 'nat'; S.md = natBase(); if (C.cycleQueue) C.cycleQueue('natann'); return; }
     simNat(); S.md = R + 7; finishSeason(); }
   function simNat() { const S = C.sea(), R = S.R || 14; let guard = 0; while (guard++ < 3) { const last = Math.max(...S.fx.filter(f => f.nat).map(f => f.md)), round = S.fx.filter(f => f.nat && f.md === last);
       round.filter(f => f.hs == null).forEach(f => quickResult(f, C.rng(S.n + f.md * 7), true)); if (round.length === 1) break;
@@ -229,6 +234,7 @@
   function natNext() { const S = C.sea(), R = S.R || 14, prev = S.fx.filter(f => f.nat && f.md === S.md - 1), mine = prev.find(f => f.h === 0 || f.a === 0); prev.filter(f => f.hs == null && f !== mine).forEach(f => quickResult(f, C.rng(S.n + f.md * 7), true));
     if (!mine || mine.hs == null || winnerOf(mine) !== 0 || prev.length === 1) { simNat(); S.md = R + 7; return finishSeason(); }
     const w = prev.map(winnerOf); natRound(S.md, w.length === 4 ? [[w[0], w[1]], [w[2], w[3]]] : [[w[0], w[1]]], w.length === 2); }
+  C.winnerOf131 = f => winnerOf(f); C.natBase131 = natBase;
   C.genNat = () => natField();
   function finishSeason() {
     const car = C.car(), S = car.sea, R = S.R || 14; if (S.end) return;
@@ -237,7 +243,7 @@
     const goal = GOALS[car.job.stars], met = C.isTransition && C.isTransition(car) ? pos <= 4 : goal[1](st);
     car.adConf = C.clamp(car.adConf + (met ? 15 : -15) + (st.champ ? 10 : 0), 0, 100);
     // prize money from the Director (ECONOMY.md): goal met, conference final, champions
-    const k = 6 - car.tier, prize = (met ? 5000 * k : 0) + (st.final ? 3000 * k : 0) + (st.champ ? 8000 * k : 0); car.cash += prize;
+    const k = 6 - car.tier, prize = (met ? 5000 * k : 0) + (st.final ? 3000 * k : 0) + (st.champ ? 8000 * k : 0); car.cash += prize - (S.paid131 || 0);   // 1.31: tournament money is paid when it is won
     // 1.04: promotion. 1st or 2nd go up with the HQ level for the tier above; 3rd or 4th through the play-off. Not banked; no relegation.
     let promo = false, why = '';
     if (car.tier > 1 && !S.legacy) { const ok = C.hqOkFor(car.tier - 1);
@@ -247,7 +253,7 @@
     // the AI college shown as promoted (faux, SCOPE_1.04 s4): the best-placed AI in the top 2, otherwise an AI play-off winner
     let aiUp = null; if (car.tier > 1 && !S.legacy && S.regTable && !(car.conf && car.conf.out === -1)) {   /* 1.16: no spare (your college is one of the region's) = no faux promotion */ const c = S.regTable.slice(0, 2).find(i => i !== 0); aiUp = c != null ? c : null; }   // lower-league AI sides never win the play-off (QA-56)
     // 1.05: the National Championship: simulated if you weren't in it; rewards by the round you reached (x the tier step)
-    let nat = null; if (!S.legacy && S.regTable) { if (!S.nat) { natField(); natRound(R + 3, (() => { const by = k => S.nat.field.find(x => x.seed === k).ti; return [[by(1), by(8)], [by(4), by(5)], [by(2), by(7)], [by(3), by(6)]]; })()); }
+    let nat = null; if (!S.legacy && S.regTable) { if (!S.nat) { natField(); natRound(natBase(), (() => { const by = k => S.nat.field.find(x => x.seed === k).ti; return [[by(1), by(8)], [by(4), by(5)], [by(2), by(7)], [by(3), by(6)]]; })()); }
       if (S.fx.some(f => f.nat && f.hs == null) || !S.fx.some(f => f.nat && f.natf && f.hs != null)) simNat();   // 1.07: play it out to the final (before, a play-off season stopped after the quarter-finals)
       const fin3 = S.fx.filter(f => f.nat).sort((a, b) => b.md - a.md)[0], nchamp = fin3 && fin3.hs != null ? winnerOf(fin3) : null, myN = S.fx.filter(f => f.nat && (f.h === 0 || f.a === 0));
       const reached = !myN.length ? null : nchamp === 0 ? 'champ' : myN.length === 3 ? 'f' : myN.length === 2 ? 'sf' : 'qf', kk = 6 - car.tier;
@@ -367,32 +373,22 @@
     const nm = i => S.teams[i].name, crest = (i, s = 26) => { const t = S.teams[i]; return C.crestSVG(t.c1, t.c2, t.abbr.slice(0, 2), s); };
     let body = ''; const mine = S.fx.filter(f => f.h === 0 || f.a === 0), oppOf = f => S.teams[f.h === 0 ? f.a : f.h], isDone = f => f.hs != null;
     const line = (f, act, end, cls = '') => `<button class="fr26 ${cls}" ${act}><small>${C.fxLabel(f).short}</small>${crest(f.h === 0 ? f.a : f.h, 28)}<b>${C.esc(oppOf(f).name)}</b>${end}</button>`, ha = f => `<span class="ha">${f.n ? 'Neutral' : f.h === 0 ? 'Home' : 'Away'}</span>`;
-    if (view === 'fix') { const up = mine.filter(f => !isDone(f)).sort((a, b) => a.md - b.md), nx = C.myFixture();   // 1.26 (QA-463): the next match first; played ones are in Results
-      body = up.length ? `<div class="h26">Upcoming</div>${up.map(f => line(f, f === nx ? 'data-act="prematch"' : 'tabindex="-1"', C.oppRatingChip(oppOf(f).rating) + ha(f), f === nx ? 'nx' : '')).join('')}` : ''; }
+    if (view === 'fix') body = C.fixtures131();   // 1.31 (QA-512, 519)
     if (view === 'res') { const mds = [...new Set(S.fx.filter(isDone).map(f => f.md))].sort((a, b) => b - a);
       const pens = (f, me) => f.pens ? `<em>p ${me && f.h !== 0 ? f.pens[1] + '–' + f.pens[0] : f.pens[0] + '–' + f.pens[1]}</em>` : '';
-      body = `${C.streakHTML ? `<div style="margin-top:12px">${C.streakHTML()}</div>` : ''}${mds.length ? '<div class="h26">Latest first</div>' : '<p class="note" style="text-align:center;margin-top:18px">No matches played yet.</p>'}${mds.map(md => { const f = mine.find(x => x.md === md && isDone(x)), oth = S.fx.filter(x => x.md === md && x !== f && isDone(x)), on = openR.has(md);
+      body = `${mds.length ? '<div class="h26">Latest first</div>' : '<p class="note" style="text-align:center;margin-top:18px">No matches played yet.</p>'}${mds.map(md => { const f = mine.find(x => x.md === md && isDone(x)), oth = S.fx.filter(x => x.md === md && x !== f && isDone(x)), on = openR.has(md);
         const g = f && (f.h === 0 ? [f.hs, f.as] : [f.as, f.hs]), w = f && (Math.sign(g[0] - g[1]) || (f.pens ? Math.sign(f.pens[0] - f.pens[1]) * (f.h === 0 ? 1 : -1) : 0));
         return `<div class="fw26">${f ? line(f, S.reports[md] ? `data-act="report" data-v="${md}"` : 'tabindex="-1"', `${ha(f)}<span class="sc26 ${w > 0 ? 'w' : w < 0 ? 'l' : 'd'}">${g[0]}–${g[1]}${pens(f, true)}</span>`) : `<button class="fr26 nr" data-act="rnd26" data-v="${md}"><b>${C.fxLabel(oth[0]).long}</b></button>`}${oth.length ? `<button class="ch26 ${on ? 'on' : ''}" data-act="rnd26" data-v="${md}" aria-label="Other results in this round">${on ? '▴' : '▾'}</button>` : '<i></i>'}${on ? `<div class="ot26">${oth.map(x => `<div><span>${C.esc(nm(x.h))}</span><b>${x.hs}–${x.as}${x.pens ? ` (${x.pens[0]}–${x.pens[1]} p)` : ''}</b><span>${C.esc(nm(x.a))}</span></div>`).join('')}</div>` : ''}</div>`; }).join('')}`; }
     if (view === 'table') body = `<div class="card tbl2"><div class="tr2 th"><span>#</span><span></span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>
       ${T.map((t, i) => `<div class="tr2 ${t.i === 0 ? 'me' : ''} ${i === 3 ? 'cut' : ''} ${i < 4 ? 'top4' : ''}"><span>${i + 1}</span><span class="tn">${crest(t.i, 18)}<em>${C.esc(nm(t.i))}</em></span><span>${t.p}</span><span>${t.w}</span><span>${t.d}</span><span>${t.l}</span><span>${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga}</span><b>${t.pts}</b></div>`).join('')}
-      <p class="note">Top 4 reach the conference tournament.${car.tier > 1 ? ` 1st and 2nd are promoted (${C.BUILDINGS.hq.name} Lv ${C.TIER_GATE[car.tier - 1]} needed); 3rd and 4th go to the play-off.` : ''} 1st plays in the National Championship.</p></div>`;
+      <p class="note">Top 4 reach the conference tournament.${car.tier > 1 ? ` 1st and 2nd are promoted (${C.BUILDINGS.hq.name} Lv ${C.TIER_GATE[car.tier - 1]} needed); 3rd and 4th go to the play-off.` : ''} The Conference Tournament winner plays in the National Championship.</p></div>`;
     if (view === 'stats') { const sq = car.squad.filter(p => p.ss && p.ss.apps);
       const top = (k, f, n = 5) => sq.slice().sort((a, b) => f(b) - f(a)).filter(p => f(p) > 0).slice(0, n);
       const list = (title, arr, f, fmt) => `<h3 class="jh">${title}</h3><div class="card">${arr.length ? arr.map((p, i) => `<button class="srow strow ${i ? '' : 'top'}" data-act="player" data-v="${p.id}"><span>${C.esc(p.fn[0] + '. ' + p.ln)} <small class="mutey">${p.pos}</small></span><b>${fmt(f(p))} <i class="chev">›</i></b></button>`).join('') : '<p class="note" style="margin:0">No matches yet.</p>'}</div>`;
       body = list('⚽ Goals', top('g', p => p.ss.g), p => p.ss.g, v => v) + list('🅰️ Assists', top('a', p => p.ss.a), p => p.ss.a, v => v) + list('⭐ Average rating', top('r', p => p.ss.apps >= 2 ? p.ss.rs / p.ss.apps : 0), p => p.ss.rs / p.ss.apps, v => v.toFixed(2)) + list('🏆 Player of the Match', top('p', p => p.ss.potm), p => p.ss.potm, v => v); }
-    const endCard = S.end ? `<div class="card seasonend">${S.end.champ ? `<div class="scenebn" style="margin:-14px -14px 10px">${C.artSlot('trophy', C.sceneTrophy(col.c1, col.c2))}</div>` : ''}<b>${S.end.champ ? `🏆 Conference tournament champions! · finished ${C.ord(S.end.pos)} in the league` : `Season ${S.n} over · finished ${C.ord(S.end.pos)}${S.end.pos === 1 ? ' · conference champions' : ''}`}</b><p>${S.end.met ? '✔ Director\'s goal met' : '✖ Director\'s goal missed'}: ${GOALS[car.job.stars][0]}.${S.end.prize ? ` 💵 Prize money: <b>${C.full(S.end.prize)}</b>.` : ''}${S.end.champName && !S.end.champ ? ' Tournament champions: ' + C.esc(S.end.champName) + '.' : ''}</p>
-      <p class="note" style="margin:6px 0">${C.portalOpen() ? '🚪 The transfer window is open. 5th-years graduate when the new season starts.' : 'Seniors graduate when the new season starts.'}</p>
-      ${S.end.promo ? `<div class="card" style="background:#dcfce7;color:#14532d;font-weight:900;margin:6px 0">🏆 Promoted! Next season: ${C.esc(C.TIERS[car.tier - 1].name)}</div>`
-        : S.end.why === 'hq' ? `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;margin:6px 0">A promotion place, but ${C.BUILDINGS.hq.name} Lv ${C.TIER_GATE[car.tier - 1]} is needed. No promotion this season.</div>`
-        : S.end.why === 'playoff' ? `<p class="note">Lost the promotion play-off.</p>` : ''}
-      ${S.end.nat ? (() => { const N = S.end.nat, lab = { qf: 'reached the quarter-finals', sf: 'reached the semi-finals', f: 'were runners-up', champ: 'are National Champions!' }[N.reached];
-        return N.reached ? `<div class="card" style="background:${N.reached === 'champ' ? '#fef3c7' : '#e0f2fe'};color:#0c4a6e;font-weight:800;margin:6px 0">🇺🇸 National Championship: you ${lab}<br><small>+${C.full(N.prize)} Booster $ · +${N.rep} Reputation${N.reached === 'champ' ? ' · a trophy for Your college' : ''}</small></div>`
-          : N.champName ? `<p class="note">🇺🇸 National champions: <b>${C.esc(N.champName)}</b>.</p>` : ''; })() : ''}
-      ${S.end.aiUpName && !S.end.promo ? `<p class="note">📰 ${C.esc(S.end.aiUpName)} were promoted.</p>` : ''}${C.careerCardHTML()}<button class="btn full pri" data-act="nextseason">Start Season ${S.n + 1}${C.portalOpen() ? ' (closes the window)' : ''}</button></div>` : '';
     // 1.26 (QA-463; MATCHDAY_MOCKUP_v1): the standard tabs stay at the top; the College Map is on the Water Tower
     const stage = { pre: 'Pre-season', reg: 'Regular season', post: 'Postseason', off: 'Offseason' }[C.phaseNow ? C.phaseNow() : 'reg'];
     return `<div class="view scrolly sea26"><div class="top26">${C.topBar(true)}<div class="phdr9 tall"><b>Matchday</b><small>Season ${S.n} · ${C.tierLabel().replace(/^FCSA /, '')} · ${C.esc(S.conf)} · ${stage}</small></div>${C.tabs122([['fix', 'Fixtures'], ['res', 'Results'], ['table', 'Table'], ['stats', 'Stats']], view, 'seav')}</div>
-      <div class="bd26" data-k="${view}">${view === 'fix' ? `<div class="homebn">${C.gamedayHTML()}</div>${endCard}${C.cycleMatchdayHTML ? `<div class="cymd">${C.cycleMatchdayHTML()}</div>` : ''}${formCard()}${calStrip()}` : ''}<div class="ls26" ${view === 'table' || view === 'stats' ? 'style="padding-top:12px"' : ''}>${body}</div></div></div>`;
+      <div class="bd26" data-k="${view}">${view === 'fix' ? `<div class="homebn">${C.gamedayHTML()}</div>${C.stageHTML131()}${S.end ? '' : formCard() + calStrip()}` : ''}<div class="ls26" ${view === 'table' || view === 'stats' ? 'style="padding-top:12px"' : ''}>${body}</div></div></div>`;
   };
 })(window.CFC);

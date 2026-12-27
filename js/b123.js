@@ -130,6 +130,7 @@
     return sim28[k] != null ? sim28[k] : (sim28[k] = mk(t.rating, mpR(L), K.boost(C.aiStaff(t.seed || t.name, L, 1)).pts).total); };
   let mid = null, midKey = '';
   const typical = L => { const k = L + '|' + hq() + '|' + (C.xiRating && C.xiRating()) + C.myResearchMP() + C.squadPower('A'); if (k !== midKey) { midKey = k; mid = { a: mk(0, mpR(L), K.boost(C.aiStaff('typical', L, 1)).pts), m: mk(0, C.myResearchMP(), K.boost(K.myList()).pts) }; } return mid; };
+  C.divMP131 = t => { const five = t === 5, L = five ? 5 : midL(t); return Math.round(mk(rateAt(L), mpR(L), K.boost(C.aiStaff('typical', Math.round(L), 1)).pts).total); };   // 1.31: a division's average team
   // "Favorites / Even / Underdogs" counts everything, not only the two XIs
   C.rateCmp = them => { const me = C.xiRating(), t = typical(fixed() ? C.lvlOf28(them) : undefined), d = C.mpGap({ total: mpP(me) + t.m.total }, { total: mpP(them) + t.a.total }); return d >= 3 ? { w: 'Favorites', c: 'fav', me } : d <= -3 ? { w: 'Underdogs', c: 'dog', me } : { w: 'Even', c: 'even', me }; };
   const n0 = x => Math.round(x).toLocaleString();

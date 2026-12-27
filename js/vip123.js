@@ -25,7 +25,7 @@ const packArt=(t,cls='')=>{const [a,b,c]=PC[t],g='pk'+(++vid),O=`stroke="#172033
   const BON = { build: ['Building speed', B20([0, 0, 10, 10, 20, 20, 30, 30, 40, 40, 50]), () => C.taskIco('🔨', 24)], research: ['Research speed', B20([0, 0, 0, 0, 0, 0, 5, 5, 10, 10, 15, 15, 20, 20, 25, 25, 30]), () => C.kBadge('playbook', 24)],
     income: ['Campus income', B20([5, 5, 5, 10, 10, 15, 15, 20, 20, 25]), () => C.kCash(24)], rehab: ['Injury recovery', B20([0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 10, 10, 20, 20, 20, 20, 30]), () => C.kBadge('medical', 24)],
     train: ['Training speed', B20([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10, 15]), () => C.kBadge('squad', 24)] };
-  const PERK = [[1, 'Collect all campus income in one tap'], [3, 'VIP level shown next to your name'], [5, 'Claim All on tasks'], [8, 'Skip claim animations']];
+  const PERK = [[1, 'Collect all campus income in one tap'], [1, 'Line up 3 training plans in each slot'], [3, 'VIP level shown next to your name'], [5, 'Claim All on tasks'], [6, 'Line up 4 training plans in each slot'], [8, 'Skip claim animations']];
   C.VIP = { PTS, BON, PERK, COST: [[1, 1000], [7, 3000], [30, 10000]] };
   const st = () => { const a = C.acct(); if (!a.vip) { const p = C.ppActive && C.ppActive() ? 30 - C.ppIdx() : 0, now = C.now(); a.vip = { pts: 0, from: now, until: p ? now + p * D : 0, day: '', streak: 0 }; } return a.vip; };   // everyone starts at VIP 1; an active Program Pass turns it on for its remaining days
   C.vipState = st; C.vipLvOf = p => { let n = 1; while (n < 20 && p >= PTS[n]) n++; return n; };

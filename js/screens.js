@@ -175,7 +175,7 @@
     const S = C.sea(), f = C.myFixture();
     if (!f) return `<div class="gameday"><span class="gdc">🏆</span><div class="vs"><div><small>SEASON ${S.n} · ${S.end ? 'FINISHED ' + C.ord(S.end.pos).toUpperCase() : 'WAITING'}</small>${S.end && S.end.champ ? 'Tournament champions!' : S.end && S.end.pos === 1 ? 'Conference champions!' : 'Season review'}</div></div><button class="go" data-act="tab" data-v="season">Review</button></div>`;
     const opp = S.teams[f.h === 0 ? f.a : f.h], xi = C.tac().xi.map(C.P).filter(Boolean), e = Math.round(xi.reduce((s, p) => s + p.energy, 0) / (xi.length || 1));
-    return `<div class="gameday">${C.crestSVG(opp.c1, opp.c2, opp.abbr.slice(0, 2), 34)}<div class="vs"><div><small>${C.fxLabel(f).up} · ${f.n ? 'NEUTRAL' : f.h === 0 ? 'HOME' : 'AWAY'} · <i class="dropi"></i> ${e}%</small>vs ${C.esc(opp.name)} ${C.oppRatingChip(opp.rating)}</div></div><button class="go" data-act="prematch">▶︎ Play</button></div>`;
+    return `<div class="gameday">${C.crestSVG(opp.c1, opp.c2, opp.abbr.slice(0, 2), 34)}<div class="vs"><div><small>${C.fxLabel(f).up} · ${f.n ? 'NEUTRAL' : f.h === 0 ? 'HOME' : 'AWAY'} · <i class="dropi"></i> ${e}%</small>vs ${C.esc(opp.name)} ${C.mpChip131(f)}</div></div><button class="go" data-act="prematch">▶︎ Play</button></div>`;
   }
 
   let dragged = false;
@@ -398,11 +398,11 @@
   function statRows(k, lv) {
     const def = C.BUILDINGS[k], now = lv ? def.stats(lv) : null, next = lv < C.topLevel(k) ? def.stats(lv + 1) : null;
     const rows = (next || now).map((r, i) => {
-      const icon = r[0] === 'seat' ? C.seatIcon(C.college().c1) : r[0];
+      const icon = C.benIco131(k, r);
       const a = now ? now[i][2] : '—', b = next ? next[i][2] : null;
       return `<div class="tr"><span class="k">${icon} ${r[1]}${r[3] ? ` <small class="n26">${r[3]}</small>` : ''}</span><span class="v">${b != null && a === b ? a : b != null ? `${a} <span class="ar">▶︎</span> <em>${b}</em>` : `<em>${a}</em>`}</span></div>`;
     });
-    if (lv < C.topLevel(k)) { const f = C.featureAt(k, lv + 1); if (f) rows.push(`<div class="tr new"><span class="k">✨ New at Lv ${lv + 1}</span><span class="v"><em>${f}</em></span></div>`); }
+    if (lv < C.topLevel(k)) { const f = C.featureAt(k, lv + 1); if (f) rows.push(`<div class="tr new"><span class="k">New at Lv ${lv + 1}</span><span class="v"><em>${f}</em></span></div>`); }
     return rows.join('');
   }
 
@@ -412,7 +412,7 @@
     const label = kind === 'cash' && m ? `<span class="${ok ? '' : 'short'}">${m[1]}</span>/${m[2]}` : C.esc(txt);
     const end = ok ? '<b class="ok">✔</b>' : kind === 'cash' ? `<button class="obtain" data-act="pbobtain" data-v="cash|${(m && +m[2].replace(/[^0-9]/g, '')) || 0}">Obtain</button>`   /* 1.11.01 (QA-196, 199): Obtain opens Missing Resources */
       : kind && C.BUILDINGS[kind] ? `<button class="obtain" data-act="bldopen" data-v="${kind}">Go</button>` : '<b class="no">✖</b>';
-    return `<div class="cr ${ok ? '' : 'bad'}"><span class="ic">${icon}</span><span class="ct">${label}</span>${end}</div>`;
+    return `<div class="cr ${ok ? '' : 'bad'}"><span class="ic">${C.costIco131(icon, kind)}</span><span class="ct">${label}</span>${end}</div>`;
   }
   const speedItems = k => C.speedRow ? C.speedRow('b', k) : '';
   // 1.03 (FEEDBACK 208): a producer can be collected from its card from 1 whole unit; the map bubble waits for 30 minutes' worth
@@ -426,15 +426,15 @@
   function upgradeCard(k) {
     const car = C.car(), def = C.BUILDINGS[k], lv = car.b[k], q = C.inQueue(k);
     const head = (lvTxt) => `<div class="uc"><div class="top"><div class="pic">${C.buildingThumb(k, q ? q.to : Math.min(30, lv + (lv < 30 ? 1 : 0)), car, 170, 112)}</div>
-      <div class="ttl"><b>${C.esc(def.name)}</b><div class="lv">${lvTxt}</div><div class="xp">${def.owner === 'program' ? '🧳 Your program' : '🏛 School building'}</div></div>
-      <button class="xbtn" data-act="close" aria-label="Close">✕</button></div><div class="desc">${def.desc}</div>${C.instDone && C.instDone.k === k && C.now() - C.instDone.t < 4000 ? `<div class="instok">✔ ${C.esc(def.name)} Lv ${C.instDone.to}${C.instDone.cp ? ` · +${C.instDone.cp} 🧪` : ''}</div>` : ''}${k === 'hq' && C.staffSlots ? `<div class="desc" style="font-weight:900">🧢 Coach slots: ${C.staffSlots()} of ${C.STAFFSLOTS.length} open${C.level('hq') < 5 ? " · the earned slot opens at Coaches' Office Lv 5" : ''}</div>` : ''}${collectRow(k)}`;   // 1.06 (QA-94)
+      <div class="ttl"><b>${C.esc(def.name)}</b><div class="lv">${lvTxt}</div><div class="xp">${def.owner === 'program' ? 'Your program' : 'School building'}</div></div>
+      <button class="xbtn" data-act="close" aria-label="Close">✕</button></div><div class="desc">${def.desc}</div>${C.instDone && C.instDone.k === k && C.now() - C.instDone.t < 4000 ? `<div class="instok">✔ ${C.esc(def.name)} Lv ${C.instDone.to}${C.instDone.cp ? ` · +${C.instDone.cp} 🧪` : ''}</div>` : ''}${k === 'hq' && C.staffSlots ? `<div class="desc" style="font-weight:900">Coach slots: ${C.staffSlots()} of ${C.STAFFSLOTS.length} open${C.level('hq') < 5 ? " · the earned slot opens at Coaches' Office Lv 5" : ''}</div>` : ''}${collectRow(k)}`;   // 1.06 (QA-94)
 
     // 1.13 (FEEDBACK 263): a locked plot opens the normal card, locked: its Lv 1 benefits and when it opens
     if (C.locked(k) && !lv) { const n = def.needHQ, have = C.level('hq');
       return head(`Lv.1`) + `<div class="tbl">${statRows(k, 0)}<div class="costh">Coming soon</div><div class="cr bad"><span class="ic">${C.BUILDINGS.hq.icon}</span><span class="ct">Coming at Coaches' Office Lv ${n} (now Lv ${have})</span><button class="obtain" data-act="bldopen" data-v="hq">Go</button></div></div>
         <div class="orig"><span>Opens at Lv 1: no build needed</span><span></span></div></div>`; }
     if (q && C.buildReady(k)) return head(`Lv.${lv} <span class="ar">▶︎</span> ${q.to}`) + `<div class="tbl">${statRows(k, lv)}</div>
-        <div class="orig"><span>✅ Finished: tap Complete</span><span></span></div><div class="bt"><button class="upg" data-act="bdone" data-v="${k}">Complete</button></div></div>`;
+        <div class="orig"><span>Finished: tap Complete</span><span></span></div><div class="bt"><button class="upg" data-act="bdone" data-v="${k}">Complete</button></div></div>`;
     if (q) {
       const rem = C.remaining(q), free = C.isFreeFinish(q), g = C.goldToFinish(q), gems = C.acct().gold;
       return head(`Lv.${lv} <span class="ar">▶︎</span> ${q.to}`) + `<div class="tbl">${statRows(k, lv)}</div>
@@ -523,7 +523,7 @@
       <h3 class="jh">Coins</h3>${['g100', 'g550', 'g1200'].map(k => row('buypack', k, '<i class="coin"></i>', C.PACKS[k].name, 'Speed-ups, coaching searches, agency scouts', C.PACKS[k].price)).join('')}
       <h3 class="jh">Permanent slots</h3>${row('buy', 'tslot3', '🏋️', 'Extra training slot', 'A permanent 3rd training-plan slot', '$2.99', a.tslot3)}
       
-      ${row('buy', 'tokens', '🎟', '3 Number Changes', 'Give players the number they want', '$0.99')}
+      ${row('buy', 'tokens', '🎟', '6 Number Changes', 'Give players the number they want', '$0.99')}
       <h3 class="jh">Kits (cosmetic)</h3>${Object.keys(C.KITS).map(k => row('kit', k, C.KITS[k][0], C.KITS[k][1], C.kit() === k ? 'Wearing now' : L.cos.includes('kit_' + k) || k === 'classic' ? 'Owned: tap to wear' : 'Changes how your team looks, nothing else', C.KITS[k][2] || 'Free', false)).join('')}
       <div class="card fair"><b>⚖️ Fair play promise</b><p>Money gets you there sooner. It never buys a match result, and free players can reach everything. No paid match wins, no attribute points past a player's potential, no buying players directly. Free players can reach everything.</p></div>`;
   });

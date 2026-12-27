@@ -57,6 +57,13 @@
     ['g27a', 'Gear · ready to craft (1.27)', 'The HQ 15 save with Kit parts of every color, spare gear in all three rarities and enough Booster $ to craft and upgrade. Grant has two items on'],
     ['g27b', 'Gear · craft in progress (1.27)', 'The same save with an Elite Tactics Tablet part-way through crafting, and a few general speed-ups'],
     ['g27c', 'Gear · full Ultra set (1.27)', 'The HQ 30 save with an Ultra set at Lv 40 on all five Staff A coaches'],
+    // 1.31: the end of the season, one save before each step
+    ['es1', 'Season end · 2 league games left (1.31)', '3rd in Division IV with the Coaches\u2019 Office high enough to go up. Matchday says what you need'],
+    ['es2', 'Season end · Conference Tournament (1.31)', 'The league is over in 3rd place: conference semi-final next, with the matches you could still reach'],
+    ['es3', 'Season end · Promotion Playoffs (1.31)', 'Conference champions: the trophy, then the Playoffs'],
+    ['es4', 'Season end · National Championship (1.31)', 'Promoted: quarter-final of the National Championship next'],
+    ['es5', 'Season end · everything after the last match (1.31)', 'Trophy, awards night, graduation day and the promotion invitation, in order'],
+    ['tr31', 'Training · plans lined up (1.31)', 'The HQ 10 save with VIP on: both slots busy and plans waiting behind them'],
     ['s4', 'S4 Mid-season, losing run', 'Matchday 6 of 14, bottom half after a poor start, the Progression Pass open. Play the next league match: the "How to improve" reminder follows']];
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } };
@@ -144,6 +151,8 @@
   function gearSave(run) { const car = levelSave(15); C.testStaff121(15); C.openWork27(12); const I = C.meta().inv, A2 = C.addGear27; Object.assign(I, { kitp: 1862, kitp1: 38, kitp2: 126, kitp3: 168, kitp4: 12, sp60: 1, sp5: 6 }); car.cash = 3e6;
     A2('tablet', 1, 15, 'hgrant'); A2('vest', 0, 8, 'hgrant'); A2('drone', 0, 6); A2('tablet', 0, 1); A2('vest', 0, 1); A2('headset', 0, 1); A2('drone', 1, 1); A2('vest', 2, 1);
     if (run) { C.craft27('tablet', 1); const q = C.craftQ27(), t = q.end - q.start; q.start -= t * .45; q.end -= t * .45; } C.save(); return car; }
+  // 1.31: your team wins its next n matches from the last league game on
+  const postSave = n => { inSeason(third, S => S.R, C.TIER_GATE[4]); const car = C.car(); car.squad.filter(p => p.pos !== 'GK' && p.year < 5).slice(0, 3).forEach(p => { p.year = 5; }); for (let i = 0; i < n; i++) { const f = C.myFixture(); if (!f) break; const h = f.h === 0, X = C.myTeam(h), Y = C.oppTeam(h ? f.a : f.h); X.auto = Y.auto = true; const m = h ? C.createMatch(X, Y, 7 + i, { gender: car.gender }) : C.createMatch(Y, X, 7 + i, { gender: car.gender }); C.simToEnd(m); m.score = h ? [2, 0] : [0, 2]; delete m.pens; if (car.cyc) car.cyc.q = []; C.applyResult(m, f); car.squad.forEach(p => { p.inj = 0; p.injury = null; p.ban = 0; p.energy = Math.max(62, p.energy); }); } C.save(); return car; };
   const BUILD = {
     x25: () => { const car = levelSave(25); Object.assign(C.meta().inv, { cxp: 0, xpc1: 60, xpc2: 12, xpc3: 25, vpi1: 2, vpi2: 1, vpi3: 1, vpi4: 1 }); C.save(); return car; },
     x20: () => { const car = levelSave(20); car.b.lab = 14; C.save(); return car; },
@@ -181,6 +190,8 @@
     f25: () => spendSave(25, 141, 4.68, 2.37, 4, 91), d25: () => spendSave(25, 102, 5.53, 2.21, 5, 90), w25: () => spendSave(25, 67, 6.16, 2.49, 5, 100),
     s2: () => inSeason(S => { S.teams[0].rating = 60; }, S => S.R),
     s3: () => inSeason(third, S => S.R, C.TIER_GATE[4]),   // the play-off is only played with the HQ level for the tier above (otherwise a walkover)
+    es1: () => inSeason(third, S => S.R - 1, C.TIER_GATE[4]), es2: () => postSave(1), es3: () => postSave(3), es4: () => postSave(5), es5: () => postSave(8),
+    tr31: () => { const car = levelSave(10); C.vipTime(3); car.squad.filter(p => !p.inj && p.year < 4).slice(0, 5).forEach(p => C.startPlan(p.id, Object.keys(C.attrsOf(p))[1])); C.save(); return car; },
     s4: () => inSeason(S => { S.teams[0].rating = 25; }, () => 6)
   };
   const run = id => BUILD[id]();
@@ -195,12 +206,12 @@
       <button class="lrow" data-act="uikit" data-v="0"><span class="li">🎨</span><span class="lt"><b>UI kit</b><small>Every 1.10 component, in three college colour sets</small></span><span class="lr">›</span></button>
       ${variantsHTML()}
       <h3 class="jh">Player faces (1.24)</h3><button class="lrow" data-act="pfaces124"><span class="li">${C.v5faces && C.v5faces() ? '✏️' : '🎨'}</span><span class="lt"><b>${C.v5faces && C.v5faces() ? 'Showing the drawn v5 faces' : 'Showing the painted players'}</b><small>Tap to switch, to compare the two. Only on this device; the save is not changed.</small></span><span class="lr">⇄</span></button><button class="lrow" data-act="pgal124" data-v="m"><span class="li">🧑</span><span class="lt"><b>Painted players gallery</b><small>40 new players made from the parts rules, men or women, at the four ages</small></span><span class="lr">›</span></button>
-      <p class="note">The test list for this build is TEST_1.30.md.</p>`;
+      <p class="note">The test list for this build is TEST_1.31.md.</p>`;
   });
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v130_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = 'clubfc_v131_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set: a variant with no save starts from a copy of the save you are playing when you switch'}<br>

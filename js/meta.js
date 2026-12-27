@@ -29,7 +29,7 @@
   const isChoice = k => /^crc/.test(k), isCP = k => /^crp/.test(k); C.isChoiceCrate = isChoice;
   C.XN = XN;
   C.speedKeys = type => Object.keys(XN).filter(k => XN[k][3] && (XN[k][3] === 'g' || XN[k][3] === type));
-  const ICON = { gold: '<i class="coin"></i>', cash: '<i class="cashi"></i>', cp: '<i class="cpi"></i>', manual: '📗', credits: '🎫', kit: '🧴', books: '📕', tokens: '🎟', rare: '🎁', coach: '🧑‍🏫' };
+  const ICON = { gold: '<i class="coin"></i>', cash: '<i class="cashi"></i>', cp: '<i class="cpi"></i>', manual: '📗', credits: '🎫', kit: '🧴', books: '📕', tokens: '<i class="numi131"></i>', rare: '🎁', coach: '🧑‍🏫' };
   const NAME = { gold: 'Coins', cash: 'Booster $', cp: 'Coaching Points', manual: 'Coaching manual', credits: 'Clinic Credits', kit: 'Recovery kit', books: 'Trait Book', tokens: 'Number Change', rare: 'Rare recruit', coach: 'Rare coach' };
   const TIER = { spb1: 1, spb5: 1, spb1440: 4, spr1: 1, spr5: 1, spr1440: 4, sp1: 1, sp480: 4, sp1440: 4, spb180: 3, spb480: 4, spr180: 3, spr480: 4, crb1: 1, crb2: 2, crb3: 3, crb4: 4, crc2: 3, crp1: 1, crp2: 2, crp3: 3, crp4: 4, crc4: 4, spb15: 2, spb60: 3, spt15: 2, spt60: 3, spr15: 2, spr60: 3, badge: 3, gold: 3, coach: 4, rare: 4, books: 3, sp60: 3, sp180: 4, crate: 2, sp15: 2, cash: 1, cp: 1, manual: 1, credits: 1, kit: 1, tokens: 2, sp5: 1 };
   const oText = C.rwText, oGive = C.giveReward;
@@ -82,7 +82,7 @@
     add('special', 'rare', '🎁', 'Rare recruit', it.rareRecruit, 4, 'Signs a Rare freshman on academic aid straight away (no scholarship money). Needs a free roster place.', 'rare');
     add('special', 'crc4', XN.crc4[0], XN.crc4[1], inv.crc4, TIER.crc4, `Choose when opening: ${CRH.crc4} hours of Clubhouse output or of Coaches' Office CP output, at your levels now.`, 'crate');
     add('special', 'crc2', XN.crc2[0], XN.crc2[1], inv.crc2, TIER.crc2, `Choose when opening: ${CRH.crc2} hours of Clubhouse output or of Coaches' Office CP output, at your levels now.`, 'crate');
-    add('special', 'tokens', '🎟', 'Number Change', car.tokens, 2, "Gives a player the shirt number they want. Used from the player's card.");
+    add('special', 'tokens', '<i class="numi131"></i>', 'Number Change', car.tokens, 2, "Gives a player the shirt number they want. Used from the player's card.");
     add('special', 'kit', '🧴', 'Recovery kit', it.kit, 1, "Restores a tired player's Freshness. Used from the player's card or the Medical Room.");
     ['crp1', 'crp2', 'crp3', 'crp4'].forEach(k => add('res', k, XN[k][0], XN[k][1], inv[k], TIER[k], `${CRH[k]} hours of Coaches' Office CP output at your level, worked out when you open it. Now: ${C.full(C.crateAmount(k, 'cp'))} Coaching Points each.`, 'crate'));
     ['crb1', 'crb2', 'crb3', 'crb4'].forEach(k => add('res', k, XN[k][0], XN[k][1], inv[k], TIER[k], `${CRH[k]} hours of Clubhouse output at your level, worked out when you open it. Now: ${C.money(C.crateAmount(k, 'cash'))} each. Storage limits don't apply.`, 'crate'));
@@ -278,11 +278,11 @@
       const rows = open.map(t => { const ok = t[3](car); return `<div class="mrow2"><div class="mh"><span class="tico">${C.taskIco ? C.taskIco(t[1]) : t[1]}</span><b>${C.esc(t[2])}</b></div><div class="mb">${C.itemTiles(t[4])}${ok ? `<button class="btn sm2 claim" data-act="mainclaim" data-v="${t[0]}">Claim</button>` : `<button class="btn sm2 go" data-act="${t[5]}" data-v="${t[6]}">Go</button>`}</div></div>`; }).join('');
       return sub + `<p class="note" style="margin-top:0">${M.main.length} of ${MAIN.length} done. Each one teaches a part of running your program.</p>${rows || '<p class="note">All main tasks done. 🎉</p>'}`;
     }
-    const M = meta(), list = C.daily(), max = CHESTS[CHESTS.length - 1][0];
+    const M = meta(), list = C.daily(), extra = C.missionExtras131 ? C.missionExtras131() : '', max = CHESTS[CHESTS.length - 1][0];
     const track = `<div class="ptrack"><div class="pstar"><i>★</i><b>${M.pts}</b></div><div class="pline"><div class="pfill" style="width:${Math.min(100, M.pts / max * 100)}%"></div>${CHESTS.map(([p], i) => `<button class="pchest ${M.chests.includes(i) ? 'got' : M.pts >= p ? 'ready' : ''}" style="left:${p / max * 100}%" data-act="chestopen" data-v="${i}">${C.chestSVG(M.chests.includes(i) ? 'open' : M.pts >= p ? 'ready' : 'idle', 30)}<small>${p}</small></button>`).join('')}</div></div>`;
     const rows = list.map((t, i) => [t, i]).sort((a, b) => ((b[0].n >= b[0].goal && !b[0].claimed) - (a[0].n >= a[0].goal && !a[0].claimed)) || (a[0].claimed - b[0].claimed)).map(([t, i]) => `<div class="mrow2 ${t.claimed ? 'done' : ''} ${t.id === 'login' && !t.claimed ? 'alert' : ''}"><div class="mh"><span class="tico">${C.taskIco ? C.taskIco(t.def[1]) : t.def[1]}</span><b>${C.esc(t.def[2])}${t.id === 'login' ? '' : ` <small>(${t.n}/${t.goal})</small>`}</b>${t.id === 'login' && !t.claimed ? '<i class="ldot"></i>' : ''}</div><div class="mb">${C.itemTiles(Object.assign({ pts: 20 }, DREW[t.id]))}
       ${t.claimed ? '<span class="donechk">✔</span>' : t.n >= t.goal ? `<button class="btn sm2 claim" data-act="dailyclaim" data-v="${i}">Claim</button>` : `<button class="btn sm2 go" data-act="${t.def[4]}" data-v="${t.def[5]}">Go</button>`}</div></div>`).join('');
-    return sub + `<div class="nextref">⏱ New tasks in ${C.dur((new Date().setHours(24, 0, 0, 0) - Date.now()) / 1000)}</div>${track}${rows}`;   // 1.10 (QA-119): the rewards box
+    return sub + `<div class="nextref">⏱ New tasks in ${C.dur((new Date().setHours(24, 0, 0, 0) - Date.now()) / 1000)}</div>${track}${extra}${rows}`;   // 1.10 (QA-119): the rewards box
   }
   ICON.pts = '<i class="ptsi">★</i>'; TIER.pts = 2; NAME.pts = 'Mission points';
   // the current themed event
@@ -467,7 +467,7 @@
   let stTab = 'deals';
   const WEEKLY = [
     { id: 'wk_build', icon: '🔨', name: 'Builder week', r: { cash: 20000, spb60: 2, spb15: 4 }, price: '$2.99', lim: 2, tag: 'Epic' },
-    { id: 'wk_rec', icon: '✉️', name: 'Recruiting push', r: { gold: 120, rare: 1 }, price: '$4.99', lim: 1, tag: 'Legendary' },
+    { id: 'wk_rec', icon: '✉️', name: 'Recruiting push', r: { gold: 120, rare: 1, tokens: 2 }, price: '$4.99', lim: 1, tag: 'Legendary' },
     { id: 'wk_med', icon: '🩺', name: 'Medical kit-out', r: { kit: 4, credits: 20, spr15: 2 }, price: '$1.99', lim: 3, tag: 'Elite' }   // 1.12: Research speed-ups (FEEDBACK 258)
   ];
   C.WEEKLY = WEEKLY;
@@ -506,7 +506,7 @@
       <h3 class="jh">Booster Crates</h3>${['crR', 'crE', 'crL'].map(k => row('buypack', k, '📦', C.PACKS[k].name, `${C.CRH[C.PACKS[k].r && Object.keys(C.PACKS[k].r)[0]]} h of Clubhouse output, sized when opened`, C.PACKS[k].price, false, C.PACKS[k].r)).join('')}
       <h3 class="jh">CP Crates</h3>${['cpR', 'cpE', 'cpL'].map(k => row('buypack', k, '🧪', C.PACKS[k].name, `${C.CRH[Object.keys(C.PACKS[k].r)[0]]} h of Coaches' Office CP output, sized when opened`, C.PACKS[k].price, false, C.PACKS[k].r)).join('')}
       <h3 class="jh">Permanent slots</h3>${row('buy', 'tslot3', '🏋️', 'Extra training slot', 'A permanent 3rd training-plan slot', '$2.99', a.tslot3)}
-      ${row('buy', 'tokens', '🎟', '3 Number Changes', 'Give players the number they want', '$0.99')}
+      ${row('buy', 'tokens', '<i class="numi131"></i>', '6 Number Changes', 'Give players the number they want', '$0.99')}
       <h3 class="jh">Kits (cosmetic)</h3>${Object.keys(C.KITS).map(k => row('kit', k, C.KITS[k][0], C.KITS[k][1], C.kit() === k ? 'Wearing now' : L.cos.includes('kit_' + k) || k === 'classic' ? 'Owned: tap to wear' : 'Changes how your team looks, nothing else', C.KITS[k][2] || 'Free', false)).join('')}`;
     return `${tabs}${test}${body}<div class="card fair"><b>⚖️ Fair play promise</b><p>Money gets you there sooner. It never buys a match result, and free players can reach everything. No paid match wins, no attribute points past a player's potential, no buying players directly.</p></div>`;
   });

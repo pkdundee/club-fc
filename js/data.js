@@ -91,6 +91,7 @@
   C.WIN_REP = .5;                      // Reputation for a league or cup win, before the Media Center bonus
   // Transport and Nutrition (9p, FEEDBACK 69; numbers to tune)
   C.travelCut = l => Math.min(75, 2.5 * l);   // % of the home side's advantage removed on away days
+  C.reportStage131 = l => l ? [1, 5, 10, 15, 20, 25, 30, 40, 45, 50].filter(x => l >= x).length + ' of 10' : '0 of 10';   // 1.31 (item 13)
   C.physGrowth = l => 2 * l;                   // % faster Pace and Physical growth from matches
   C.nutMorale = l => l * .05;                  // morale after each match
   C.STORE_HOURS = l => C.ECON.prod.storeBase + l * C.ECON.prod.storePerLv;   // 1.03 (B5): 8 h + 0.2 h a level
@@ -106,13 +107,13 @@
       stats: l => [['seat', 'Seats', seats(l).toLocaleString()], ['💵', 'Gate income / home game', C.money(seats(l) * 3)], ['📣', 'Home advantage', pct(1 + .2 * l)]] },
     training: { name: 'Training Ground', icon: '⚽', owner: 'program', start: 0, mult: 1.2,
       desc: 'How fast training plans run, and a second training slot at Lv 10.',   // 1.03.01 (QA-27): +1.5% a level, code and card
-      stats: l => [['🏋️', 'Training plan speed', '+' + pct(1.5 * l)], ['➕', 'Training slots', l >= 10 ? '+1 earned' : 'Lv 10: +1']] },
+      stats: l => [['🏋️', 'Training plan speed', '+' + pct(1.5 * l)], ['➕', 'Training slots', l >= 10 ? '2' : '1', l < 10 ? '2nd slot at Lv 10' : '']] },
     gym: { name: 'Gym', icon: '🏋️', owner: 'program', start: 0, mult: 1.1,
       desc: 'Strength and conditioning: players get their Freshness back faster. (Fewer injuries: Injury Resilience research.)',   // 1.14 boosts rule
       stats: l => [['<i class="dropi"></i>', 'Freshness recovery', '+' + pct(1.5 * l)]] },
     med: { name: 'Sports Medicine', icon: '🩺', owner: 'program', start: 0, mult: 1.1,
       desc: 'Physio and team sessions after matches. (Shorter injuries: Rehab research.)',   // 1.14 boosts rule
-      stats: l => [['🩺', 'Physio sessions', '+1 every 3 matches'], ['👥', 'Team sessions', '+1 every 3 matches']] },
+      stats: l => [['🩺', 'Physio session, one every 3 matches', '+1'], ['👥', 'Team session, one every 3 matches', '+1']] },
     lab: { name: 'Performance Lab', icon: '🔬', owner: 'program', start: 0, mult: 1.15,
       desc: 'Sports science and data. Runs your Playbook research: a second research slot at Lv 10, and its level sets which Economy research you can start.',
       stats: l => [['🔬', 'Research slots', l >= 10 ? '2' : '1', l < 9 ? '2nd slot at Lv 10' : ''], ['📈', 'Economy research up to', 'Lv ' + l]] },   // 1.13: CP moved to the Coaches' Office   // 1.12: research speed moved into Research Time research
@@ -121,7 +122,7 @@
       stats: l => [['📨', 'Applications / day', 3 + l], ['💼', 'Campus job places', 2 + Math.floor(l / 3)]] },
     video: { name: 'Analysis Suite', icon: '🎞', owner: 'program', start: 0, mult: 1.15,
       desc: "Coaches' film and opponent analysis: a report before every match. (The edge against the scouted side: Opposition Analysis research.)",   // 1.14 boosts rule   // 1.03: listed effects weren't applied; the card shows only the truth
-      stats: l => [['📄', 'Opponent report', l ? 'Before every match' : '—']] },
+      stats: l => [['📄', 'Opponent report, stage', C.reportStage131(l)]] },
     media: { name: 'Media Center', icon: '📡', owner: 'school', start: 0, mult: 1.1,
       desc: 'Broadcasts and streams your matches, and gets the program noticed. Earns money after every home match and adds Reputation for every win.',
       stats: l => [['📺', 'Broadcast money / home match', C.money(C.broadcastPay(l, false, C.car ? (C.car() || {}).tier || 5 : 5))], ['🏆', 'After a win', '×1.5'], ['⭐', 'Reputation from wins', '+' + pct(C.mediaRep(l))]] },
@@ -145,8 +146,8 @@
       desc: 'Team buses and travel planning. Players arrive fresher for away games, so the home side has less of an edge.',
       stats: l => [['🚌', "Home side's edge on away days", '−' + pct(C.travelCut(l))]] },
     nutrition: { name: 'Nutrition', icon: '🥗', owner: 'program', start: 0, mult: 1.1,
-      desc: 'Team meals and a fueling station. Players grow stronger and faster, and feel better after matches.',
-      stats: l => [['💪', 'Pace and Physical growth', '+' + pct(C.physGrowth(l))], ['😀', 'Morale after each match', '+' + C.nutMorale(l).toFixed(2)]] },
+      desc: 'Team meals and a fueling station. Players earn Pace and Physical (strength) faster from matches, up to their own limits, and feel better after them.',
+      stats: l => [['💪', 'Players earn Pace and Physical faster', '+' + pct(C.physGrowth(l))], ['😀', 'Morale after each match', '+' + C.nutMorale(l).toFixed(2)]] },
     skills: { name: 'Skills Field', icon: '🎯', owner: 'school', start: 0, mult: 1.0,
       desc: 'Skills sessions: finished training plans can earn an extra point.',
       stats: l => [['🎯', 'Chance of an extra point from a training plan', pct(2 * l)]] }

@@ -87,23 +87,12 @@
   };
   function teamPair() { const me = C.myTeam(M.my === 0), A = M.my === 0 ? me : M.opp, B = M.my === 0 ? M.opp : me; A.home = !(M.f && M.f.n); B.home = false; return [A, B]; }   // 1.04: the play-off is on neutral ground
   function drawPre() {
-    const car = C.car(), f = M.f, t = C.tac(), S = C.sea(), oppT = S.teams[M.my === 0 ? f.a : f.h], col = C.college(), w = C.WEATHER[f.wx];
-    const xs = t.xi.map(C.P).filter(Boolean), avgE = Math.round(xs.reduce((s, p) => s + p.energy, 0) / (xs.length || 1));   // 1.05.01 (QA-75): an empty slot never crashes
-    const mineRows = t.xi.map(C.P).map((p, i) => p ? `<div class="lu"><span class="lun">${p.num}</span><div class="luf">${C.faceOf(p)}</div><b>${C.esc(C.sn(p))}</b><small>${C.FORMATIONS[t.form][i][0]}</small></div>` : `<div class="lu"><span class="lun">–</span><div class="luf"></div><b>Empty</b><small>${C.FORMATIONS[t.form][i][0]}</small></div>`).join('');
-    const oppRows = M.opp.xi.map((p, i) => `<div class="lu r"><small>${C.FORMATIONS[M.opp.form][i][0]}</small><b>${C.esc(p.ln)}</b><div class="luf">${C.faceOf(p)}</div><span class="lun">${p.num}</span></div>`).join('');   // 1.10.01 (QA-141): faces for both sides
-    const home = M.my === 0;
-    host().innerHTML = `<div class="pre kpre"><div class="prehd"><small>${label(f)} · ${w[0]} ${w[1]} · 👥 ${M.att.toLocaleString()}</small>
-        <div class="vsrow ${home ? '' : 'awayrow'}"><div>${C.crestSVG(col.c1, col.c2, col.abbr.slice(0, 2), 54)}<b>${C.esc(col.short)}</b><small>${home ? 'Home' : 'Away'} · you</small></div><span class="vsx">VS${(k => `<em class="rtcmp ${k.c}">${k.me} v ${oppT.rating}<br>${k.w}</em>`)(C.rateCmp(oppT.rating))}</span><div>${C.crestSVG(oppT.c1, oppT.c2, oppT.abbr.slice(0, 2), 54)}<b>${C.esc(oppT.name)}</b><small>${C.table()[0].p ? C.ord(C.table().findIndex(x => x.i === (home ? f.a : f.h)) + 1) + ' in table' : 'Season opener'}</small></div></div>
-        <div class="radio">${C.radioLine && C.radioLine(f) ? C.radioLine(f) : `📻 K${col.abbr} campus radio with Duane &amp; Bev`}</div></div>${C.bigMatchHTML ? C.bigMatchHTML(f) : ''}${C.scoutHTML ? C.scoutHTML(f) : ''}
-      ${xs.filter(p => p.energy < 50).length ? `<div class="tiredw">⚠ ${xs.filter(p => p.energy < 50).length} of your XI are under 50% Freshness (avg ${avgE}%). Rest them this match, or <button class="btn sm2 pri" data-act="rejuv">🧴 Rejuvenate</button></div>` : ''}
-      ${(mine => { const opp = `<div><h4>${C.esc(oppT.name)} · ${M.opp.form}</h4>${oppRows}</div>`; return `<div class="lus">${home ? mine + opp : opp + mine}</div>${(() => { const car = C.car(), club = C.P((car.captains || [])[0]), mc = C.P(C.matchCaptain ? C.matchCaptain() : null); return club && mc && mc.id !== club.id ? `<p class="note" style="margin:6px 12px 0">${C.esc(C.sn(club))} is on the bench: <b>${C.esc(C.sn(mc))}</b> captains today.</p>` : ''; })()}`; })(`<div><h4>${C.esc(col.short)} · ${t.form} · ${C.MENTALITY[t.ment]}</h4>${mineRows}</div>`)}
-      <div class="prebtns"><button class="btn go" data-act="mtac">${C.kGlyph ? C.kGlyph('tactics', 18) : ''} Tactics</button><button class="btn go" data-act="mquick"><svg viewBox="0 0 24 24" width="18" height="18">${C.kRingG ? C.kRingG.speed : ''}</svg> Quick result</button></div>
-      <p class="note resnote">Matches resume if the game closes. Abandoning one forfeits it 0–9.</p>
-      <button class="btn full pri kick" data-act="mkick">▶︎ Kick off <span id="cdn">${M.cd ? '· ' + M.cd : ''}</span></button>
-      ${M.cd ? '<button class="cdpause" data-act="mcdstop">Tap to stop the countdown</button>' : ''}</div><div class="pgft kpreft"><button class="backarrow" data-act="mleave" aria-label="Back"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M11 4 3 12l8 8v-5h10V9H11z" fill="#fff"/></svg></button></div>`;
+    const f = M.f, w = C.WEATHER[f.wx];
+    host().innerHTML = C.preHTML131(M, label(f), w);   // 1.31 (QA-493 to 496)
   }
   function countdown() { clearInterval(M.cdT); M.cdT = setInterval(() => { if (!M || M.m) return clearInterval(M && M.cdT); if (C.ui.isOpen()) return; M.cd--; const n = C.$('#cdn'); if (n) n.textContent = M.cd > 0 ? '· ' + M.cd : ''; if (M.cd <= 0) { clearInterval(M.cdT); C.kickOff(); } }, 1000); }
   C.preRefresh = () => { if (M && !M.m && host() && host().innerHTML) drawPre(); };   // 1.05.01 (QA-75): back from Tactics, the line-up shown is the current one
+  C.preOpen = () => !!(M && !M.m); C.changesNow131 = () => !!(M && M.m && M.m.T131 && (M.m.ht || M.redNow));
   C.stopCountdown = () => { clearInterval(M.cdT); M.cd = 0; drawPre(); };
   C.leaveMatch = () => { if (M) { clearInterval(M.cdT); cancelAnimationFrame(M.raf); } crowdOff(); M = null; host().innerHTML = ''; C.render(); };
 
@@ -170,7 +159,7 @@
   function flag(txt, side) { M.flag = { txt, side, until: performance.now() + 1500 }; }
   // red card: stop, show it, and (for your team) offer a change of shape
   function redMoment(e) {
-    M.playing = false; const mine = e.side === M.my, T = M.m.teams[e.side], n = M.m.ents.filter(x => x.side === e.side && x.on).length;
+    M.playing = false; M.redNow = true; const mine = e.side === M.my, T = M.m.teams[e.side], n = M.m.ents.filter(x => x.side === e.side && x.on).length;
     const forms = ['4-4-1', '4-3-2', '5-3-1', '4-4-2', '3-5-1'].filter(f => C.FORMATIONS[f]);
     host().insertAdjacentHTML('beforeend', `<div class="redcard" id="redc"><div class="rcard"></div><b>RED CARD</b><p>${C.esc(e.who.p.fn + ' ' + e.who.p.ln)} is sent off. ${C.esc(T.short)} are down to ${n}.</p>
       ${mine ? `<small>${T.auto ? 'Auto-manage has reorganized the team.' : 'Change your shape for ten players?'}</small><div class="rpitch tap25" id="rpitch">${C.livePitchSVG(e.side, T.auto ? -1 : (M.redOff = e.who.i), true)}</div><small class="rh25t">Tap a player to move them into the gap</small><div class="rcf">${['4-4-2', '4-3-3', '4-2-3-1', '5-3-2', '4-1-4-1'].map(f => `<button class="btn sm2 ${T.form === f ? 'pri' : ''}" data-act="mredform" data-v="${f}">${f}</button>`).join('')}</div>` : ''}
@@ -188,9 +177,9 @@
   C.redForm = f => { C.reshape(M.m, M.my, f); liveLog({ k: 'form', f }); M.redOff = -1; C.$$('.rcf button').forEach(b => b.classList.toggle('pri', b.dataset.v === f)); const n = C.$('#rpitch'); if (n) n.innerHTML = C.livePitchSVG(M.my, -1, true); };
   C.ACTS.mredmove = v => { const m = M && M.m, a = m && m.ents[+v], g = m && C.gaps25(m, M.my)[0]; if (!a || g == null || !moveIn(a, g)) return; const n = C.$('#rpitch'); if (n) n.innerHTML = C.livePitchSVG(M.my, -1, true); };
   C.ACTS.mredteam = () => { const n = C.$('#redc'); if (n) n.remove(); C.openTeam(); };
-  C.redGo = () => { const n = C.$('#redc'); if (n) n.remove(); M.playing = true; };
+  C.redGo = () => { M.redNow = false; const n = C.$('#redc'); if (n) n.remove(); M.playing = true; };
   function say(t) { if (!t) return; const n = C.$('#tick'); if (n) { n.textContent = t; n.classList.remove('tpop'); void n.offsetWidth; n.classList.add('tpop'); } }
-  function feed(e) { if (e.type === 'sub' || e.type === 'swap') updPend(); const n = C.$('#mfeed'); if (!n) return; const ic = { goal: '⚽', yellow: '🟨', red: '🟥', injury: C.INJX ? C.INJX(14) : '🩹', sub: '🔁', swap: '🔁', penalty: '<i class="pen15">PEN</i>' }[e.type];
+  function feed(e) { if (e.type === 'sub' || e.type === 'swap') updPend(); const n = C.$('#mfeed'); if (!n) return; const I = C.I131, ic = { goal: I.goal(16), yellow: I.yellow(16), red: I.red(16), injury: I.injury(16), sub: I.sub(16), swap: I.swap(16), penalty: I.pens(16) }[e.type];
     const who = e.who ? C.sn(e.who.p) : '', mine = e.side === M.my;
     const txt = e.type === 'swap' && e.extra && e.extra.b ? `${C.esc(e.who.p.ln)} to ${e.who.slot.pos}, ${C.esc(e.extra.b.p.ln)} to ${e.extra.b.slot.pos}` : `${C.esc(who)}${e.type === 'sub' && e.extra && e.extra.off ? ' for ' + C.esc(e.extra.off.p.ln) : ''}`;   // 1.06 (QA-77): home on the left, away on the right (as the score bar)
     n.insertAdjacentHTML('afterbegin', e.side === 1 ? `<div class="r ${mine ? 'me' : ''}">${txt} ${ic} <b>${e.min}'</b></div>` : `<div class="${mine ? 'me' : ''}"><b>${e.min}'</b> ${ic} ${txt}</div>`); }
@@ -209,13 +198,11 @@
   function drawLive() {
     const m = M.m, T = m.teams;
     const K = M.kits.kit, sw = k => `<i class="kitsw" style="background:${k[0]};border-color:${k[1]}"></i>`;
-    const you = i => i === M.my ? '<em class="you">YOU</em>' : '';
-    host().innerHTML = `<div class="live"><div class="sbar">${C.crestSVG(T[0].c1, T[0].c2, T[0].abbr.slice(0, 2), 30)}<b class="tn ${M.my === 0 ? 'me' : ''}">${sw(K[0])}${C.esc(T[0].abbr)}<small>H</small>${you(0)}</b><b class="sc" id="msc">0 – 0</b><b class="tn ${M.my === 1 ? 'me' : ''}">${sw(K[1])}${C.esc(T[1].abbr)}<small>A</small>${you(1)}</b>${C.crestSVG(T[1].c1, T[1].c2, T[1].abbr.slice(0, 2), 30)}
-        <span class="mn" id="mmin">1'</span><button class="mic" data-act="msound">${C.acct().sound ? '🔊' : '🔇'}</button></div>
-      <div class="pitchw"><canvas id="pitch"></canvas></div><div class="tick" id="tick"></div>
-      <div class="mkey">${[0, 1].map(i => i === M.my ? `<span>${sw(K[i])} <b>${C.esc(T[i].short)}</b> (you) <span id="mdir">attack ▲</span></span>` : `<span>${sw(K[i])} ${C.esc(T[i].short)}</span>`).join('')}</div>
+    
+    host().innerHTML = `<div class="live">${C.sb131(m, M.my, "1'", 'live8', 1)}
+      <div class="pitchw"><canvas id="pitch"></canvas><button class="mic mic131" data-act="msound" aria-label="Sound">${C.acct().sound ? '🔊' : '🔇'}</button></div><div class="tick" id="tick"></div>
       <div class="spd spd9"><button class="mplay ${M.playing ? '' : 'paused'}" data-act="mpause" id="mpz" aria-label="Play or pause">${M.playing ? '⏸︎' : '▶︎'}</button>${[[.25, '1×'], [1, '5×'], [5, '10×'], [10, '20×']].map(([v, n]) => `<button class="${M.speed === v ? 'on' : ''}" data-act="mspeed" data-v="${v}">${n}</button>`).join('')}<button class="anl ${M.debug ? 'on' : ''}" data-act="mdebug" title="Show passes, shots and lines"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 19V5M4 19h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7 15l4-5 3 3 5-6" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><small>Analysis</small></button><button data-act="mskip" data-v="ht" ${m.half > 1 ? 'disabled' : ''}>⏭ HT</button><button data-act="mskip" data-v="ft">⏭ FT</button></div>
-      <div id="subpend">${C.pendingSubsHTML ? C.pendingSubsHTML(M.m) : ''}</div><div class="mbtns9 one"><button class="btn go" data-act="msubs">🔁 Team Changes</button></div><div class="mfeed" id="mfeed"></div><div class="mcd" id="mcd"></div>
+      <div id="subpend">${C.pendingSubsHTML ? C.pendingSubsHTML(M.m) : ''}</div><div class="mbtns9 one"><button class="btn go" data-act="msubs">Team Changes</button></div><div class="mfeed" id="mfeed"></div><div class="mcd" id="mcd"></div>
       <div class="pend" id="mpend"></div></div>`;
     sizeCanvas();
   }
@@ -229,8 +216,8 @@
   function hud() {
     const m = M.m; const sc = C.$('#msc'); if (sc) sc.textContent = `${m.score[0]} – ${m.score[1]}`;
     const mn = C.$('#mmin'); if (mn) mn.textContent = m.ht ? 'HT' : m.done ? 'FT' : C.matchMinute(m) + "'";
-    const pz = C.$('#mpz'); if (pz) pz.textContent = M.playing ? '⏸︎' : '▶︎';
-    const pd = C.$('#mpend'); if (pd) { const p = m.pending.filter(s => s.side === M.my); pd.textContent = p.length ? `🔁 ${p.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')} · at the next stoppage` : ''; }
+    C.hud131(m); const pz = C.$('#mpz'); if (pz) pz.textContent = M.playing ? '⏸︎' : '▶︎';
+    const pd = null; if (pd) { const p = m.pending.filter(s => s.side === M.my); pd.textContent = p.length ? `${p.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')} · at the next stoppage` : ''; }
   }
 
   // ---------- drawing to scale (Q20i): my team attacks up the screen in the first half and down it after half-time (teams change ends) ----------
@@ -306,7 +293,7 @@
   function halfTime() {
     const m = M.m, S = m.st, my = M.my;
     host().scrollTop = 0; host().insertAdjacentHTML('beforeend', `<div class="htwrap" id="htc"><div class="htcard"><b>Half-time</b><div class="hts">${m.teams[0].short} ${m.score[0]} – ${m.score[1]} ${m.teams[1].short}</div>
-      ${statBars(S, my)}<button class="btn full go" data-act="msubs">🔁 Team Changes</button><button class="btn full pri" data-act="m2h">▶︎ Second half</button></div></div>`);   // 1.11 (QA-176)
+      ${statBars(S, my)}<button class="btn full go" data-act="msubs">Team Changes</button><button class="btn full pri" data-act="m2h">▶︎ Second half</button></div></div>`);   // 1.11 (QA-176)
   }
   C.secondHalf = () => { const n = C.$('#htc'); if (n) n.remove(); C.resumeHT(M.m); M.playing = true; whistle(1); const hb = C.$('[data-act=mskip][data-v=ht]'); if (hb) hb.disabled = true; };
   function statBars(S, my) {
@@ -317,8 +304,8 @@
 
   // ---------- in-match plan: mentality and auto-manage ----------
   // 1.10 (QA-124, QA-125): an in-match instruction for one player (journalled for resume)
-  const MARROW = ['⬇⬇', '⬇', '•', '⬆', '⬆⬆'];
-  function instrRow(e) { return `<label class="fld">Instruction</label><div class="instr pfi">${MARROW.map((x, k) => `<button class="${e.instr === k ? 'on' : ''}" data-act="minstr" data-v="${e.p.id}|${k}"><span>${x}</span>${['Ultra def', 'Defend', 'Balanced', 'Attack', 'Ultra att'][k]}</button>`).join('')}</div><p class="note pfin">${C.INSTR_TXT ? C.INSTR_TXT[e.instr] : ''}</p>`; }
+  const MARROW = [-2, -1, 0, 1, 2].map(n => C.AR131(n));
+  function instrRow(e) { return `<label class="fld">This player's instruction</label><div class="instr pfi">${MARROW.map((x, k) => `<button class="${e.instr === k ? 'on' : ''}" data-act="minstr" data-v="${e.p.id}|${k}"><span>${x}</span>${['Ultra def', 'Defend', 'Balanced', 'Attack', 'Ultra att'][k]}</button>`).join('')}</div><p class="note pfin">${C.INSTR_TXT ? C.INSTR_TXT[e.instr] : ''}</p>`; }
   C.ACTS.minstr = v => { if (!M || !M.m) return; const [id, k] = String(v).split('|'), e = M.m.ents.find(x => x.side === M.my && x.on && x.p.id === id); if (!e) return; e.instr = +k; const T = M.m.teams[M.my]; T.instr = Object.assign({}, T.instr || {}, { [id]: +k }); liveLog({ k: 'instr', id, v: +k }); C.ui.refresh(); };
   let planSel = null;
   C.ACTS.mplansel = v => { planSel = v === '' ? null : +v; C.ui.refresh(); };
@@ -331,7 +318,7 @@
   C.openMatchPlan = () => { if (M.playing && !M.m.ht) M.resumeAfter = true; M.playing = false; planSel = null; C.ui.open('Match plan', () => { const m = M.m, T = m.teams[M.my];
     const sel = planSel != null ? m.ents[planSel] : null;
     return `<p class="note" style="margin-top:0">Tap a player for their instruction, or to take them off.</p>${planBoard()}
-      ${sel ? `<div class="card pfocus">${C.matchFocusHTML(m, sel)}${instrRow(sel)}<div class="jbtns" style="grid-template-columns:1fr 1fr;margin-top:8px"><button class="btn sec2" data-act="mplansel" data-v="">Close</button><button class="btn go" data-act="mplansub" data-v="${planSel}">🔁 Sub off…</button></div></div>` : ''}
+      ${sel ? `<div class="card pfocus">${C.matchFocusHTML(m, sel)}${instrRow(sel)}<div class="jbtns" style="grid-template-columns:1fr 1fr;margin-top:8px"><button class="btn sec2" data-act="mplansel" data-v="">Close</button><button class="btn go" data-act="mplansub" data-v="${planSel}">Sub off…</button></div></div>` : ''}
       <label class="fld">Formation</label><div class="forms mforms2">${Object.keys(C.FORMATIONS).map(f => `<button class="${T.form === f ? 'on' : ''}" data-act="mform" data-v="${f}">${f}</button>`).join('')}</div>
       <label class="fld">Mentality</label><div class="ments mments">${C.MENTALITY.map((x, i) => `<button class="${T.ment === i ? 'on' : ''}" data-act="mmset" data-v="${i}"><span>${MARROW[i]}</span><small>${['Ultra def', 'Defend', 'Balanced', 'Attack', 'Ultra att'][i]}</small><small>${C.mentTxt28(i)}</small></button>`).join('')}</div>
       <button class="btn full ${T.auto ? 'pri' : 'sec2'}" data-act="mauto" style="margin-top:12px">${T.auto ? '✔ Auto-manage is on' : 'Turn on auto-manage'}</button>
@@ -357,7 +344,7 @@
     const out = M.pickOut != null ? m.ents[M.pickOut] : null, FIT = ['', '#dc2626', '#f97316', '#eab308', '#84cc16', '#16a34a'];
     const row = (p, act, v, extra = '', best = false, mk = '') => `<button class="pkrow ${best ? 'best' : ''}" data-act="${act}" data-v="${v}"><div class="pkf">${C.faceOf(p)}</div><div class="pki"><b>${C.esc(p.fn)} ${C.esc(p.ln)}</b><small>${extra}</small>${mk}</div><b class="pkr">${p.rating}</b>${best ? '<em class="bestt">Best</em>' : ''}</button>`;
     const pendOut = e => m.pending.find(s => s.side === my && s.outE === e), pendIn = p => m.pending.find(s => s.side === my && s.inP === p);
-    const mark = t => `<em class="submark">🔁 ${t}</em>`;
+    const mark = t => `<em class="submark">${t}</em>`;
     let body;
     if (!out) body = `<label class="fld">1. Who comes off?</label>` + on.map(e => row(e.p, 'msout', m.ents.indexOf(e), `<span class="pchip" style="background:var(--school);color:var(--ons)">${e.slot.pos}</span> <i class="dropi"></i> ${Math.round(e.energy)}% ${C.matchRatingOf ? '· ⭐ ' + C.matchRatingOf(m, e) : ''} ${e.injured ? '🩹' : e.knock ? '🤕' : ''}${e.bin ? '🟨' : ''}${pendOut(e) ? mark('Coming off for ' + C.esc(pendOut(e).inP.ln)) : ''}`)).join('');
     else { const pos = out.slot.pos, ranked = pool.map(p => [p, C.fit(p, pos) * 100 + p.rating + p.energy / 10]).sort((a, b) => b[1] - a[1]);
@@ -369,7 +356,7 @@
   }
   C.subOut = idx => { M.pickOut = idx === '' || idx == null ? null : +idx; C.ui.refresh(); };
   C.subIn = id => { const m = M.m, e = m.ents[M.pickOut], T = m.teams[M.my], pool = T.bench.concat(m.ents.filter(x => x.side === M.my && !x.on).map(x => x.p)), p = pool.find(x => x.id === id);
-    if (p && e) { const was = C.queueSub(m, M.my, e, p, true); liveLog({ k: 'sub', out: e.p.id, in: p.id }); C.toast(`🔁 ${e.p.ln} off, ${p.ln} on ${m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); updPend(); }
+    if (p && e) { const was = C.queueSub(m, M.my, e, p, true); liveLog({ k: 'sub', out: e.p.id, in: p.id }); C.toast(`${e.p.ln} off, ${p.ln} on ${C.changesNow131() ? 'now' : m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); updPend(); }
     M.pickOut = null; C.ui.refresh(); };   // 1.10 (QA-117): stay on Substitutions for the next change
 
   // ================= full time =================
@@ -399,6 +386,7 @@
     else if (d.k === 'unsub') { const i = m.pending.findIndex(s => s.outE.p.id === d.out && s.inP.id === d.in); if (i >= 0) m.pending.splice(i, 1); }
     else if (d.k === 'swap') { const a = ent(d.a), b = ent(d.b); if (a && b) C.queueSwap(m, M.my, a, b); }
     else if (d.k === 'unswap') { m.swaps = (m.swaps || []).filter(s => !(s.a.p.id === d.a && s.b.p.id === d.b)); }
+    else if (d.k === 'now') C.applyNow131(m, M.my, d.subs);   // 1.31
     else if (d.k === 'move') { const a = ent(d.a); if (a) C.fillGap25(m, M.my, a, d.to); }   // 1.13.03
     else if (d.k === 'form') C.reshape(m, M.my, d.f);
     else if (d.k === 'ment') { T.ment = d.v; T.ment0 = d.v; }
@@ -450,18 +438,12 @@
     const tokens = F.map((s, i) => { const e = on.find(z => z.i === i), left = s[1] * 100, top = 87 - s[2] * 80;   /* 1.11 (QA-175): the GK row higher so its chips fit */
       if (!e) return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mfill" data-v="${i}" data-dg="g${i}"><button class="tkf empty" data-act="mfill" data-v="${i}">✖</button><button class="tkn" style="background:#f87171" data-act="mfill" data-v="${i}"><span>${L[i]}</span><i>▾</i></button></div>`;   // 1.13.03 (QA-274): tap the gap to move a team-mate in
       const fit = C.fit(e.p, s[0]), en = Math.round(e.energy), po = pendOut(e);
-      return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mpick" data-v="${m.ents.indexOf(e)}" data-dg="e${m.ents.indexOf(e)}"><div class="tkb">${e.knock || e.injured ? `<i class="bdg inj26">${C.INJX(16)}</i>` : ''}${e.instr !== 2 ? `<i class="bdg ins">${MARROW[e.instr]}</i>` : ''}${po || (m.swaps || []).some(s => s.side === my && (s.a === e || s.b === e)) ? '<i class="bdg subm">🔁</i>' : ''}${e.bin ? '<i class="bdg yc"></i>' : ''}</div>
+      return `<div class="tk" style="left:${left}%;top:${top}%" data-act="mpick" data-v="${m.ents.indexOf(e)}" data-dg="e${m.ents.indexOf(e)}"><div class="tkb">${e.knock || e.injured ? `<i class="bdg inj26">${C.INJX(16)}</i>` : ''}${e.instr !== 2 ? `<i class="bdg ins">${MARROW[e.instr]}</i>` : ''}${po || (m.swaps || []).some(s => s.side === my && (s.a === e || s.b === e)) ? `<i class="bdg subm">${C.I131.swap(13)}</i>` : ''}${e.bin ? '<i class="bdg yc"></i>' : ''}</div>
         <button class="tkf frr" style="--fr:${en}" data-act="mpick" data-v="${m.ents.indexOf(e)}">${C.faceOf(e.p)}</button>
         <button class="tkn" style="background:${PILL[fit] || '#cbd5e1'}" data-act="mpick" data-v="${m.ents.indexOf(e)}"><span>${C.esc(C.sn(e.p))}</span><i>▾</i></button>
         <div class="tkm"><span class="tp">${L[i]}</span><span class="tr">${C.posRating(e.p, s[0])}</span></div></div>`; }).join('');
-    const bench = benchPool(m, my).map(p => { const pi = pendIn(p); return `<div class="btok ${pi ? 'sel' : ''}" data-dg="p${p.id}"><span class="bf">${C.faceOf(p)}</span><b>${C.esc(C.sn(p))}</b><small>${C.tacRing ? C.tacRing(p.energy, 12) : ''} ${p.pos} · ${p.rating}</small>${pi ? `<em class="subm2">On for ${C.esc(pi.outE.p.ln)}</em>` : ''}</div>`; }).join('');
-    return `<div class="tac2 tmatch"><div class="fit25"><div class="slimadv">${C.adviceLine ? C.adviceLine(liveRead(m, my)) : ''}</div>
-      <div class="tview2 tm25">${C.tacMenus25(T.form, T.ment, 'mform', 'mmset')}<span class="sc25">${m.score[0]}–${m.score[1]}</span></div>
-      <div id="subpend">${C.pendingSubsHTML ? C.pendingSubsHTML(m) : ''}</div>
-      <div class="board tall"><div class="bpitch"><i class="half"></i><i class="circ"></i><i class="box1"></i><i class="box2"></i></div>${tokens}</div>
-      ${on.length < F.length ? '<p class="gap25"><b>Drag or tap</b> to move a player into the gap ✖</p>' : ''}
-      <h3 class="jh">Subs <small class="devp">${C.esc('College rules: unlimited changes; a player taken off in the first half can come back once in the second.')}</small></h3><div class="bench">${bench || '<p class="note">Nobody left on the bench.</p>'}</div>
-      <div class="jbtns" style="grid-template-columns:1fr"><button class="btn ${T.auto ? 'go' : 'sec2'}" data-act="mauto">${T.auto ? '✔ Auto-manage' : 'Auto-manage: off'}</button></div></div><p class="note tip25">Tap a player to see how they're doing. <b>Drag</b> a player onto a team-mate to swap positions, or a sub onto a player to bring them on.</p></div>`; }   // 1.13.03 (QA-276): "Make Changes" in the footer, no back arrow
+    const bench = benchPool(m, my).map(p => { const pi = pendIn(p); return `<div class="btok ${pi ? 'sel' : ''}" data-dg="p${p.id}"><span class="bf">${C.faceOf(p)}</span><b>${C.esc(C.sn(p))}</b><small>${C.tacRing ? C.tacRing(p.energy, 12) : ''} ${p.pos} · ${p.rating}</small></div>`; }).join('');
+    return C.teamHTML131({ m, my, T, tokens, bench, gapN: on.length < F.length, read: liveRead(m, my), min: C.matchMinute(m) }); }   // 1.31 (QA-510)
   function pickHTML(idx) { const m = M.m, my = M.my, e = m.ents[idx]; if (!e || !e.on) return '<p class="note">That player is no longer on the pitch.</p><button class="btn full go" data-act="back">Back</button>';
     const pos = e.slot.pos, FIT = ['', '#dc2626', '#f97316', '#eab308', '#84cc16', '#16a34a'], pendIn = p => m.pending.find(s => s.side === my && s.inP === p), po = m.pending.find(s => s.side === my && s.outE === e);
     // 1.10.03 (QA-164): Show subs = bring someone on; Show XI = swap positions with a team-mate on the pitch
@@ -470,14 +452,14 @@
     const ranked = cand.map(c => [c, C.fit(c.p, pos) * 100 + c.p.rating + c.p.energy / 10]).sort((a, b) => b[1] - a[1]);
     const rows = ranked.map(([c], i) => { const p = c.p, best = i < 2 && C.fit(p, pos) >= 3, pi = c.x ? null : pendIn(p), ps = c.x ? swOf(c.x) : null;
       const act = c.x ? `data-act="mswap" data-v="${idx}|${m.ents.indexOf(c.x)}"` : `data-act="msin2" data-v="${idx}|${p.id}"`;
-      return `<button class="pkrow ${best ? 'best' : ''}" ${act}><div class="pkf">${C.faceOf(p)}</div><div class="pki"><b>${C.esc(p.fn)} ${C.esc(p.ln)}</b><small><span class="pchip" style="background:${FIT[C.fit(p, pos)]}">${c.x ? c.x.slot.pos : p.pos}</span> ${C.FITLABEL[C.fit(p, pos)]} at ${pos} · <i class="dropi"></i> ${Math.round(c.x ? c.x.energy : p.energy)}%</small>${c.x ? `<em class="swtag">On the pitch: swap positions</em>` : ''}${pi ? `<em class="submark">🔁 Coming on for ${C.esc(pi.outE.p.ln)}</em>` : ''}${ps ? `<em class="submark">🔁 Swapping with ${C.esc(swMate(ps, c.x).p.ln)}</em>` : ''}</div><b class="pkr">${p.rating}</b>${best ? '<em class="bestt">Best</em>' : ''}</button>`; }).join('');
-    return `<div class="altp pfocus pk1">${C.matchFocusHTML(m, e)}${po ? `<p class="submark" style="margin:6px 0 0">🔁 Coming off for ${C.esc(po.inP.ln)} at the ${m.ht ? 'restart' : 'next stoppage'} <button class="btn sm2 sec2" data-act="subcancel" data-v="${m.pending.indexOf(po)}">Cancel</button></p>` : ''}${sw ? `<p class="submark" style="margin:6px 0 0">🔁 Swapping positions with ${C.esc(swMate(sw, e).p.ln)} at the ${m.ht ? 'restart' : 'next stoppage'} <button class="btn sm2 sec2" data-act="swapcancel" data-v="${m.swaps.indexOf(sw)}">Cancel</button></p>` : ''}${instrRow(e)}
+      return `<button class="pkrow ${best ? 'best' : ''}" ${act}><div class="pkf">${C.faceOf(p)}</div><div class="pki"><b>${C.esc(p.fn)} ${C.esc(p.ln)}</b><small><span class="pchip" style="background:${FIT[C.fit(p, pos)]}">${c.x ? c.x.slot.pos : p.pos}</span> ${C.FITLABEL[C.fit(p, pos)]} at ${pos} · <i class="dropi"></i> ${Math.round(c.x ? c.x.energy : p.energy)}%</small>${c.x ? `<em class="swtag">On the pitch: swap positions</em>` : ''}${pi ? `<em class="submark">Coming on for ${C.esc(pi.outE.p.ln)}</em>` : ''}${ps ? `<em class="submark">Swapping with ${C.esc(swMate(ps, c.x).p.ln)}</em>` : ''}</div><b class="pkr">${p.rating}</b>${best ? '<em class="bestt">Best</em>' : ''}</button>`; }).join('');
+    return `<div class="altp pfocus pk1">${C.matchFocusHTML(m, e)}${po ? `<p class="submark" style="margin:6px 0 0">Coming off for ${C.esc(po.inP.ln)} ${C.changesNow131() ? 'now' : `at the ${m.ht ? 'restart' : 'next stoppage'}`} <button class="btn sm2 sec2" data-act="subcancel" data-v="${m.pending.indexOf(po)}">Cancel</button></p>` : ''}${sw ? `<p class="submark" style="margin:6px 0 0">Swapping positions with ${C.esc(swMate(sw, e).p.ln)} ${C.changesNow131() ? 'now' : `at the ${m.ht ? 'restart' : 'next stoppage'}`} <button class="btn sm2 sec2" data-act="swapcancel" data-v="${m.swaps.indexOf(sw)}">Cancel</button></p>` : ''}${instrRow(e)}
       <div class="ahd2"><small class="ahd">Change for</small><button class="chk ${mXI ? 'on' : ''}" data-act="mpktog" data-v="xi">Show XI</button><button class="chk ${mSubs ? 'on' : ''}" data-act="mpktog" data-v="subs">Show subs</button></div><div class="alist pkscroll">${rows || `<p class="note">${mXI || mSubs ? 'Nobody available.' : 'Turn on Show XI or Show subs.'}</p>`}</div></div>`; }
   let mXI = false, mSubs = true;
   C.ACTS.mpktog = v => { if (v === 'xi') mXI = !mXI; else mSubs = !mSubs; C.ui.refresh(); };
   C.ACTS.mswap = v => { const [i, j] = String(v).split('|').map(Number), m = M.m, a = m.ents[i], b = m.ents[j]; if (!a || !b || !a.on || !b.on) return;
     C.queueSwap(m, M.my, a, b); liveLog({ k: 'swap', a: a.p.id, b: b.p.id });
-    C.toast(`🔁 ${a.p.ln} to ${b.slot.pos}, ${b.p.ln} to ${a.slot.pos} ${m.ht ? 'at the restart' : 'at the next stoppage'}`); updPend(); C.ui.back(); C.ui.refresh(); };
+    C.toast(`${a.p.ln} to ${b.slot.pos}, ${b.p.ln} to ${a.slot.pos}`); updPend(); C.ui.back(); C.ui.refresh(); };
   C.ACTS.swapcancel = v => { const m = M && M.m; if (!m || !m.swaps) return; const s = m.swaps[+v]; if (!s) return; liveLog({ k: 'unswap', a: s.a.p.id, b: s.b.p.id }); m.swaps.splice(+v, 1); updPend(); C.ui.refresh(); C.toast('Swap cancelled'); };
   // 1.26 (QA-454): what Cancel goes back to: everything you can change on this page, as it was when the page opened. The match is
   // paused, so taking the page's entries out of the match log too keeps Resume exact.
@@ -489,8 +471,10 @@
   C.teamCancel26 = () => { const s = SN; SN = null; if (!s || !M || M.m !== s.m) return; const m = s.m; Object.assign(m.teams[M.my], s.T); s.E.forEach(([e, slot, i, fit, instr]) => Object.assign(e, { slot, i, fit, instr }));
     m.pending = s.pending; m.swaps = s.swaps; m.events.length = Math.min(m.events.length, s.ev); M.redOff = s.off; M.ev = Math.min(M.ev || 0, m.events.length); m.shapeV = (m.shapeV || 0) + 1; const L = C.car().live; if (L && L.log && s.log != null) { L.log.length = Math.min(L.log.length, s.log); liveSave(); } updPend(); };
   C.ACTS.mcancel26 = () => { const ch = C.teamChanged26(); C.teamCancel26(); C.ui.back(); if (ch) C.toast('Changes cancelled'); };
+  // 1.31 (QA-509): Make Changes: swaps happen at once; at half-time and after a red card so do subs. The rest wait for the next stoppage
+  C.ACTS.mgo131 = () => { const m = M && M.m; if (m && m.T131) { const subs = C.changesNow131(), mine = l => (l || []).some(s => s.side === M.my); if (mine(m.swaps) || (subs && mine(m.pending))) { C.applyNow131(m, M.my, subs); liveLog({ k: 'now', subs }); updPend(); } } SN = null; C.ui.back(); };
   C.openTeam = hurtE => { if (!M || !M.m) return; snap26(); if (!M.m.ht && !M.m.done) M.resumeAfter = true; M.playing = false;   /* 1.11.01 (QA-203): every way back (Return to match or the back arrow) gets the 3-2-1 countdown */
-    C.ui.open('Team Changes', teamHTML, { noBack: true, onEsc: C.teamCancel26, foot: () => { const ch = C.teamChanged26(); return `<button class="btn sec2 mkchg cnl26" data-act="mcancel26">${ch ? 'Cancel' : 'Back'}</button><button class="btn pri mkchg" data-act="back" ${ch ? '' : 'disabled'}>Make Changes</button>`; } });
+    C.ui.open('Team Changes', teamHTML, { noBack: true, onEsc: C.teamCancel26, foot: () => { const ch = C.teamChanged26(); return `<div class="ft8"><button class="${ch ? 'rd8' : 'gy8'} cn8" data-act="mcancel26">${ch ? 'Cancel' : 'Back'}</button><button class="gr8" data-act="mgo131" ${ch ? '' : 'disabled'}>Make Changes</button></div>`; } });
     if (hurtE) setTimeout(() => C.openTeamPick(M.m.ents.indexOf(hurtE)), 0); };
   C.openTeamPick = idx => { C.ui.asPopup = true; C.ui.open('Choose player', () => pickHTML(+idx)); };
   C.openSubs = hurtE => C.openTeam(hurtE);
@@ -506,7 +490,7 @@
   function moveIn(a, i) { const m = M.m; if (!C.fillGap25(m, M.my, a, i)) return false; M.redOff = -1; liveLog({ k: 'move', a: a.p.id, to: i }); C.toast(`${a.p.ln} moves to ${a.slot.pos}`); return true; }
   C.ACTS.msin2 = v => { const [i, id] = String(v).split('|'), m = M.m, e = m.ents[+i], p = benchPool(m, M.my).find(x => x.id === id); if (!e || !p) return;
     const was = C.queueSub(m, M.my, e, p, true); liveLog({ k: 'sub', out: e.p.id, in: p.id });
-    C.toast(`🔁 ${e.p.ln} off, ${p.ln} on ${m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); updPend(); C.ui.back(); C.ui.refresh(); };
+    C.toast(`${e.p.ln} off, ${p.ln} on ${C.changesNow131() ? 'now' : m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); updPend(); C.ui.back(); C.ui.refresh(); };
 
   // ================= 1.14 (QA-275): drag to swap or substitute in Team Changes =================
   // Drag a pitch player onto a team-mate: they swap positions. Drag a sub onto a pitch player (or a pitch player onto a sub): that sub comes on.
@@ -517,22 +501,27 @@
     if (b[0] === 'g') { if (a[0] !== 'e') return C.toast('A sent-off player can\u2019t be replaced. Move a team-mate into the gap, then bring the sub on for anyone'); const x = m.ents[+a.slice(1)]; if (x && x.slot.pos === 'GK') return C.toast('The goalkeeper stays in goal'); if (x && moveIn(x, +b.slice(1))) { updPend(); C.ui.refresh(); } return; }
     const ent = k => m.ents[+k.slice(1)], isE = k => k[0] === 'e';
     if (isE(a) && isE(b)) { const x = ent(a), y = ent(b); if (!x || !y || !x.on || !y.on) return; if ((x.slot.pos === 'GK') !== (y.slot.pos === 'GK')) return C.toast('The goalkeeper can only swap with another keeper');
-      C.queueSwap(m, my, x, y); liveLog({ k: 'swap', a: x.p.id, b: y.p.id }); C.toast(`🔁 ${x.p.ln} to ${y.slot.pos}, ${y.p.ln} to ${x.slot.pos} ${m.ht ? 'at the restart' : 'at the next stoppage'}`); }
+      C.queueSwap(m, my, x, y); liveLog({ k: 'swap', a: x.p.id, b: y.p.id }); C.toast(`${x.p.ln} to ${y.slot.pos}, ${y.p.ln} to ${x.slot.pos} ${m.T131 || C.changesNow131() ? 'now' : m.ht ? 'at the restart' : 'at the next stoppage'}`); }
     else if (isE(a) !== isE(b)) { const e = ent(isE(a) ? a : b), id = (isE(a) ? b : a).slice(1), p = benchPool(m, my).find(z => z.id === id); if (!e || !e.on || !p) return;
-      const was = C.queueSub(m, my, e, p, true); liveLog({ k: 'sub', out: e.p.id, in: p.id }); C.toast(`🔁 ${e.p.ln} off, ${p.ln} on ${m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); }
+      const was = C.queueSub(m, my, e, p, true); liveLog({ k: 'sub', out: e.p.id, in: p.id }); C.toast(`${e.p.ln} off, ${p.ln} on ${C.changesNow131() ? 'now' : m.ht ? 'at the restart' : 'at the next stoppage'}${was && was.length ? ` · replaces ${was.map(s => s.inP.ln + ' for ' + s.outE.p.ln).join(', ')}` : ''}`); }
     else return;
     updPend(); C.ui.refresh(); }
   C.matchDrag = dragDo;   // for the regression harness
   document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('.tmatch [data-dg]'); if (!t || !M || !M.m || t.dataset.dg[0] === 'g') return;
-    DG = { k: t.dataset.dg, el: t, x: ev.clientX, y: ev.clientY, on: false, gh: null, over: null, t0: Date.now() }; }, true);
+    DG = { k: t.dataset.dg, el: t, x: ev.clientX, y: ev.clientY, on: false, gh: null, over: null, t0: Date.now() }; if (t.closest('.bench')) hold(); }, true);
+  // 1.31 (QA-499): on a phone, press and hold a sub to lift them (or pull them up), then drag. A quick sideways swipe still scrolls the row
+  const lift = () => { DG.on = true; const r = DG.el.getBoundingClientRect(), g = DG.el.cloneNode(true); g.className += ' dgghost'; g.removeAttribute('data-dg'); g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;transform:none;pointer-events:none;z-index:9999;opacity:.9`; document.body.appendChild(g); DG.gh = g; DG.r = r; DG.el.classList.add('dgsrc'); };
+  const hold = () => { const d = DG; d.h = setTimeout(() => { if (DG === d && !d.on) lift(); }, 230); };
+  document.addEventListener('touchmove', ev => { if (DG && DG.on && ev.cancelable) ev.preventDefault(); }, { capture: true, passive: false });
+  document.addEventListener('contextmenu', ev => { if (DG) ev.preventDefault(); }, true);
   document.addEventListener('pointermove', ev => { if (!DG) return; const dx = ev.clientX - DG.x, dy = ev.clientY - DG.y;
     if (!DG.on && Math.hypot(dx, dy) < 9) return;
-    if (!DG.on && DG.k[0] !== 'e' && DG.el.closest('.btok, .bench, [class*="bench"]') && Math.abs(dx) > Math.abs(dy) && Date.now() - DG.t0 < 300) { DG = null; return; }   // 1.19 (QA-358): sideways on the bench scrolls
-    if (!DG.on) { DG.on = true; const r = DG.el.getBoundingClientRect(), g = DG.el.cloneNode(true); g.className += ' dgghost'; g.removeAttribute('data-dg'); g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;transform:none;pointer-events:none;z-index:9999;opacity:.9`; document.body.appendChild(g); DG.gh = g; DG.r = r; DG.el.classList.add('dgsrc'); }
+    if (!DG.on && DG.k[0] !== 'e' && DG.el.closest('.bench') && Math.abs(dx) > Math.abs(dy)) { clearTimeout(DG.h); DG = null; return; }   // 1.19 (QA-358): sideways on the bench scrolls
+    if (!DG.on) { clearTimeout(DG.h); lift(); }
     ev.preventDefault(); DG.gh.style.left = (DG.r.left + dx) + 'px'; DG.gh.style.top = (DG.r.top + dy) + 'px';
     const o = dgAt(ev.clientX, ev.clientY), ok = o && o !== DG.el && (DG.k[0] === 'e' || o.dataset.dg[0] !== 'p') ? o : null;
     if (DG.over && DG.over !== ok) DG.over.classList.remove('dgover'); if (ok) ok.classList.add('dgover'); DG.over = ok; }, { capture: true, passive: false });
-  const dgEnd = ev => { if (!DG) return; const d = DG; DG = null; if (!d.on) return; d.gh && d.gh.remove(); d.el.classList.remove('dgsrc'); if (d.over) d.over.classList.remove('dgover');
+  const dgEnd = ev => { if (!DG) return; const d = DG; DG = null; clearTimeout(d.h); if (!d.on) return; d.gh && d.gh.remove(); d.el.classList.remove('dgsrc'); if (d.over) d.over.classList.remove('dgover');
     const sup = e => { e.stopPropagation(); e.preventDefault(); document.removeEventListener('click', sup, true); }; document.addEventListener('click', sup, true); setTimeout(() => document.removeEventListener('click', sup, true), 350);
     if (ev.type === 'pointerup' && d.over) dragDo(d.k, d.over.dataset.dg); };
   document.addEventListener('pointerup', dgEnd, true); document.addEventListener('pointercancel', dgEnd, true);
@@ -571,12 +560,13 @@
       <div class="sorow"><b>${C.esc(T[0].short || T[0].name)}</b><span class="sodots">${dots(0)}</span><em>${SO.p[0]}</em></div>
       <div class="sorow"><b>${C.esc(T[1].short || T[1].name)}</b><span class="sodots">${dots(1)}</span><em>${SO.p[1]}</em></div>
       <div class="soline">${SO.line || (SO.started ? '' : '🎙 Duane: It all comes down to penalties! Pick your takers, Coach.')}</div></div>
-      ${SO.done ? `<div class="card" style="text-align:center;font-weight:900">${SO.p[M.my] > SO.p[1 - M.my] ? '🏆 You win ' : '💔 You lose '}${SO.p[M.my]}–${SO.p[1 - M.my]} on penalties</div><button class="btn full pri kick" data-act="sofin">Continue</button>`
+      ${SO.done ? `<div class="so131 ${SO.p[M.my] > SO.p[1 - M.my] ? 'w' : 'l'}">${SO.p[M.my] > SO.p[1 - M.my] ? 'You win ' : 'You lose '}${SO.p[M.my]}–${SO.p[1 - M.my]} on penalties</div><button class="btn full pri kick" data-act="sofin">Continue</button>`
       : SO.started ? `<div class="prebtns"><button class="btn sec2" data-act="sofast">${SO.fast ? '1×' : '⏩ Fast'}</button><button class="btn sec2" data-act="soquick">⏭ Quick result</button></div>`
       : `<h4 class="jh">Your takers (in order; the first 5, then sudden death)</h4><div class="card sotks">${list}</div>
         <div class="prebtns"><button class="btn sec2" data-act="soauto">🧢 Auto (staff pick)</button><button class="btn sec2" data-act="soquick">⏭ Quick result</button></div>
         <button class="btn full pri kick" data-act="sostart">▶︎ Take the penalties</button>`}</div>`;
   }
+  C.statBars131 = statBars;
   C.openReport = (md, fresh) => C.ui.open(fresh ? 'Full time' : 'Match report', () => reportHTML(C.sea().reports[md], fresh));
   function reportHTML(r, fresh) {
     if (!r) return '<p class="note">No report.</p>';

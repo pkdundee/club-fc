@@ -11,7 +11,7 @@
        r.setProperty('--school2', lum(col.c2) > .55 ? (lum(col.c1) < .5 ? col.c1 : '#ea580c') : col.c2); } };
 
   let e2 = null;
-  C.BUILD = 'SoccerU 1.30 · 25 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
+  C.BUILD = 'SoccerU 1.31 · 27 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
   // actions that spend something: show a preview first, act only once confirmed
   const NEEDS_OK = { signjob: 1, firstpick: 1, buyweekly: 1, buydeal: 1, buy: 1, buypack: 1, cmanual: 1, clic: 1, ctrait: 1, treatc: 1, buykitc: 1, teamsess: 1, chire: 1 };
   function preview(a, v) {
@@ -34,7 +34,7 @@
     if (a === 'teamsess') return !C.teamN() ? ['Team recovery session', `<div class="card"><p style="font-weight:800">👥 +12 Freshness for the whole squad. You have no team sessions left: the next one comes in a few matches.</p><div class="srow"><span>Costs now</span><b>${C.GEM} ${C.full(C.teamCost())}</b></div><div class="srow"><span>You have</span><b>${C.GEM} ${C.full(gold)}</b></div></div>`, 'Run session'] : null;
     if (a === 'buyweekly' && C.WEEKLY) { const w = C.WEEKLY.find(x => x.id === v); if (w) return ['Confirm purchase', `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Test store: nothing is charged.</div><p class="note">${C.esc(w.name)} · ${w.price}</p><div class="card">${C.itemTiles(w.r)}</div>`, 'Buy ' + w.price]; }
     if (a === 'buypack' && C.PACKS[v]) { const P = C.PACKS[v]; return ['Confirm purchase', `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Test store: nothing is charged.</div><div class="card buypop"><b>${P.icon || '🎁'} ${C.esc(P.name)}</b>${P.r ? `<small>Contains:</small>${C.itemTiles(P.r)}` : ''}${P.queue ? '<small>+1 permanent builder</small>' : ''}<div class="srow"><span>Price</span><b>${P.price}</b></div>${P.r && C.packToInv && Object.keys(P.r).some(k => k !== 'gold' && !/^cr[bpc]\d$/.test(k)) ? '<small class="mutey">Arrives in your Inventory as one pack: open it there.</small>' : ''}</div>`, 'Buy ' + P.price]; }   // 1.06 (QA-87)
-    if (a === 'buy' || a === 'buypack') return ['Confirm purchase', `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Test store: nothing is charged.</div><p class="note">${a === 'buypack' && C.PACKS[v] ? C.esc(C.PACKS[v].name) + ' · ' + C.PACKS[v].price : { vip: "Coach's Club · $4.99 / month", slot3: 'Extra build slot · $2.99', tslot3: 'Extra training slot · $2.99', pslot3: 'Extra research slot · $2.99', sslot3: 'Extra staff slot · $2.99', tokens: '3 Number Changes · $0.99', gold: '500 Coins · $4.99' }[v] || v}</p>`, 'Buy (test)'];
+    if (a === 'buy' || a === 'buypack') return ['Confirm purchase', `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Test store: nothing is charged.</div><p class="note">${a === 'buypack' && C.PACKS[v] ? C.esc(C.PACKS[v].name) + ' · ' + C.PACKS[v].price : { vip: "Coach's Club · $4.99 / month", slot3: 'Extra build slot · $2.99', tslot3: 'Extra training slot · $2.99', pslot3: 'Extra research slot · $2.99', sslot3: 'Extra staff slot · $2.99', tokens: '6 Number Changes · $0.99', gold: '500 Coins · $4.99' }[v] || v}</p>`, 'Buy (test)'];
     return null;
   }
   C.act = (a, v) => act(a, v);
@@ -110,7 +110,7 @@
         q.end = C.now(); C.tickDev().forEach(m => C.toast(m)); C.fwEvent('speed'); C.ui.refresh(); if (C.tab === 'squad') C.render(); break; }
       case 'devslot': { const s2 = C.DEVSLOTS.find(x => x.id === v); C.toast(`🔒 ${s2.name}: ${s2.why}`); if (v !== 'prog') C.openStore(); break; }
       case 'numbers': C.openNumbers(v); break;
-      case 'setnum': { const [pid, n] = v.split('|'); const r = C.giveNumber(pid, +n); if (r === 'ok') { C.toast('🎟 Number changed'); C.ui.back(); C.ui.refresh(); C.render(); } else C.toast(r === 'none' ? 'No Number Changes left (see the Store)' : 'That number is taken'); break; }
+      case 'setnum': { const [pid, n] = v.split('|'); const r = C.giveNumber(pid, +n); if (r === 'ok') { C.toast('Number changed'); C.ui.back(); C.ui.refresh(); C.render(); } else C.toast(r === 'none' ? 'No Number Changes left (see the Store)' : 'That number is taken'); break; }
       case 'givenum': { const p = C.P(v), r = C.giveNumber(v, p.want); if (r === 'ok') { C.toast(`😀 ${p.ln} now wears No. ${p.want}`); C.ui.refresh(); C.render(); } else C.toast(r === 'none' ? 'No Number Changes left (see the Store)' : `No. ${p.want} is taken: change the other player's number first`); break; }
       case 'captain': if (!C.toggleCaptain(v)) C.toast('Up to 3 captains'); C.ui.refresh(); C.render(); break;
       case 'release': C.openRelease(v); break;
@@ -243,7 +243,7 @@
         if (v === 'slot3') { if (a2.slot3) break; a2.slot3 = true; }
         if (v === 'gold') a2.gold += 500;
         if (v === 'tslot3') { if (a2.tslot3) break; a2.tslot3 = true; }
-        if (v === 'tokens' && car) car.tokens += 3;
+        if (v === 'tokens' && car) car.tokens += 6;
         if (v === 'sslot3') { if (a2.sslot3) break; a2.sslot3 = true; }
         if (v === 'pslot3') { if (a2.pslot3) break; a2.pslot3 = true; }
         C.save(); C.toast('✅ Test purchase complete'); C.ui.refresh(); if (C.tab === 'campus') C.render(); break; }

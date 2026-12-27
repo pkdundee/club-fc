@@ -25,7 +25,7 @@
     chBox(C.itemTiles(row[1]), `At ${row[0]} ★`); };
 
   // ---------- QA-123 to QA-125: the player focus panel (Tactics, Substitutions, the match Plan) ----------
-  C.INSTR_TXT = ['Ultra defensive: stays back and defends first.', 'Defensive: leans back, takes fewer risks going forward.', 'Balanced: plays to the team shape and Mentality.', 'Attacking: gets forward more and shoots more often.', 'Ultra attacking: joins every attack; leaves space behind.'];
+  C.INSTR_TXT = ['Stays deepest, shoots least, tires slowest.', 'Plays deeper, shoots less, tires more slowly.', 'Plays to the team setting.', 'Plays further forward, shoots more, tires faster.', 'Joins every attack, shoots most, tires fastest.'];   // 1.31 (QA-480)
   const yr = y => ['', 'Freshman', 'Sophomore', 'Junior', 'Senior', '5th year'][y] || '';
   const healthTxt = p => p.inj ? `<b class="pfbad">🩹 Injured: out ${p.inj > 50 ? 'for the season' : p.inj + ' more match' + (p.inj > 1 ? 'es' : '')}</b>` : p.knock ? '<b class="pfwarn">🤕 A knock: playable, at risk</b>' : '<b class="pfok">✔ Fit</b>';
   // 1.10.02 (QA-156): one header: face, name, shirt number badge, the 3 preferred positions, and the big box = rating at the position played (fit colour)
@@ -35,7 +35,7 @@
   C.playerFocusHTML = (p, o = {}) => { const v = C.playerVoice ? C.playerVoice(p) : { line: '', f: [] }, ss = p.ss || {}, avg = ss.apps && ss.rs ? (ss.rs / ss.apps).toFixed(1) : '–';
     const mood = p.morale >= 75 ? 'pfok' : p.morale >= 45 ? 'pfwarn' : 'pfbad', why = (v.f || []).filter(x => x[1] < 0).map(x => x[0])[0] || (v.f || []).filter(x => x[1] > 0).map(x => x[0])[0] || '';
     return `${C.pfHead(p, o.pos, yr(p.year))}
-      <div class="pfgrid"><div><small>Freshness</small><b>${C.kDrop ? C.kDrop(15) : ""} ${Math.round(p.energy)}%</b></div><div><small>Health</small>${healthTxt(p)}</div>
+      <div class="pfgrid"><button class="fr131 ${p.energy < 50 ? 'bad' : p.energy < 70 ? 'low' : ''}" data-act="kituse13" data-v="${p.id}"><small>${p.energy < 70 ? 'Tired' : 'Freshness'}</small><b>${C.kDrop ? C.kDrop(15) : ""} ${Math.round(p.energy)}% ›</b></button><div><small>Health</small>${healthTxt(p)}</div>
         <div><small>Morale</small><b class="${mood}">${C.kMorale ? C.kMorale(p.morale, 16) : ''} ${Math.round(p.morale)}</b>${why ? `<em>${C.esc(why)}</em>` : ''}</div><div><small>This season</small><b>${ss.apps || 0} apps · ⭐ ${avg}</b><em>${ss.mins || 0} min · ${ss.g || 0} goals · ${ss.a || 0} assists</em></div></div>
       ${v.line ? `<p class="pfv">“${C.esc(v.line)}”</p>` : ''}`; };
   // this match so far (for Substitutions and the Plan)

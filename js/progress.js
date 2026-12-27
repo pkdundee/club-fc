@@ -44,14 +44,14 @@
   C.streakHTML = () => { const n = C.streak(), next = STREAK.find(s => s[0] > n);
     return `<div class="streak" data-act="streakinfo"><span>🔥</span><div><b>Win streak: ${n}</b><small>${next ? `${next[0] - n} more win${next[0] - n > 1 ? 's' : ''} for ${C.rwText(next[1])}` : 'Top reward reached: keep it going!'}</small></div><div class="stks">${STREAK.map(s => `<i class="${n >= s[0] ? 'on' : ''}">${s[0]}</i>`).join('')}</div></div>`; };
 
-  A.streakinfo = () => C.ui.open('Win Streak', () => `<p class="note" style="margin-top:0">Win matches in a row for rewards, sent to your Inbox. A draw or defeat resets the streak. Current streak: <b>${C.streak()}</b>.</p>${STREAK.map(([n, r]) => `<div class="mrow2 ${C.streak() >= n ? 'done' : ''}"><div class="mh"><span>🔥</span><b>${n} wins in a row</b></div><div class="mb">${C.itemTiles(r)}${C.streak() >= n ? '<span class="donechk">✔</span>' : ''}</div></div>`).join('')}`, { popup: true });
+  A.streakinfo = () => C.ui.open('Win Streak', () => `<p class="note" style="margin-top:0">Win matches in a row for rewards. A draw or defeat resets the streak. Current streak: <b>${C.streak()}</b>.</p>${STREAK.map(([n, r]) => `<div class="mrow2 ${C.streak() >= n ? 'done' : ''}"><div class="mh"><span>🔥</span><b>${n} wins in a row</b></div><div class="mb">${C.itemTiles(r)}${C.streak() >= n ? '<span class="donechk">✔</span>' : ''}</div></div>`).join('')}`, { popup: true });
   A.piggyinfo = () => C.ui.open('Piggy Bank', () => `<p class="note" style="margin-top:0">Coins pile up as you play: each win adds <i class="coin"></i> 5 and each claimed task <i class="coin"></i> 2, up to ${PIG_MAX}. Break it open from 50 Coins for $1.99.</p><div class="srow"><span>In the bank now</span><b><i class="coin"></i> ${C.piggy()}</b></div>`, { popup: true });
 
   // ================= hooks =================
   const wrap = (name, f) => { const o = C[name]; if (o) C[name] = (...a) => f(o, ...a); };
   wrap('applyResult', (o, m, f) => { const rep = o(m, f), M = meta(), us = rep.my === 0 ? rep.hs : rep.as, them = rep.my === 0 ? rep.as : rep.hs;
-    if (us > them) { M.streak = (M.streak || 0) + 1; C.piggyAdd(5); const hit = STREAK.find(s => s[0] === M.streak); if (hit) C.mail('rewards', '🔥', `${hit[0]}-match win streak!`, `${hit[0]} wins in a row. Here's your streak reward.`, hit[1]); }
-    else M.streak = 0;
+    if (us > them) { M.streak = (M.streak || 0) + 1; C.piggyAdd(5); const hit = STREAK.find(s => s[0] === M.streak); if (hit) (M.stk131 = M.stk131 || []).push(hit[0]); }
+    else { M.streak = 0; C.streakEnd131(); }
     C.save(); return rep; });
   wrap('dailyClaim', (o, ...a) => { const r = o(...a); if (r) C.piggyAdd(2); return r; });
   wrap('mainClaim', (o, ...a) => { const r = o(...a); if (r) C.piggyAdd(2); return r; });

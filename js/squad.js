@@ -61,9 +61,9 @@
     const rare = car.items && car.items.rareRecruit ? `<button class="rarebn" data-act="rare">🎁 You have a Rare recruit from your First Week. <b>Sign them</b>${car.squad.length >= C.rosterCap() ? ' (roster full: upgrade the Dorms or release a player)' : ''}</button>` : '';
     // the header stays put; only the list scrolls (round 6)
     return `<div class="view sqv">
-      ${C.topBar(true)}<div class="phdr9"><b>Squad</b><small>${sq.length} / ${C.rosterCap()} players · 🎟 ${car.tokens}</small></div>${(() => { const t = C.tac(), xi = t.xi.map(C.P).filter(Boolean), avg = a => a.length ? Math.round(a.reduce((x, q) => x + q.energy, 0) / a.length) : 100, fit = sq.filter(q => !q.inj), low = fit.filter(q => q.energy < 60).length;   // 1.15 (QA-302)
+      ${C.topBar(true)}<div class="phdr9"><b>Squad</b><small>${sq.length} / ${C.rosterCap()} players · ${C.numI131(20)} ${car.tokens}</small></div>${(() => { const t = C.tac(), xi = t.xi.map(C.P).filter(Boolean), avg = a => a.length ? Math.round(a.reduce((x, q) => x + q.energy, 0) / a.length) : 100, fit = sq.filter(q => !q.inj), low = fit.filter(q => q.energy < 60).length;   // 1.15 (QA-302)
         return `<div class="sqtop19"><button class="frs15 ${low ? 'low' : ''}" data-act="rejuv">${C.DROP ? C.DROP(22) : ''}<span><b>Freshness · XI ${avg(xi)}% · Squad ${avg(fit)}%</b><small>${low ? `${low} player${low > 1 ? 's' : ''} under 60%: ` : ''}Team session, kits and rest</small></span><em>Rejuvenate ›</em></button><button class="gb18 blue tac19" data-act="tactics"><i class="xoi"></i>Tactics</button></div>`; })()}
-      <div class="ptabs9">${(cv => [['all', 'All', sq.length, C.PRE_MIN], ['gk', 'GK', cv.gk, C.COVER.gk], ['def', 'DEF', cv.def, C.COVER.def], ['mid', 'MID', cv.mid, C.COVER.mid], ['att', 'ATT', cv.fwd, C.COVER.fwd]])(C.coverage(car)).map(([k, n, have, need]) => `<button class="${f9 === k ? 'on' : ''}" data-act="sqf" data-v="${k}">${n}<small class="${have < need ? 'short' : 'ok'}">${have}/${need}</small></button>`).join('')}</div>
+      <div class="ptabs9">${(cv => [['all', 'All', sq.length, C.PRE_MIN], ['gk', 'GK', cv.gk, C.COVER.gk], ['def', 'DEF', cv.def, C.COVER.def], ['mid', 'MID', cv.mid, C.COVER.mid], ['att', 'ATT', cv.fwd, C.COVER.fwd]])(C.coverage(car)).map(([k, n, have, need]) => `<button class="${f9 === k ? 'on' : ''}" data-act="sqf" data-v="${k}">${n}<small class="${k === 'all' ? '' : have < need ? 'short' : 'ok'}">${k === 'all' ? `${have} / ${C.rosterCap()}` : have < need ? `${have}, need ${need}` : have}</small></button>`).join('')}</div>
       <div class="sqscroll" id="sqscroll">${(n => n.length ? `<div class="slimadv" data-act="advall">${n[0]}${n.length > 1 ? `<em class="advn">+${n.length - 1} tip${n.length > 2 ? 's' : ''}</em>` : ''}</div>` : '')(C.allAdvice())}${rare}
       ${list.map(p => `<button class="prow" style="--mk:${p.inj ? '#dc2626' : 'transparent'}" data-act="player" data-v="${p.id}">
         <div class="av plain"><div class="face">${C.faceOf(p)}</div>${p.inj ? '<span class="injx"></span>' : ''}</div>
@@ -120,7 +120,7 @@
         <div style="flex:1"><b style="font-size:15px">Wears No. ${p.num}</b><br><small class="mutey">${p.want ? (p.want === p.num ? 'Their cherished number · 😀' : C.wishOnHold && C.wishOnHold(p) ? `Would like No. ${p.want} when it's free` : `Wants No. ${p.want} · −2 morale a match until they get it (at most −8)`) : 'No preference'}</small></div>
         <button class="btn sm2" data-act="numbers" data-v="${id}">Change</button></div>
       ${p.want && p.want !== p.num ? (C.wishOnHold && C.wishOnHold(p) ? `<p class="note" style="margin:8px 0 0">⏸ No. ${p.want} belongs to a better-rated player, so this wish is on hold: no morale hit. They'll ask again when it's free.</p>` : `<button class="btn full sec2" data-act="numother" data-v="${id}" style="margin-top:8px">Ask to choose another number (morale −2 once)</button>`) : ''}
-      ${p.want && p.want !== p.num ? `<button class="btn full sec2" data-act="numpick" data-v="${id}|${p.want}" style="margin-top:8px">Give No. ${p.want} (🎟 1)${car.squad.some(x => x.num === p.want) ? ' · worn by ' + C.esc(C.sn(car.squad.find(x => x.num === p.want))) : ''}</button>` : ''}
+      ${p.want && p.want !== p.num ? `<button class="btn full sec2" data-act="numpick" data-v="${id}|${p.want}" style="margin-top:8px">Give No. ${p.want} (1 Number Change)${car.squad.some(x => x.num === p.want) ? ' · worn by ' + C.esc(C.sn(car.squad.find(x => x.num === p.want))) : ''}</button>` : ''}
       ${(p.honors || []).length ? `<div class="card phon">${p.honors.map(h => `<span>🏅 ${C.esc(h.t)} <small>S${h.s}</small></span>`).join('')}</div>` : ''}
       ${p.rs ? `<div class="card mrs">🩹 <b>Medical redshirt</b>: a season-ending injury, so this season doesn't count. ${C.sn(p)} stays a ${['', 'Freshman', 'Sophomore', 'Junior', 'Senior', '5th-year'][p.year]} next season.</div>` : ''}
       <h3 class="jh">Package <button class="hlink" data-act="academic" data-v="">📚</button></h3>
@@ -204,17 +204,16 @@
     const nums = []; for (let n = 1; n <= 40; n++) nums.push(n);
     // 1.02 (FEEDBACK 155): the tickets up front with ways to get more; grid classes renamed (.tok/.tk clashed with the Tactics pitch markers)
     const tk = car.tokens || 0;
-    return `<div class="card ticketcard"><span class="tki">🎟</span><div><b>${tk} Number Change${tk === 1 ? "" : "s"}</b><small>${tk ? 'Each change uses one.' : 'You need one to change a number.'}</small></div>
-        <div class="tkbtns"><button class="btn sm2 sec2" data-act="events">Events</button><button class="btn sm2 pri" data-act="numstore">Store</button></div></div>
-      <p class="note" style="margin-top:8px">Tap a number. If someone wears it, you'll see who they are, and the two of you swap.</p>
+    return `<div class="card ticketcard"><span class="tki">${C.numI131(46)}</span><div><b>${tk} Number Change${tk === 1 ? '' : 's'}</b><small>Each change uses one.</small></div>
+        <div class="tkbtns">${C.pill('$0.99', 'buy', 'tokens')}</div></div>
       <div class="numgrid ${tk ? '' : 'nolock'}">${nums.map(n => { const t = taken[n], w = t && t.want === n; return `<button class="${t ? (t.id === id ? 'nme' : 'ntaken') : ''} ${p.want === n ? 'nwant' : ''} ${w && t.id !== id ? 'nfav' : ''} ${t && t.id !== id && roles[t.id] === 'xi' ? 'nreg' : ''}" data-act="${t && t.id === id ? 'toast' : 'numpick'}" data-v="${t && t.id === id ? 'Already wearing it' : id + '|' + n}">${n}</button>`; }).join('')}</div>
-      <p class="note">⭐ = the number ${C.esc(p.fn)} wants · ❤ = the holder's favorite · bold = worn by a starter. Get more Number Changes from Events and the Store.</p>`;
+      <p class="note">⭐ = the number ${C.esc(p.fn)} wants · ❤ = the holder's favorite · bold = worn by a starter. Taking a teammate's number swaps the two.</p>`;
   });
   A2.numpick = v => { const [id, ns] = v.split('|'), n = +ns, p = C.P(id), car = C.car(), o = car.squad.find(q => q.num === n && q.id !== id), roles = C.roles();
     const rolTxt = { xi: 'a starter', bench: 'on the bench', res: 'in the reserves' };
     const who = o ? `<div class="card numo"><div class="relface">${C.faceOf(o)}</div><div><b>${C.esc(o.fn)} ${C.esc(o.ln)}</b><small>${o.pos} · rating ${o.rating} · ${rolTxt[roles[o.id]]}</small><small>${o.want === n ? `<span class="short">❤ No. ${n} is their favorite: losing it hurts their morale</span>` : 'No strong feeling about this number'}</small></div></div>` : '';
-    C.confirm(o ? `Swap No. ${n}?` : `Take No. ${n}?`, `${who}<p class="note">${C.esc(p.fn)} takes No. ${n}${o ? `, and ${C.esc(o.fn)} takes No. ${p.num}` : ''}. ${p.want === n ? 'That\'s the number they want. 😀 ' : ''}Uses 🎟 1 (you have ${car.tokens}).</p>`, 'Confirm', 'numgo', v); };
-  A2.numgo = v => { const [id, n] = v.split('|'), r = C.swapNumber(id, +n); if (r === 'ok') { C.toast('🎟 Number changed'); C.ui.popTo('Player'); C.render(); } else C.toast('No Number Changes left (see the Store)'); };
+    C.confirm(o ? `Swap No. ${n}?` : `Take No. ${n}?`, `${who}<p class="note">${C.esc(p.fn)} takes No. ${n}${o ? `, and ${C.esc(o.fn)} takes No. ${p.num}` : ''}. ${p.want === n ? 'That\'s the number they want. 😀 ' : ''}Uses ${C.numI131(20)} 1 of ${car.tokens}.</p>`, 'Confirm', 'numgo', v); };
+  A2.numgo = v => { const [id, n] = v.split('|'), r = C.swapNumber(id, +n); if (r === 'ok') { C.toast('Number changed'); C.ui.popTo('Player'); C.render(); } else C.act('buy', 'tokens'); };
 
   // ================= release =================
   C.openRelease = id => C.ui.open('Release player', () => {

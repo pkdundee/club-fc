@@ -8,17 +8,19 @@
   const at = C.moveAt = lv => .4 + .6 * (Math.max(1, Math.min(30, lv)) - 1) / 29;
 
   // ---------- who brings what ----------
-  // list = [[coach key, Move level]]. The same Move twice doesn't add up: the higher level counts
-  const best = list => { const o = {}; list.forEach(([k, lv]) => { const r = BY[k], m = r && KEY[r.sk[0]]; if (m && (!o[m] || lv > o[m].lv)) o[m] = { k, lv, m, n: r.sk[0] }; }); return Object.values(o); };
+  // list = [[coach key, Move level]]. 
+  // 1.31 (QA-511): both count and add up. A match begun in 1.30 keeps the old rule
+  const all = list => list.map(([k, lv]) => { const r = BY[k], m = r && KEY[r.sk[0]]; return m && { k, lv, m, n: r.sk[0] }; }).filter(Boolean);
+  const best = list => { if (!(C.old130 && C.old130())) return all(list); const o = {}; all(list).forEach(x => { if (!o[x.m] || x.lv > o[x.m].lv) o[x.m] = x; }); return Object.values(o); };
   const mine = () => best(C.onStaff().filter(c => c.rc).map(c => [c.rc, c.s1 || 1]));
   // opponents' coaches have the highest level their stars allow
   const theirs = T => best((T.ai121 || C.aiStaff(T.name || T.abbr || 'x', T.hq123)).map(x => [x.k, CO.skcap[x.stars || 0]]));
-  C.movesOf = T => T.mine121 ? mine() : theirs(T);
+  C.movesOf131 = T => theirs(T); C.movesOf = T => T.mine121 ? mine() : theirs(T);
   // a match being resumed keeps the Moves it started with; one started in 1.29 has none, so it finishes exactly as it began
   let resuming = null;
   const oCM = C.createMatch; C.createMatch = (A, B, seed, opts) => {
     [A, B].forEach(T => { delete T.mv; delete T.mvl; if (resuming && !resuming.mv) return;
-      try { T.mvl = resuming && T.mine121 ? resuming.mv : C.movesOf(T); T.mv = Object.fromEntries(T.mvl.map(x => [x.m, at(x.lv)])); } catch (e) { console.error(e); } });
+      try { T.mvl = resuming && T.mine121 ? resuming.mv : C.movesOf(T); T.mv = {}; T.mvl.forEach(x => T.mv[x.m] = (T.mv[x.m] || 0) + at(x.lv)); } catch (e) { console.error(e); } });
     return oCM(A, B, seed, opts); };
   { const o = C.kickOff; C.kickOff = (...a) => { const r = o(...a), m = C._liveM(), L = C.car().live; if (m && L && !L.mv) { L.mv = (m.teams.find(T => T.mine121) || {}).mvl || []; C.save(); } return r; }; }
   ['mresume', 'mabandonok'].forEach(k => { const o = C.ACTS[k]; C.ACTS[k] = (...a) => { const L = C.matchLive(); resuming = L ? { mv: L.mv } : null; try { return o(...a); } finally { resuming = null; } }; });
@@ -72,8 +74,8 @@
     burst: ['Sprint speed', a => '+' + (V.burst * a * 100).toFixed(1) + '%'], low: ['Quality of their chances', a => '−' + (V.low * a * 100).toFixed(1) + '%'], die: ['Every player’s skills', a => '+' + (V.die * a * 100).toFixed(1) + '%'], sweep: ['Keeper’s reach', a => ((6 + V.sweep * a * 11) * 1.094).toFixed(1) + ' yards'] };
   C.moveNum = (name, lv) => { const n = NUM[KEY[name]]; return n && [n[0], n[1](at(lv))]; };
   // under the description: now, next, and whether it's working
-  C.moveInfo = (c, name) => { const lv = c.s1 || 1, a = C.moveNum(name, lv); if (!a) return ''; const on = C.onStaff().includes(c), b = on && mine().find(x => x.n === name), better = b && b.k !== c.rc ? BY[b.k] : null;
-    return `<div class="mvn130"><span>${a[0]}</span><b>${a[1]}</b>${lv < 30 ? `<i>›</i><b class="nx">${C.moveNum(name, lv + 1)[1]}</b><small>at Lv ${lv + 1}</small>` : '<small>Max level</small>'}</div>${!on ? '<div class="mvo130">Works in matches when this coach is in Staff A.</div>' : better ? `<div class="mvo130">Coach ${esc(better.sur)}’s ${esc(name)} is ahead, so that one counts. The two don’t add up.</div>` : ''}`; };
+  C.moveInfo = (c, name) => { const lv = c.s1 || 1, a = C.moveNum(name, lv); if (!a) return ''; const on = C.onStaff().includes(c), twice = on && mine().filter(x => x.n === name).length > 1;
+    return `<div class="mvn130"><span>${a[0]}</span><b>${a[1]}</b>${lv < 30 ? `<i>›</i><b class="nx">${C.moveNum(name, lv + 1)[1]}</b><small>at Lv ${lv + 1}</small>` : '<small>Max level</small>'}</div>${!on ? '<div class="mvo130">Works in matches when this coach is in Staff A.</div>' : twice ? '<div class="mvo130">Two coaches in Staff A have this Move. Both count and add up.</div>' : ''}`; };
 
   // ---------- what's new, once per save ----------
   const news = () => { const c = C.car(), M = C.meta(); if ((M.seenSys || (M.seenSys = [])).includes('130')) return; M.seenSys.push('130'); if (!((c.b && c.b.hq > 1) || (c.season || 1) > 1)) return C.save();

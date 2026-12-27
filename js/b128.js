@@ -47,7 +47,7 @@ const xpArt=()=>`<g stroke="#172033" stroke-width="4" stroke-linejoin="round"><p
   C.vipTiles28 = price => C.bare28(C.vipItems28(usdOf(price)));
   const line = C.itemLine122; C.itemLine122 = (k, n) => /^xpc/.test(k) ? `${full(n)} ${n > 1 ? C.rewardName(k) : C.rewardName(k).replace(/s$/, '')}<small>${K(C.xpChest28(k))} Coach XP each at your HQ level</small>` : line(k, n);
   const row = (tiles, txt) => `<div class="tr tr17"><span class="k">${tiles}<em>${txt}</em></span></div>`;
-  { const o = C.buyPopup; C.buyPopup = x => { const u = usdOf(x.price); if (u) x = Object.assign({}, x, { body: (x.body || '') + row(C.itemTiles(C.vipItems28(u)), `${full(C.vipPtsFor(u))} VIP points<small>Use them from your Inventory</small>`) }); return o(x); }; }
+  { const o = C.buyPopup; C.buyPopup = x => { const u = usdOf(x.price); if (u) x = Object.assign({}, x, { also: row(C.itemTiles(C.vipItems28(u)), `${full(C.vipPtsFor(u))} VIP points`) }); return o(x); }; }
 
   // ================= the four Coach packs (Store → Deals, from HQ 10, new every Monday) =================
   const PKS = [['cpk1', 'Coach Pack', '$4.99', 1, { gold: 500, hexU: 30, xpc3: 20, sbk: 10000 }, 'Elite'], ['cpk2', 'Pro Coach Pack', '$9.99', 1, { gold: 1000, hexU: 60, xpc3: 40, sbk: 20000 }, 'Elite'],
