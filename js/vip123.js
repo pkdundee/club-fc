@@ -98,8 +98,8 @@ const packArt=(t,cls='')=>{const [a,b,c]=PC[t],g='pk'+(++vid),O=`stroke="#172033
   A.vippass = () => { C.ui.closeAll(); C.openStoreAt('passes'); };
 
   // ================= the four building packs (SPEC_VIP_v2 s4) =================
-  const PK = [['bpk1', 'Building Pack', '$4.99', 1, { gold: 550, spb5: 42, spb60: 4, crb2: 4 }, '500', 'Elite', 7.5], ['bpk2', 'Pro Building Pack', '$9.99', 1, { gold: 1200, spb5: 48, spb60: 5, spb180: 2, crb2: 8 }, '1K', 'Elite', 15],
-    ['bpk3', 'Elite Building Pack', '$49.99', 1, { gold: 6000, spb5: 120, spb60: 14, spb180: 9, spb480: 3, crb2: 40 }, '5K', 'Epic', 75], ['bpk4', 'Ultra Building Pack', '$99.99', 2, { gold: 12000, spb5: 192, spb60: 22, spb180: 16, spb480: 8, crb2: 80 }, '10K', 'Legendary', 150]];
+  const PK = [['bpk1', 'Building Pack', '$4.99', 1, { gold: 550, spb5: 42, spb60: 4, crb2: 4 }, '500', 'Pro', 7.5], ['bpk2', 'Pro Building Pack', '$9.99', 1, { gold: 1200, spb5: 48, spb60: 5, spb180: 2, crb2: 8 }, '1K', 'Pro', 15],
+    ['bpk3', 'Elite Building Pack', '$49.99', 1, { gold: 6000, spb5: 120, spb60: 14, spb180: 9, spb480: 3, crb2: 40 }, '5K', 'Elite', 75], ['bpk4', 'Ultra Building Pack', '$99.99', 2, { gold: 12000, spb5: 192, spb60: 22, spb180: 16, spb480: 8, crb2: 80 }, '10K', 'Ultra', 150]];
   const CC = [['#64748b', '#e2e8f0', '#94a3b8', '#334155'], ['#2563eb', '#dbeafe', '#60a5fa', '#1d4ed8'], ['#9333ea', '#f3e8ff', '#b66bf2', '#7e22ce'], ['#f59e0b', '#fff7d6', '#f7b733', '#b45309']];
   delete C.PACKS.packBuild;   // the old $2.99 Building Pack
   C.BPACKS = PK; C.WEEKLY.splice(0, C.WEEKLY.length, ...PK.map(p => ({ id: p[0], icon: '🔨', name: p[1], r: p[4], price: p[2], lim: p[3], tag: p[6], bp: 1 })), ...C.WEEKLY.filter(w => w.id !== 'wk_build'));   // they replace Builder week
@@ -110,6 +110,6 @@ const packArt=(t,cls='')=>{const [a,b,c]=PC[t],g='pk'+(++vid),O=`stroke="#172033
   { const o = C.buyPop117; C.buyPop117 = (a, id) => { const t = a === 'buyweekly' ? PK.findIndex(p => p[0] === id) : -1; if (t < 0) return o(a, id); const p = PK[t], r = p[4], l = leftOf(p); if (!l) { C.toast('Purchase limit reached this week'); return true; }
     const row = (tiles, txt) => `<div class="tr tr17"><span class="k">${tiles}<em>${txt}</em></span></div>`;
     C.buyPopup({ title: p[1], pic: packArt(t, 'pa'), lv: `${l} left of ${p[3]} this week`, desc: 'Arrives in your Inventory.', price: p[2], act: 'buyweekly', v: id,
-      body: `<div class="sh17">You get</div>${row(C.itemTiles({ gold: r.gold }), full(r.gold) + ' Coins')}${row(C.itemTiles(pick(r, SPB)), `Speed-ups<small>${p[7]} hours in all</small>`)}${row(C.itemTiles({ crb2: r.crb2 }), `${r.crb2} Rare Booster Crates<small>Each opens for 4 hours of Clubhouse $</small>`)}` }); return true; }; }
+      body: `<div class="sh17">You get</div>${row(C.itemTiles({ gold: r.gold }), full(r.gold) + ' Coins')}${row(C.itemTiles(pick(r, SPB)), `Speed-ups<small>${p[7]} hours in all</small>`)}${row(C.itemTiles({ crb2: r.crb2 }), `${r.crb2} Pro Booster $<small>Each gives 4 hours of Booster $</small>`)}` }); return true; }; }
   C.vTile = vTile; C.vBadge = vBadge; C.packArt = packArt;
 })(window.CFC);

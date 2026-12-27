@@ -157,7 +157,7 @@
         <div class="sslots">${slots}</div></div>
       ${C.car().seen.staffGuide ? '' : `<div class="card sguide"><b>How staff works</b><ol><li><b>Slots:</b> only coaches on duty help. You start with 1 slot.</li><li><b>Hire:</b> the market refreshes every 2 days; Coaching Search draws a random coach.</li><li><b>Upgrade:</b> manuals add XP, Clinic Credits raise the licence, Trait Books power up the trait.</li></ol><button class="btn sm2" data-act="sguide">Got it</button></div>`}
       ${(() => { const top = S.market.slice().sort((a, b) => b.rar - a.rar || b.level - a.level)[0]; return top ? `<button class="cotd" data-act="coach" data-v="${top.id}" style="--rc:${C.RARITY[top.rar][1]}"><div class="cf">${C.coachFace(top)}</div><div class="ci"><small>⭐ Coach of the day</small><b>${C.esc(top.fn)} ${C.esc(top.ln)}</b><em>${C.SPECS[top.spec][0]} ${C.SPECS[top.spec][1]} · <span class="rarp" style="background:${C.RARITY[top.rar][1]}">${C.RARITY[top.rar][0]}</span></em><p>${C.coachBenefit(top)}</p></div><span class="hirebtn">Hire · ${C.hireCost(top).gold ? C.GEM + ' ' + C.hireCost(top).gold : MINI('cash') + ' ' + C.full(C.hireCost(top).cash)}</span></button>` : ''; })()}
-      <button class="searchc" data-act="search"><span>🎲</span><div><b>Coaching Search</b><p>Draw a random coach. Odds shown · Rare or better within ${10 - (S.pity || 0)} searches.</p></div><em>${C.searchCost() ? C.GEM + ' ' + C.searchCost() : 'FREE'}</em></button>
+      <button class="searchc" data-act="search"><span>🎲</span><div><b>Coaching Search</b><p>Draw a random coach. Odds shown · Pro or better within ${10 - (S.pity || 0)} searches.</p></div><em>${C.searchCost() ? C.GEM + ' ' + C.searchCost() : 'FREE'}</em></button>
       <div class="stiles"><button class="stile pb" data-act="playbook"><span>📋</span><b>Playbook</b><small>${C.pbRunning()} researching · ${C.pbTotal()} levels</small></button>
         <button class="stile" data-act="market"><span>🧑‍🏫</span><b>Coaching market${S.mNew ? ' <i class="newdot">NEW</i>' : ''}</b><small>4 coaches · new in <span data-until="${S.mNext}">${C.dur((S.mNext - C.now()) / 1000)}</span></small></button>
 </div>
@@ -185,7 +185,7 @@
       : `<button class="btn full pri" data-act="chire" data-v="${c.id}">Hire · ${C.hireCost(c).gold ? '<i class="coin"></i> ' + C.hireCost(c).gold : MINI('cash') + ' ' + C.full(C.hireCost(c).cash)}</button>`}`;
   });
   C.openCoachMarket = () => { st().mNew = false; C.save(); C.ui.open('Coaching market', () => { const S = st(); C.refreshMarket();
-    return `<p class="note" style="margin-top:0">New coaches every 2 days. Common to Rare cost Booster $; Super Rare and Ultra Rare cost Coins.</p>
+    return `<p class="note" style="margin-top:0">New coaches every 2 days. Common to Pro cost Booster $; Elite and Ultra cost Coins.</p>
       ${S.market.map(c => `<button class="ccard" data-act="coach" data-v="${c.id}" style="--rc:${C.RARITY[c.rar][1]}"><div class="cf">${C.coachFace(c)}</div><div class="ci"><b>${C.esc(c.fn)} ${C.esc(c.ln)}</b><small>${C.SPECS[c.spec][0]} ${C.SPECS[c.spec][1]} · ${c.pers}</small><div class="ctags"><span>Lv ${c.level}</span><span class="rarp" style="background:${C.RARITY[c.rar][1]}">${C.RARITY[c.rar][0]}</span></div></div><em class="price">${C.hireCost(c).gold ? '<i class="coin"></i> ' + C.hireCost(c).gold : MINI('cash') + ' ' + C.full(C.hireCost(c).cash)}</em></button>`).join('') || '<p class="note">Everyone has been hired. New coaches soon.</p>'}`; }); };
   // career start: choose your first assistant (Ray the generalist or one of two specialists)
   let afterPick = null;
@@ -196,5 +196,5 @@
   C.pickFirstCoach = id => { const S = st(), c = (S.cands || []).find(x => x.id === id); if (!c) return; S.list = [c]; S.on = [c.id];
     S.market = S.cands.filter(x => x !== c && x.id !== 'ray').concat(S.market).slice(0, 4); S.cands = null; C.save(); C.ui.closeAll(); const f = afterPick; afterPick = null; if (f) f(); };
   C.openSearch = () => C.ui.open('Coaching Search', () => `<div class="card"><b>Odds</b>${ODDS.map((o, i) => `<div class="srow"><span><span class="rarp" style="background:${C.RARITY[i][1]}">${C.RARITY[i][0]}</span></span><b>${o}%</b></div>`).join('')}<p class="note" style="margin:6px 0 0">A repeat (same specialism and rarity as a coach you have) becomes Clinic Credits instead.</p></div>
-      <button class="btn full pri" data-act="dosearch" style="margin-top:12px">🎲 Search · ${C.searchCost() ? C.GEM + ' ' + C.searchCost() : 'FREE'}</button><p class="note">Rare or better guaranteed within ${10 - (st().pity || 0)} searches.</p><p class="note">You have <i class="coin"></i> ${C.acct().gold}.</p>`);
+      <button class="btn full pri" data-act="dosearch" style="margin-top:12px">🎲 Search · ${C.searchCost() ? C.GEM + ' ' + C.searchCost() : 'FREE'}</button><p class="note">Pro or better guaranteed within ${10 - (st().pity || 0)} searches.</p><p class="note">You have <i class="coin"></i> ${C.acct().gold}.</p>`);
 })(window.CFC);

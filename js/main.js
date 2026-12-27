@@ -11,7 +11,7 @@
        r.setProperty('--school2', lum(col.c2) > .55 ? (lum(col.c1) < .5 ? col.c1 : '#ea580c') : col.c2); } };
 
   let e2 = null;
-  C.BUILD = 'SoccerU 1.31 · 27 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
+  C.BUILD = 'SoccerU 1.32 · 27 Dec 2026' + (C.VARIANT && C.VARIANT !== 'foundation' ? ' · Variant: ' + C.VARIANTS[C.VARIANT].name : '');   // 1.11 (B-4)
   // actions that spend something: show a preview first, act only once confirmed
   const NEEDS_OK = { signjob: 1, firstpick: 1, buyweekly: 1, buydeal: 1, buy: 1, buypack: 1, cmanual: 1, clic: 1, ctrait: 1, treatc: 1, buykitc: 1, teamsess: 1, chire: 1 };
   function preview(a, v) {
@@ -63,9 +63,9 @@
       case 'land': break;   // locked land: nothing to explain on the map (round 5)
       case 'upgrade': if (C.level(v) > 0 && !C.freeSlot() && C.canUpgradeIgnoringSlot(v)) { const nb = C.nextBuilderPack && C.nextBuilderPack(); if (nb) C.openBuilderOffer(nb); else C.openQueue(); break; }   // 1.03.01 (QA-30)
         if (C.startUpgrade(v)) { C.selB = null; C.fwEvent('upgrade'); C.toast(`🔨 ${LEVEL_NAMES(v)} upgrade started`); C.ui.closeAll(); C.render(); } break;
-      case 'instant': if (!C.ok2spend) { const lv0 = car.b[v], g0 = C.coinsFor(C.timeOf(v, lv0 + 1)); if (C.acct().gold < g0) return C.openMissing('coins', g0);   /* 1.11.01 (QA-199) */ return C.confirmCoins(C.coinsFor(C.timeOf(v, lv0 + 1)), () => C.act('instant', v)); } C.ok2spend = 0; if (C.instantUpgrade(v)) { C.fwEvent('upgrade'); C.fwEvent('speed'); if (v === 'hq') { C.toast(`✨ ${LEVEL_NAMES(v)} is now Lv ${car.b[v]}`); C.ui.closeAll(); } else { C.ui.refresh(); setTimeout(() => C.ui.refresh(), 4100); } C.render(); } break;   // 1.06 (QA-97): the popup stays, now on the next level
-      case 'speed': { const q = C.inQueue(v); if (!q) break; return C.finishRunning('b', v, () => { if (C.completeBuild(v)) { C.fwEvent('speed'); C.ui.closeAll(); C.render(); } }); }
-      case 'speedcoins': C.finishCoins26('b', v, () => { if (C.completeBuild(v)) { C.ui.closeAll(); C.render(); } }); break;
+      case 'instant': if (!C.ok2spend) { const lv0 = car.b[v], g0 = C.coinsFor(C.timeOf(v, lv0 + 1)); if (C.acct().gold < g0) return C.openMissing('coins', g0);   /* 1.11.01 (QA-199) */ return C.confirmCoins(C.coinsFor(C.timeOf(v, lv0 + 1)), () => C.act('instant', v)); } C.ok2spend = 0; if (C.instantUpgrade(v)) { C.fwEvent('upgrade'); C.fwEvent('speed'); if (v === 'hq') { C.toast(`✨ ${LEVEL_NAMES(v)} is now Lv ${car.b[v]}`); C.ui.closeAll(); } else { C.hold132(); C.ui.refresh(); setTimeout(() => C.ui.refresh(), 4100); } C.render(); } break;   // 1.06 (QA-97): the popup stays, now on the next level
+      case 'speed': { const q = C.inQueue(v); if (!q) break; return C.finishRunning('b', v, () => { if (C.completeBuild(v)) { C.fwEvent('speed'); C.hold132(); if (v === 'hq') C.ui.closeAll(); else C.ui.refresh(); C.render(); } }); }
+      case 'speedcoins': C.finishCoins26('b', v, () => { if (C.completeBuild(v)) { C.hold132(); if (v === 'hq') C.ui.closeAll(); else C.ui.refresh(); C.render(); } }); break;
       case 'speedold': { const q = C.inQueue(v); if (!q) break; const free = C.isFreeFinish(q);
         if (C.finishNow(q, !free)) { C.fwEvent('speed'); C.toast(`✨ ${LEVEL_NAMES(v)} is now Lv ${car.b[v]}`); C.ui.closeAll(); C.render(); } else C.toast('Not enough Coins'); break; }
       case 'collect': { const amt = C.collect(v); if (amt) C.fwEvent(C.PRODUCERS[v] === 'cp' ? 'collect_cp' : 'collect_cash'); if (amt) C.toast(`${C.PRODUCERS[v] === 'cp' ? '<i class="cpi"></i>' : '💵'} +${C.full(amt)} collected`); if (C.ui.isOpen()) C.ui.refresh(); C.redrawMap(); C.updateLive(); break; }
@@ -115,7 +115,7 @@
       case 'captain': if (!C.toggleCaptain(v)) C.toast('Up to 3 captains'); C.ui.refresh(); C.render(); break;
       case 'release': C.openRelease(v); break;
       case 'releaseyes': if (C.release(v)) { C.toast('Player released'); C.ui.closeAll(); C.render(); } else C.toast('Keep at least 16 players'); break;
-      case 'rare': { const p = C.useRareRecruit(); if (p === 'full') C.toast('Roster is full'); else if (p) { C.render(); C.openPlayer(p.id); C.toast(`🎉 ${p.fn} ${p.ln} signed (Rare ${p.pos})`); } break; }
+      case 'rare': C.openUltra132(); break;
       // recruiting (Phase 4)
       case 'rroute': C.setRoute(v); break;
       case 'recruit': C.openRecruit(v); break;
@@ -239,7 +239,7 @@
       case 'imp9tyes': { const r = C.import9t(); if (r === true) location.reload(); else C.toast(r === 'none' ? 'No phase-9t save on this device' : r === 'done' ? 'Already imported' : 'Import failed'); break; }
       case 'store': C.openStore(); break;
       case 'buy': { const a2 = C.acct();
-        if (v === 'vip') a2.vipUntil = Math.max(a2.vipUntil, C.now()) + 30 * 864e5;
+        if (v === 'vip') { if (!C.clubOK132()) return C.toast('You can hold up to 60 days'); a2.vipUntil = Math.max(a2.vipUntil, C.now()) + 30 * 864e5; }
         if (v === 'slot3') { if (a2.slot3) break; a2.slot3 = true; }
         if (v === 'gold') a2.gold += 500;
         if (v === 'tslot3') { if (a2.tslot3) break; a2.tslot3 = true; }

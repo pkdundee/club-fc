@@ -349,11 +349,12 @@
   const kitS = s => `<span class="kits13" style="display:inline-block;width:${s}px;height:${s}px;vertical-align:middle">${C.KITT()}</span>`;
   A.kituse13 = v => { const p = C.P(v); if (!p) return; if (p.energy >= 100) return C.toast('Already at 100%');   // 1.13.03 (QA-291): confirm first; 1.13.04 (QA-298): the popup style, kit glyph on top, blue Use kit, gold buy
     C.ui.open('Recovery Kit', () => { const q = C.P(v), car = C.car(), kits = (car.items && car.items.kit) || 0, gold = C.acct().gold, price = C.TREAT.kit, e0 = Math.round(q.energy), e1 = Math.min(100, e0 + 25);
-      return C.card13({ pic: C.KITT(), title: 'Recovery Kit', lv: `+25 ${C.DROP(22)}`, xp: `You have ${kits}`, desc: `Use one recovery kit on ${C.esc(q.fn[0] + '. ' + q.ln)}: +25 Freshness straight away. Tired players play worse and get injured more often.`,
+      return C.card13({ pic: C.KITT(), title: 'Recovery Kit', lv: `+25 ${C.DROP(22)}`, xp: `You have ${kits}`, desc: 'Tired players play worse and get injured more.',
         rows: [[`<span class="face13s" style="display:inline-block;width:22px;height:22px;vertical-align:middle">${C.faceOf(q)}</span>`, C.esc(q.fn[0] + '. ' + q.ln), `${q.pos}`], [C.DROP(), 'Freshness', `${e0}% <span class="ar">\u25B6\uFE0E</span> <em>${e1}%</em>`], [kitS(20), 'Kits left after', kits ? `${kits - 1}` : '0 (buy one)']],
         costs: kits ? [[kitS(20), `Recovery Kit × 1 (${kits} owned)`, true]] : [[C.kCoin ? C.kCoin(20) : C.GEM, `${C.full(gold)} / ${C.full(price)}`, gold >= price]], orig: null,
-        btns: [['upg', 'Use kit', 'kitgo13', v, !kits], ['fin', `Buy & use<br>${coin(price)}`, 'kitpay13', v, gold < price]] }); }, { modal: true }); };
-  A.kitpay13 = v => { if (C.buyRecoveryKit() !== true) return C.toast('Not enough Coins'); A.kitgo13(v); };
+        btns: [['fin', `Buy & use<br>${coin(price)}`, 'kitpay13', v], ['upg', 'Use kit', kits ? 'kitgo13' : 'kitbuy132', v]] }); }, { modal: true }); };
+  A.kitbuy132 = () => A.buykit13 ? A.buykit13() : C.openStoreAt('items');   // 1.32 (item 31): no kits left
+  A.kitpay13 = v => { if (C.acct().gold < C.TREAT.kit) return C.openMissing('coins', C.TREAT.kit); if (C.buyRecoveryKit() !== true) return C.toast('Not enough Coins'); A.kitgo13(v); };
   A.kitgo13 = v => { const p = C.P(v), r = C.treat(v, 'kit'); C.ui.back(); C.toast(r === true && p ? `${C.esc(p.ln)}: +25 Freshness` : 'No kit used'); C.ui.refresh(); };
   A.medinfo = v => C.ui.open(v === 'kits' ? 'Recovery Kits' : 'Physio Sessions', () => { const car = C.car(), M = C.medState(), kits = (car.items && car.items.kit) || 0;
     return v === 'kits' ? C.card13({ pic: C.KITT(), title: 'Recovery Kits', lv: `${kits} owned`, xp: `+25 ${C.DROP(18)} for one player`, desc: 'Use one on any player, any time: tap them in the Medical Room or on their card.',
@@ -373,7 +374,7 @@
     C.ui.open('Training plan', () => C.card13({ pic: `<span class="face13">${C.faceOf(p)}</span>`, title: C.esc(At[f][1]), lv: `${p.a[f]} ${AR} ${to}`, xp: `${C.esc(C.sn(p))} · ${p.pos}`,
       desc: `A training plan on ${C.esc(At[f][1].toLowerCase())}. ${p.year <= 2 ? 'Young players improve fastest: +2 a plan.' : 'Upperclassmen improve slower: +1 a plan.'}`,
       rows: [[At[f][0], C.esc(At[f][1]), `${p.a[f]} ${AR} <em>${to}</em>`]], costs: [[cone, `Training slot free`, C.devFree()]].concat(cost ? [[C.kCash ? C.kCash(20) : '', `${C.full(C.car().cash)} / ${C.full(cost)}`, C.car().cash >= cost]] : []),
-      orig: `Original Time: ${C.dur(tm)}`, btns: [['gry', 'Cancel', 'close'], ['upg', `Train<br>${C.TMICO} ${C.dur(tm)}`, 'plan13', v]] }), { modal: true }); };
+      orig: C.origT132(p, f), btns: [['gry', 'Cancel', 'close'], ['upg', `Train<br>${C.TMICO} ${C.dur(tm)}`, 'plan13', v]] }), { modal: true }); };
   A.plan13 = v => { C.ui.closeAll(); C.act('plan', v); };
 })(window.CFC);
 

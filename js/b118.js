@@ -21,7 +21,7 @@
   const DNAME = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const DAYS = [['Mon', 'Entry'], ['Tue', 'State'], ['Wed', 'State'], ['Thu', 'Regionals'], ['Fri', 'Nationals'], ['Sat', 'Rest'], ['Sun', 'Rest']];
   // rewards by finish (mockup G; to rebalance once the economy is final, FEEDBACK 289 answer 5)
-  const RW = [{ rare: 1, gold: 1000, badge: 30, crb4: 2 }, { gold: 500, badge: 30, crb3: 2 }, { gold: 200, badge: 6, crb3: 1 }, { gold: 120, spb60: 2, crb2: 1 }, { gold: 60, spb15: 4 }, { gold: 30, spb15: 3 }];
+  const RW = [{ rare: 1, gold: 1000, badge: 30, crb4: 2 }, { gold: 500, badge: 30, crb3: 2 }, { gold: 200, badge: 6, crb3: 1 }, { gold: 120, sp60: 2, crb2: 1 }, { gold: 60, sp15: 4 }, { gold: 30, sp15: 3 }];
   const RWHOW = ['National champion', 'National runner-up and semi-finalists', 'National quarter-finals or the Regionals final', 'Regionals semi-finals', 'Regionals quarter-finals', 'State final'];
   // the furthest round reached -> the finish (0 Champion ... 5 Top 100); out before the state final: none
   const finishOf = (outAt, won) => won ? 0 : ({ 3: 5, 4: 4, 5: 3, 6: 2, 7: 2, 8: 1, 9: 1 })[outAt] ?? null;

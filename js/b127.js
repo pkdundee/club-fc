@@ -1,4 +1,4 @@
-// SoccerU 1.27 (SCOPE_1.27): coach gear. The Technology Lab makes Grey Kit parts, crafts, merges and
+// SoccerU 1.27 (SCOPE_1.27): coach gear. The Technology Lab makes Common Kit parts, crafts, merges and
 // dismantles (1.29; before, the Parts Workshop and the Kit Room); the Kit Room's level limits gear levels; coaches wear up to four items (b121.js); the other programs' gear starts the day your own Technology Lab opens (b123.js).
 (function (C) {
   const A = C.ACTS, esc = C.esc, full = C.full;
@@ -7,7 +7,7 @@
   const NM = { tablet: 'Tactics Tablet', drone: 'Drone Camera', vest: 'GPS Vest', headset: 'Coach Headset' };
   const AT = { tablet: 0, drone: 1, vest: 2, headset: 3 }, AN = ['Attack', 'Defense', 'Fitness', 'Composure'];
   const RN = ['Pro', 'Elite', 'Ultra'], RC = ['blue', 'purple', 'gold'], RM = [.25, .5, 1];
-  const GN = ['Grey', 'Green', 'Blue', 'Purple', 'Gold'], GC = ['grey', 'green', 'blue', 'purple', 'gold'];
+  const GN = ['Common', 'Uncommon', 'Pro', 'Elite', 'Ultra'], GC = ['grey', 'green', 'blue', 'purple', 'gold'];
   const PARTS = [40, 150, 500], CASHN = [1000, 20000, 100000], HRS = [1, 2, 48], MAXL = 40;
   const BAND = [[5, 45000], [9, 67500], [13, 90000], [17, 112500], [21, 135000], [25, 157500], [29, 180000], [33, 200000], [37, 220000], [40, 240000]];
   const lvCost = to => BAND.find(b => to <= b[0])[1];   // Booster $ to reach this level: the same at every rarity
@@ -27,7 +27,7 @@
   C.gearChances27 = c => Math.round(C.gearIdx27(c)[4] * 20);
 
   // ---------- the Technology Lab makes parts (1.29) ----------
-  // Grey Kit parts go straight into the Inventory, all the time and with no limit. lab29 = { t: counted up to, lv: the level since then, f: the part-made one }.
+  // Common Kit parts go straight into the Inventory, all the time and with no limit. lab29 = { t: counted up to, lv: the level since then, f: the part-made one }.
   // The Program Pass makes it 25% faster, for the hours the Pass is on.
   const made = (lv, t0, t1) => { if (!lv || !(t1 > t0)) return 0; const p = C.acct().pp117, at = p && p.at || 0, end = !p ? 0 : at ? at + 30 * 864e5 : (C.ppActive() ? Infinity : 0);
     return C.prod.workshop(lv) * (t1 - t0 + .25 * Math.max(0, Math.min(t1, end) - Math.max(t0, at))) / 36e5; };
@@ -138,8 +138,8 @@
   C.openParts27 = r => C.ui.open('Missing Items', () => { const i = r + 2, have = parts(i), L = C.eff('workshop'), sp = free().length, lo = parts(i - 1);
     const row = (t, n, s, b, v, ok = 1) => `<div class="sprow mi27"><div class="t">${t}</div><div class="sptx"><b>${n}</b><small>${s}</small></div><button class="spbtn ${ok ? 'blue' : 'off27'}" data-act="kmi27" data-v="${v}">${b}</button></div>`;
     return `<div class="gd27" style="margin-bottom:10px">${G('parts', RC[r])}<div><b>${GN[i]} Kit parts</b><small>You have <span class="${have >= PARTS[r] ? 'ok' : 'no'}">${cnt(have)}</span> of ${PARTS[r]}</small></div></div>
-      <div class="sprows"><div class="sprow mi27"><div class="t">${G('parts', 'grey')}</div><div class="sptx"><b>Technology Lab</b><small>${L ? `Makes ${full(C.workRate27(L))} Grey parts an hour` : 'Not built yet'}</small></div></div>${row(G('parts', GC[i - 1]), 'Merge', `4 ${GN[i - 1]} make 1 ${GN[i]} · you have ${cnt(lo)}`, 'Go', 'm' + (i - 1))}${row(G('vest', 'blue'), 'Dismantle', sp ? 'Parts back from spare gear' : 'No spare gear now', 'Go', 'd', sp > 0)}${row(G('parts', i === 4 ? 'gold' : 'purple'), 'Store', i === 2 ? 'Purple and Gold packs' : 'Kit parts pack, weekly limit', 'Go', 's')}</div>`; }, { popup: true });
-  A.kmi27 = v => { if (v === 's') { C.ui.closeAll(); return C.openStoreAt('deals'); } if (v === 'd' && !free().length) return C.toast('No spare gear to dismantle'); C.ui.back(); C.openKitRoom(v[0]); if (v[0] === 'm') V.m = +v[1]; re(); };
+      <div class="sprows"><div class="sprow mi27"><div class="t">${G('parts', 'grey')}</div><div class="sptx"><b>Technology Lab</b><small>${L ? `Makes ${full(C.workRate27(L))} Common parts an hour` : 'Not built yet'}</small></div></div>${row(G('parts', GC[i - 1]), 'Merge', `4 ${GN[i - 1]} make 1 ${GN[i]} · you have ${cnt(lo)}`, 'Go', 'm' + (i - 1))}${row(G('vest', 'blue'), 'Dismantle', sp ? 'Parts back from spare gear' : 'No spare gear now', 'Go', 'd', sp > 0)}${row(G('parts', i === 4 ? 'gold' : 'purple'), 'Store', i === 2 ? 'Purple and Gold packs' : 'Kit parts pack, weekly limit', 'Go', 's')}</div>`; }, { popup: true });
+  A.kmi27 = v => { if (v === 's') { C.ui.closeAll(); return C.openStoreAt('coach'); } if (v === 'd' && !free().length) return C.toast('No spare gear to dismantle'); C.ui.back(); C.openKitRoom(v[0]); if (v[0] === 'm') V.m = +v[1]; re(); };
 
   // ---------- the clock: the chalk line moves each second; a finished craft redraws the page and the campus ----------
   let was = null;
@@ -177,7 +177,7 @@
     return `<div class="invg27"><h6>Kit parts</h6><div class="gr27">${[4, 3, 2, 1, 0].map(i => G('parts', GC[i], cnt(parts(i)), parts(i) ? '' : 'dim', '', `data-act="itemdet" data-v="${pk(i)}|${parts(i)}"`)).join('')}</div><h6>Coach gear</h6>${L.length ? `<div class="gr27">${L.map(g => tileOf(g, '', '', `data-act="gdet27" data-v="${g.id}"`)).join('')}</div>` : '<p class="note">None yet. Craft gear in the Technology Lab.</p>'}</div>`; };
 
   // ---------- the Store's weekly Kit parts packs ----------
-  C.WEEKLY.push({ id: 'kp1', icon: '🔩', name: 'Kit Parts Pack', r: { kitp3: 200, gold: 500 }, price: '$4.99', lim: 1, tag: 'Elite', kp: 1 }, { id: 'kp2', icon: '🔩', name: 'Elite Kit Parts Pack', r: { kitp3: 800, gold: 2000 }, price: '$19.99', lim: 1, tag: 'Epic', kp: 1 }, { id: 'kp3', icon: '🔩', name: 'Ultra Kit Parts Pack', r: { kitp4: 500, gold: 5000 }, price: '$49.99', lim: 2, tag: 'Legendary', kp: 1 });
+  C.WEEKLY.push({ id: 'kp1', icon: '🔩', name: 'Kit Parts Pack', r: { kitp3: 200, gold: 500 }, price: '$4.99', lim: 1, tag: 'Pro', kp: 1 }, { id: 'kp2', icon: '🔩', name: 'Elite Kit Parts Pack', r: { kitp3: 800, gold: 2000 }, price: '$19.99', lim: 1, tag: 'Elite', kp: 1 }, { id: 'kp3', icon: '🔩', name: 'Ultra Kit Parts Pack', r: { kitp4: 500, gold: 5000 }, price: '$49.99', lim: 2, tag: 'Ultra', kp: 1 });
 
   // ---------- once per career: player gear becomes Kit parts, and what you spent on it comes back ----------
   const OLDP = [10, 20, 40, 80, 160], oldCost = (rar, lv) => Math.round(600 * (lv + 1) * (1 + rar * .5) / 50) * 50;
@@ -185,6 +185,6 @@
   const news = () => { const c = C.car(), M = C.meta(); if ((M.seenSys || (M.seenSys = [])).includes('127')) return; M.seenSys.push('127');
     const x = C.convGear27(M.gear || []); if (x.n) { addP(0, x.parts); c.cash += x.cash; } delete M.gear; delete M.kitAt; delete M.gearStart;
     if (!((c.b && c.b.hq > 1) || (c.season || 1) > 1)) return C.save();
-    C.mail('system', '🆕', 'What’s new in 1.27', `<b>Coach gear:</b> your coaches can now wear a Tactics Tablet, Drone Camera, GPS Vest and Coach Headset. Tap a coach to see their four slots.<br><b>Technology Lab:</b> a new building beside the Kit Room. It makes Kit parts every hour. Craft gear there, merge four parts into one of the next color, and dismantle gear you don’t need.<br><b>Player gear is gone:</b> players no longer wear gear, and other programs no longer get a hidden lift to match it.${x.n ? ` Your ${x.n} piece${x.n > 1 ? 's' : ''} became <b>${full(x.parts)} Grey Kit parts</b>${x.cash ? `, and the <b>$${full(x.cash)}</b> you spent on upgrades is back in your Booster $` : ''}.` : ''}<br><b>Kit Deals research:</b> each level now makes crafting 3% faster. You keep your levels.<br><b>Match power:</b> gear is part of the coaches’ 40%. Other programs start with none on the day your Technology Lab opens.`); C.save(); };
+    C.mail('system', '🆕', 'What’s new in 1.27', `<b>Coach gear:</b> your coaches can now wear a Tactics Tablet, Drone Camera, GPS Vest and Coach Headset. Tap a coach to see their four slots.<br><b>Technology Lab:</b> a new building beside the Kit Room. It makes Kit parts every hour. Craft gear there, merge four parts into one of the next color, and dismantle gear you don’t need.<br><b>Player gear is gone:</b> players no longer wear gear, and other programs no longer get a hidden lift to match it.${x.n ? ` Your ${x.n} piece${x.n > 1 ? 's' : ''} became <b>${full(x.parts)} Common Kit parts</b>${x.cash ? `, and the <b>$${full(x.cash)}</b> you spent on upgrades is back in your Booster $` : ''}.` : ''}<br><b>Kit Deals research:</b> each level now makes crafting 3% faster. You keep your levels.<br><b>Match power:</b> gear is part of the coaches’ 40%. Other programs start with none on the day your Technology Lab opens.`); C.save(); };
   { const o = C.render; C.render = (...a) => { try { if (C.car() && C.meta) news(); } catch (e) { console.error(e); } return o(...a); }; }
 })(window.CFC);

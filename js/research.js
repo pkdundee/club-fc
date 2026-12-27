@@ -89,13 +89,13 @@
     if (!k) return head + `<div class="tbl">${stat}</div><div class="maxed">Fully researched</div></div>`;
     const row = (icon, txt, ok, kind, need) => `<div class="cr ${ok ? '' : 'bad'}"><span class="ic">${icon}</span><span class="ct">${txt}</span>${ok ? '<b class="ok">\u2714</b>' : kind ? `<button class="obtain" data-act="pbobtain" data-v="${kind}|${need}">Obtain</button>` : '<b class="no">\u2716</b>'}</div>`;
     const prev = t ? B[0] + '.' + (t - 1) : null;
-    const rows = (C.ecoKey && C.ecoKey(key) ? C.ecoReqRows(key, row) : prev ? row(C.pathBadge ? C.pathBadge(B[0], 20) : B[1], `Lv.5 ${C.esc(B[3][t - 1][0])}`, C.pbLv(prev) >= 5) : '') + (C.teamRes28(key) ? row('🔬', `Lv.${C.teamLab28(key)} Performance Lab`, C.ecoLabOK(key)) : '') +
-      row('<i class="cpi"></i>', `<span class="${car.cp >= k.cp ? '' : 'short'}">${C.full(car.cp)}</span>/${C.full(k.cp)}`, car.cp >= k.cp, 'cp', k.cp) +
+    const rows = (C.ecoKey && C.ecoKey(key) ? C.ecoReqRows(key, row) : prev ? row(C.pathBadge ? C.pathBadge(B[0], 20) : B[1], `Lv.5 ${C.esc(B[3][t - 1][0])}`, C.pbLv(prev) >= 5) : '') + (C.teamRes28(key) ? row(C.kLab132(20), `Lv.${C.teamLab28(key)} Performance Lab`, C.ecoLabOK(key)) : '') +
+      row(C.kCP(20), `<span class="${car.cp >= k.cp ? '' : 'short'}">${C.full(car.cp)}</span>/${C.full(k.cp)}`, car.cp >= k.cp, 'cp', k.cp) +
       (k.cash ? row(C.kCash ? C.kCash(20) : '💵', `<span class="${car.cash >= k.cash ? '' : 'short'}">${C.full(car.cash)}</span>/${C.full(k.cash)}`, car.cash >= k.cash, 'cash', k.cash) : '');
     const ok = un && car.cp >= k.cp && car.cash >= k.cash && (!C.ecoLabOK || C.ecoLabOK(key)), slot = pbq().length < C.pbSlots(), waitDone = !slot && pbq().some(z => z.end <= C.now());
     const tmIco = '<svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="13" r="8.5" fill="none" stroke="#fff" stroke-width="2.6"/><path d="M12 9v4.4l2.8 1.8" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M9.6 2.8h4.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>';
-    return head + `<div class="tbl">${stat}<div class="costh">Cost</div>${rows}</div>
-      <div class="orig"><span>${ok && !slot ? (waitDone ? 'Complete a finished research first' : 'All research slots are busy') : ''}</span><span>Original Time: ${C.dur(tm)}</span></div>
+    return head + `<div class="tbl">${stat}${C.costH132('r')}${rows}</div>
+      <div class="orig"><span>${ok && !slot ? (waitDone ? 'Complete a finished research first' : 'All research slots are busy') : ''}</span><span>${C.orig132('r', key, to)}</span></div>
       <div class="bt"><button class="fin" data-act="pbinstant" data-v="${key}" ${ok ? '' : 'disabled'}><span>Finish Now</span><span><em class="${C.acct().gold < C.coinsFor(tm) ? 'short' : ''}">${C.GEM} ${C.full(C.coinsFor(tm))}</em></span></button>
       <button class="upg" data-act="${slot ? 'pbgo' : 'pbqfull'}" data-v="${key}" ${ok && (slot || waitDone) ? '' : 'disabled'}><span>Research</span><span>${tmIco} ${C.dur(tm)}</span></button></div></div>`;   // 1.13: no "Free finish" line (the free finish still works)
   }, { modal: true });
@@ -134,7 +134,7 @@
     const ks = CR().filter(k => crateGives(k, kind) > 0);
     const rows = ks.map(k => `<div class="mrw">${C.itemTiles({ [k]: 1 })}<div><b>${C.esc(C.XN[k][1])}</b><small>Owned: ${inv[k]} · gives ${kind === 'cp' ? C.full(crateGives(k, kind)) + ' CP' : C.money(crateGives(k, kind))}</small></div><button class="btn sm2 pri" data-act="mruse" data-v="${k}|${kind}">Use</button></div>`).join('');
     return `<div class="mrhd"><p>Need <b class="short">${C.full(Math.max(0, need - have))}</b> ${kind === 'cp' ? 'Coaching Points' : 'Booster $'} to proceed.</p><div class="bq-bar big"><i style="width:${Math.round(f * 100)}%"></i><span>${C.full(have)} / ${C.full(need)}</span></div></div>
-      ${rows || `<p class="note">${kind === 'cp' ? "Coaching Points come from the Coaches' Office (collect them on campus), matches and Missions." : 'No Booster Crates in your Inventory. Booster $ come from the Clubhouse, home matches and Missions.'}</p>`}
+      ${rows || `<p class="note">${kind === 'cp' ? "Coaching Points come from the Coaches' Office (collect them on campus), matches and Missions." : 'No Booster $ items in your Inventory. Booster $ come from the Clubhouse, home matches and Missions.'}</p>`}
       ${rows ? `<button class="btn full pri" data-act="mrall" data-v="${kind}|${need}" style="background:#16a34a">Replenish All</button>` : `<button class="btn full sec2" data-act="${kind === 'cp' ? 'bgo' : 'storeat'}" data-v="${kind === 'cp' ? 'hq' : 'items'}">${kind === 'cp' ? "Go to the Coaches' Office" : 'Store'}</button>`}`; }, { popup: true });
   A.pbobtain = v => { const [k, n] = v.split('|'); C.openMissing(k, +n); };
   A.mruse = v => { const [k, kind] = String(v || 'crate|cash').split('|'), got = openOne(k, kind); if (got) { congrats(`+${kind === 'cp' ? C.full(got) + ' Coaching Points' : C.money(got)}`); C.ui.refresh(); } };
@@ -163,7 +163,7 @@
   A.pbdone = v => { if (C.pbComplete(v)) { if (C.ui.isOpen()) C.ui.refresh(); C.render(); } };
   A.pbinstant = v => { const to = C.pbLv(v) + 1, tm = C.pbTime(v, to), g = C.coinsFor(tm); if (C.acct().gold < g) return C.openMissing('coins', g);   // 1.11.01 (QA-199)
     C.confirmCoins(g, () => { const car = C.car(), k = C.pbCost(v, to); if (C.acct().gold < g) return C.toast('Not enough Coins'); if (car.cp < k.cp || car.cash < k.cash) return C.toast('Not enough resources');
-      car.cp -= k.cp; car.cash -= k.cash; C.acct().gold -= g; car.pb[v] = to; C.save(); C.ui.back(); C.powerFlash(C.pbPowerOf(v, to) - C.pbPowerOf(v, to - 1), `Research on ${C.pbName(v)} Lv ${to} completed.`); C.ui.refresh(); C.render(); }); };
-  A.pbcoins26 = v => C.finishCoins26('r', v, () => { C.pbComplete(v); C.ui.back(); C.ui.refresh(); C.render(); });   // 1.26 (QA-446)
-  A.pbspeed = v => C.finishRunning('r', v, () => { C.pbComplete(v); C.ui.back(); C.ui.refresh(); C.render(); });
+      car.cp -= k.cp; car.cash -= k.cash; C.acct().gold -= g; car.pb[v] = to; C.save(); C.hold132(); C.powerFlash(C.pbPowerOf(v, to) - C.pbPowerOf(v, to - 1), `Research on ${C.pbName(v)} Lv ${to} completed.`); C.ui.refresh(); C.render(); }); };
+  A.pbcoins26 = v => C.finishCoins26('r', v, () => { C.pbComplete(v); C.hold132(); C.ui.refresh(); C.render(); });   // 1.26 (QA-446)
+  A.pbspeed = v => C.finishRunning('r', v, () => { C.pbComplete(v); C.hold132(); C.ui.refresh(); C.render(); });
 })(window.CFC);

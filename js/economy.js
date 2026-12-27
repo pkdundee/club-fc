@@ -37,7 +37,7 @@
   const oS = C.pbStart; C.pbStart = key => C.ecoLabOK(key) ? oS(key) : 'lab';
   // the node card's requirement rows for an Economy node: the previous node complete, and the Performance Lab level
   C.ecoReqRows = (key, row) => { const { p, t } = parts(key), to = C.pbLv(key) + 1, lab = C.ecoLab(key, Math.min(10, to));
-    return (t ? row(p[1], `Lv.10 ${C.esc(p[2])} ${['I', 'II'][t - 1]}`, C.pbLv(p[0] + '.' + (t - 1)) >= 10) : '') + row('🔬', `Lv.${lab} Performance Lab`, C.level('lab') >= lab); };
+    return (t ? row(p[1], `Lv.10 ${C.esc(p[2])} ${['I', 'II'][t - 1]}`, C.pbLv(p[0] + '.' + (t - 1)) >= 10) : '') + row(C.kLab132(20), `Lv.${lab} Performance Lab`, C.level('lab') >= lab); };
 
   // ---------- effects ----------
   const oT = C.timeOf; C.timeOf = (k, to) => { const t = oT(k, to); return to <= 1 ? t : Math.round(t * (1 - C.ecoV('bt'))); };   // Build Time: direct reduction

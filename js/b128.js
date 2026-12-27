@@ -50,8 +50,8 @@ const xpArt=()=>`<g stroke="#172033" stroke-width="4" stroke-linejoin="round"><p
   { const o = C.buyPopup; C.buyPopup = x => { const u = usdOf(x.price); if (u) x = Object.assign({}, x, { also: row(C.itemTiles(C.vipItems28(u)), `${full(C.vipPtsFor(u))} VIP points`) }); return o(x); }; }
 
   // ================= the four Coach packs (Store → Deals, from HQ 10, new every Monday) =================
-  const PKS = [['cpk1', 'Coach Pack', '$4.99', 1, { gold: 500, hexU: 30, xpc3: 20, sbk: 10000 }, 'Elite'], ['cpk2', 'Pro Coach Pack', '$9.99', 1, { gold: 1000, hexU: 60, xpc3: 40, sbk: 20000 }, 'Elite'],
-    ['cpk3', 'Elite Coach Pack', '$49.99', 1, { gold: 5000, hexU: 300, xpc3: 200, sbk: 100000 }, 'Epic'], ['cpk4', 'Ultra Coach Pack', '$99.99', 2, { gold: 10000, hexU: 600, xpc3: 400, sbk: 200000 }, 'Legendary']];
+  const PKS = [['cpk1', 'Coach Pack', '$4.99', 1, { gold: 500, hexU: 30, xpc3: 20, sbk: 10000 }, 'Pro'], ['cpk2', 'Pro Coach Pack', '$9.99', 1, { gold: 1000, hexU: 60, xpc3: 40, sbk: 20000 }, 'Pro'],
+    ['cpk3', 'Elite Coach Pack', '$49.99', 1, { gold: 5000, hexU: 300, xpc3: 200, sbk: 100000 }, 'Elite'], ['cpk4', 'Ultra Coach Pack', '$99.99', 2, { gold: 10000, hexU: 600, xpc3: 400, sbk: 200000 }, 'Ultra']];
   C.CPACKS28 = PKS; C.WEEKLY.push(...PKS.map(p => ({ id: p[0], icon: '🧢', name: p[1], r: p[4], price: p[2], lim: p[3], tag: p[5], cp28: 1 })));
   const leftOf = p => { const M = C.meta(), n = M.wk === C.weekKey117() ? (M.wbuy || {})[p[0]] || 0 : 0; return Math.max(0, p[3] - n); };
   C.cpHTML28 = () => hq() < 10 ? '' : `<h3 class="jh" id="cps">Coach packs <small class="tmrw17">new every Monday</small></h3>` + PKS.map((p, t) => { const l = leftOf(p);
@@ -74,7 +74,7 @@ const xpArt=()=>`<g stroke="#172033" stroke-width="4" stroke-linejoin="round"><p
     const rows = own.map(k => { const n = Math.min(inv()[k], Math.max(1, Math.ceil(short / C.xpChest28(k))));
       return `<div class="mrw">${C.itemTiles({ [k]: inv()[k] })}<div><b>${C.rewardName(k).replace(/s$/, '')}</b><small>Owned: ${full(inv()[k])} · holds ${K(C.xpChest28(k))}</small></div>${pop === k && n > 1 ? `<span class="use28"><button class="btn sm2 pri" data-act="xpgo28" data-v="${id}|${k}|${n}">×${full(n)}</button><button class="btn sm2 pri" data-act="xpgo28" data-v="${id}|${k}|1">×1</button></span>` : `<button class="btn sm2 pri" data-act="${n > 1 ? 'xppop28' : 'xpgo28'}" data-v="${n > 1 ? k : `${id}|${k}|1`}">Use</button>`}</div>`; }).join('');
     return `<div class="mrhd"><p>Need <b class="short">${full(short)}</b> Coach XP to reach Lv ${c.level + 1}.</p><div class="bq-bar big"><i style="width:${Math.min(100, Math.round(have / need * 100))}%"></i><span>${full(have)} / ${full(need)}</span></div></div>
-      ${rows || `<p class="note">You have no Coach XP Chests. They come from matches, the daily gift, Coaches' Office tasks, Hire Coaches and the Coach packs.</p>`}
+      ${rows || `<p class="note">You have no Coach XP items. They come from matches, the daily gift, Coaches' Office tasks, Hire Coaches and the Coach packs.</p>`}
       ${rows ? `<button class="btn full pri" data-act="xpall28" data-v="${id}" style="background:#16a34a">Replenish All</button>` : '<button class="btn full sec2" data-act="xpstore28">Store</button>'}`; }, { popup: true }); };
   { const o = C.openMissing; C.openMissing = (kind, need) => kind === 'cxp' ? missing(need) : o(kind, need); }
   const after = id => { if ((inv().cxp || 0) >= needOf(id) && C.ui.topTitle() === 'Missing Resources') C.ui.back(); pop = null; C.ui.refresh(); C.render(); };

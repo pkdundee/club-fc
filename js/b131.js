@@ -20,8 +20,8 @@
   [[C.BPACKS, 'bpk3', 1.1], [C.BPACKS, 'bpk4', 1.2], [C.CPACKS28, 'cpk3', 1.1], [C.CPACKS28, 'cpk4', 1.2]].forEach(([L, id, k]) => { const p = L.find(x => x[0] === id), r = more(p[4], k); p[4] = r; WK(id).r = r; });
   WK('kp3').r = more(WK('kp3').r, 1.1);
   // CP Crates of 100, 400, 1,100 and 2,400 hours; research speed-ups of 7.5, 30, 82.5 and 180 hours
-  const RPK = C.RPACKS131 = [['rpk1', 'Research Pack', '$4.99', 1, { gold: 500, crp4: 4, crp2: 1, spr15: 10, spr60: 5 }, 'Elite'], ['rpk2', 'Pro Research Pack', '$19.99', 1, { gold: 2000, crp4: 16, crp3: 2, spr60: 12, spr180: 6 }, 'Elite'],
-    ['rpk3', 'Elite Research Pack', '$49.99', 1, { gold: 5500, crp4: 45, crp3: 2, crp2: 1, spr15: 2, spr60: 10, spr180: 8, spr480: 6 }, 'Epic'], ['rpk4', 'Ultra Research Pack', '$99.99', 2, { gold: 12000, crp4: 100, spr60: 12, spr180: 16, spr480: 15 }, 'Legendary']];
+  const RPK = C.RPACKS131 = [['rpk1', 'Research Pack', '$4.99', 1, { gold: 500, crp4: 4, crp2: 1, spr15: 10, spr60: 5 }, 'Pro'], ['rpk2', 'Pro Research Pack', '$19.99', 1, { gold: 2000, crp4: 16, crp3: 2, spr60: 12, spr180: 6 }, 'Pro'],
+    ['rpk3', 'Elite Research Pack', '$49.99', 1, { gold: 5500, crp4: 45, crp3: 2, crp2: 1, spr15: 2, spr60: 10, spr180: 8, spr480: 6 }, 'Elite'], ['rpk4', 'Ultra Research Pack', '$99.99', 2, { gold: 12000, crp4: 100, spr60: 12, spr180: 16, spr480: 15 }, 'Ultra']];
   C.WEEKLY.push(...RPK.map(p => ({ id: p[0], icon: '🔬', name: p[1], r: p[4], price: p[2], lim: p[3], tag: p[5], rp131: 1 })));
 
   // ================= item 73: the Program Pass also holds coach items, about $30 of Coach packs over its 30 days =================

@@ -137,7 +137,7 @@
       desc: "Sets how far your coaches' gear can be upgraded: 10 levels above its own. Gear is crafted in the Technology Lab.",   // 1.29
       stats: l => [['⬆', 'Gear upgrade limit', l ? 'Lv ' + Math.min(40, 10 + l) : '—']] },
     workshop: { name: 'Technology Lab', icon: '🔧', owner: 'program', start: 0, mult: 1.1,
-      desc: 'Makes Grey Kit parts all the time, even while you are away. They go straight into your Inventory. Craft, merge and dismantle coach gear here. (Faster crafting: Kit Deals research.)',
+      desc: 'Makes Common Kit parts all the time, even while you are away. They go straight into your Inventory. Craft, merge and dismantle coach gear here. (Faster crafting: Kit Deals research.)',
       stats: l => [['<i class="kpi27"></i>', 'Kit parts / hour', C.workRate27 ? C.workRate27(l) : C.prod.workshop(l)]] },   // 1.29: no storage
     booster: { name: 'Clubhouse', icon: '🥂', owner: 'school', start: 0, mult: 1.0,
       desc: 'Where players relax and supporters meet. Fundraisers here bring in Booster $ every hour.',

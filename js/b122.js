@@ -158,7 +158,7 @@
   A.store = () => { if (C.ui.topTitle() !== 'Store') C.openStore(); };
 
   // ---------- clear item names in the purchase popups, without symbols (QA-384) ----------
-  const RAR4 = { 1: 'Common', 2: 'Rare', 3: 'Epic', 4: 'Legendary' };
+  const RAR4 = { 1: 'Common', 2: 'Pro', 3: 'Elite', 4: 'Ultra' };
   C.itemLine122 = (k, n) => { const m = /^cr([bpc])(\d)$/.exec(k), x = n > 1 ? ` ×${full(n)}` : '';
     if (m) return `${RAR4[m[2]]} ${{ b: 'Booster', p: 'Coaching Points', c: 'Choice' }[m[1]]} Crate${x}<small>${C.CRH[k]} hours of ${{ b: 'Booster $', p: 'Coaching Points', c: 'Booster $ or Coaching Points' }[m[1]]}, sized when you open it</small>`;
     if (C.XN[k] && C.XN[k][3]) return `${C.XN[k][1].replace(/^(\S+) (\w)/, (_, a, b) => a + ' ' + b.toUpperCase())}${x}`;

@@ -446,9 +446,9 @@
     const reqs = C.requirements(k), ok = reqs.every(r => r[2]), t = C.timeOf(k, lv + 1), gi = C.coinsFor(t), gems = C.acct().gold, help = 0;   // 1.12: the card shows the original time; Helpers act after the job starts
     const slotMsg = ok && !C.freeSlot() ? `<span style="color:#fde68a">All build slots are busy</span>` : '<span></span>';
     return head(lv ? `Lv.${lv} <span class="ar">▶︎</span> ${lv + 1}` : `Build <span class="ar">▶︎</span> Lv 1`) +
-      `<div class="tbl"><div class="tscroll">${statRows(k, lv)}</div><div class="costh">Cost</div>
+      `<div class="tbl"><div class="tscroll">${statRows(k, lv)}</div>${C.costH132('b')}
         <div class="tscroll">${reqs.map(r => costRow(r)).join('')}</div></div>
-      <div class="orig">${slotMsg}<span>Original Time: ${C.dur(t)}</span></div>
+      <div class="orig">${slotMsg}<span>${C.orig132('b', k, lv + 1)}</span></div>
       <div class="bt">${lv ? `<button class="fin" data-act="instant" data-v="${k}" ${ok ? '' : 'disabled'}><span>Finish Now</span><span><em class="${gems < gi ? 'short' : ''}">${C.GEM} ${C.full(gi)}</em></span></button>` : ''}
       <button class="upg" data-act="upgrade" data-v="${k}" ${C.canUpgrade(k) || (lv && C.canUpgradeIgnoringSlot(k)) ? '' : 'disabled'}>${lv ? `<span>Upgrade</span><span>${C.TMICO || ''} ${C.dur(t - help)}</span>` : '<span>Build</span><span>Free</span>'}</button></div></div>`;
   }

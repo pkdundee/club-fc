@@ -20,9 +20,9 @@
   C.attrsOf = p => p.pos === 'GK' ? C.GKATTR : C.ATTR;
   C.calcRating = p => { const keys = Object.keys(C.attrsOf(p)), key = C.KEY[p.pos];
     const km = key.reduce((s, k) => s + p.a[k], 0) / key.length, am = keys.reduce((s, k) => s + p.a[k], 0) / keys.length; return Math.round(km * .6 + am * .4); };
-  C.RARITY = [['Common', '#94a3b8'], ['Uncommon', '#22c55e'], ['Rare', '#3b82f6'], ['Super Rare', '#a855f7'], ['Ultra Rare', '#f59e0b']];
+  C.RARITY = [['Common', '#94a3b8'], ['Uncommon', '#22c55e'], ['Pro', '#3b82f6'], ['Elite', '#a855f7'], ['Ultra', '#f59e0b']];
   C.sweeperGK = p => (p.a.crs || 40) >= (p.a.stp || 40) - 4;   // 1.15.03 (QA-350): commands the box = comes out as a sweeper when his team attacks (until keeper traits, QA-341)
-  C.KEEPER_STYLE = p => [C.sweeperGK(p) ? '🧱 Commands the box' : '🥅 Stays on the line', p.a.dis >= 50 ? '🦶 Long passer' : '🦶 Short passer'];
+  C.KEEPER_STYLE = p => [C.sweeperGK(p) ? 'Commands the box' : 'Stays on the line', p.a.dis >= 50 ? 'Long passer' : 'Short passer'];
 
   // ---------- position fit (5 = natural … 1 = out of position) ----------
   C.fit = (p, pos) => { if (p.pos === pos) return 5; if (pos === 'GK' || p.pos === 'GK') return 1; if (p.sec.includes(pos)) return Math.min(5, 4 + ((p.fitB || {})[pos] || 0));   // 1.06 (QA-70): retraining a secondary position now counts

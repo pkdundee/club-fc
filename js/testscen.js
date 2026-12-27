@@ -3,9 +3,11 @@
 (function (C) {
   const A = C.ACTS, BK = () => C.SAVE_KEY + '_testbackup', BKT = () => C.SAVE_KEY + '_testbackup_at';
   const LIST = [
+    ['st32', 'Items · crates, kit bags and vouchers (1.32)', 'HQ 25 with unopened packs, Coaching Points, Booster $, Coach XP, Choice Vouchers and speed-ups of every size, 3,000 Coins and few Coaching Points. For Missing Resources, Totals, Finish Now and the boosts on research'],
+    ['ur32', 'Ultra recruit · choose 1 of 3 (1.32)', 'HQ 25 with two Ultra recruits to choose, tired players and no Recovery Kits. The banner is on Squad'],
     ['mv30', 'Coaches’ Moves · next match ready (1.30)', 'HQ 25 with five coaches in Staff A, their Moves at Lv 10. Play the match, then read the Coaches section of the report'],
     ['l29', 'Technology Lab · craft ready (1.29)', 'The HQ 15 save with a finished Elite Tactics Tablet to collect on the Technology Lab, Kit parts of every color and the Kit Room at Lv 6, so gear stops at Lv 16'],
-    ['x25', 'Coach XP · chests to open (1.28)', 'HQ 25, with Blue, Purple and Gold Coach XP Chests, VIP items and no Coach XP. For leveling a coach with Missing Resources, the Inventory slider and the Coach packs'],
+    ['x25', 'Coach XP · chests to open (1.28)', 'HQ 25, with Pro, Elite and Ultra Coach XP, VIP items and no Coach XP. For leveling a coach with Missing Resources, the Inventory slider and the Coach packs'],
     ['x20', 'Research · above the Lab (1.28)', 'HQ 20 with the Performance Lab at Lv 14 and team research already past what it allows. Finished research keeps counting; the next step asks for a higher Lab'],
     ['s1', 'S1 Pre-season ready', 'Season 1 Pre-season: every task done except the 5 friendlies. 22 players, a full XI. For the 1.05.01 Tactics checks'],
     ['s2', 'S2 Last match, 1st', 'Season 1, last league matchday, top of the table. Play it for the National Championship'],
@@ -191,6 +193,8 @@
     s2: () => inSeason(S => { S.teams[0].rating = 60; }, S => S.R),
     s3: () => inSeason(third, S => S.R, C.TIER_GATE[4]),   // the play-off is only played with the HQ level for the tier above (otherwise a walkover)
     es1: () => inSeason(third, S => S.R - 1, C.TIER_GATE[4]), es2: () => postSave(1), es3: () => postSave(3), es4: () => postSave(5), es5: () => postSave(8),
+    st32: () => { const car = levelSave(25), I = C.meta().inv; Object.assign(I, { crp1: 1, crp2: 4, crp3: 84, crp4: 265, crb2: 6, crb3: 12, crb4: 2, crc2: 3, crc4: 2, xpc1: 9, xpc2: 14, xpc3: 40, sp5: 20, sp60: 12, sp180: 5, sp480: 3, spb60: 6, spr60: 6, spt60: 4 }); ['rpk1', 'rpk4', 'bpk3', 'wk_rec', 'wk_med'].forEach(id => { const w = C.WEEKLY.find(x => x.id === id); if (w) C.packToInv(id, w); }); C.acct().gold = 3000; car.cp = 120; C.vipTime(3); C.save(); return car; },
+    ur32: () => { const car = levelSave(25); car.items = Object.assign({}, car.items, { rareRecruit: 2, kit: 0 }); C.meta().inv.kit = 0; car.squad.slice(0, 6).forEach((p, i) => p.energy = 45 + i * 7); C.acct().gold = 300; C.save(); return car; },
     tr31: () => { const car = levelSave(10); C.vipTime(3); car.squad.filter(p => !p.inj && p.year < 4).slice(0, 5).forEach(p => C.startPlan(p.id, Object.keys(C.attrsOf(p))[1])); C.save(); return car; },
     s4: () => inSeason(S => { S.teams[0].rating = 25; }, () => 6)
   };
@@ -211,7 +215,7 @@
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
   // Switching never copies progress between variants, and the foundation save is never changed by a variant.
-  const VKEY = 'clubfc_v131_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
+  const VKEY = C.SAVE_BASE + '_variant', START = () => C.SAVE_BASE + '__start', STARTAT = () => C.SAVE_BASE + '__start_at', vkey = id => id === 'foundation' ? C.SAVE_BASE : C.SAVE_BASE + '__' + id;
   function variantsHTML() { const V = C.VARIANTS, at = +get(STARTAT()) || 0, cur = C.VARIANT;
     return `<h3 class="jh">Variants</h3><div class="card" style="font-size:13px;font-weight:700">Playing: <b>${C.esc(V[cur].name)}</b>. Each variant has its own save, started from the same start point, so nothing earned in one reaches another. The Foundation save is never changed by a variant.</div>
       <div class="card" style="font-size:13px"><b>Start point:</b> ${at ? new Date(at).toLocaleString() : 'not set: a variant with no save starts from a copy of the save you are playing when you switch'}<br>

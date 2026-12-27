@@ -35,7 +35,7 @@
   C.playerFocusHTML = (p, o = {}) => { const v = C.playerVoice ? C.playerVoice(p) : { line: '', f: [] }, ss = p.ss || {}, avg = ss.apps && ss.rs ? (ss.rs / ss.apps).toFixed(1) : '–';
     const mood = p.morale >= 75 ? 'pfok' : p.morale >= 45 ? 'pfwarn' : 'pfbad', why = (v.f || []).filter(x => x[1] < 0).map(x => x[0])[0] || (v.f || []).filter(x => x[1] > 0).map(x => x[0])[0] || '';
     return `${C.pfHead(p, o.pos, yr(p.year))}
-      <div class="pfgrid"><button class="fr131 ${p.energy < 50 ? 'bad' : p.energy < 70 ? 'low' : ''}" data-act="kituse13" data-v="${p.id}"><small>${p.energy < 70 ? 'Tired' : 'Freshness'}</small><b>${C.kDrop ? C.kDrop(15) : ""} ${Math.round(p.energy)}% ›</b></button><div><small>Health</small>${healthTxt(p)}</div>
+      <div class="pfgrid"><button class="fr131 ${p.energy < 50 ? 'bad' : p.energy < 70 ? 'low' : ''}" data-act="kituse13" data-v="${p.id}"><small>${p.energy < 70 ? 'Tired' : 'Freshness'}</small><b>${C.kDrop ? C.kDrop(15) : ""} ${Math.round(p.energy)}%</b>${C.kitDot132(p)}</button><div><small>Health</small>${healthTxt(p)}</div>
         <div><small>Morale</small><b class="${mood}">${C.kMorale ? C.kMorale(p.morale, 16) : ''} ${Math.round(p.morale)}</b>${why ? `<em>${C.esc(why)}</em>` : ''}</div><div><small>This season</small><b>${ss.apps || 0} apps · ⭐ ${avg}</b><em>${ss.mins || 0} min · ${ss.g || 0} goals · ${ss.a || 0} assists</em></div></div>
       ${v.line ? `<p class="pfv">“${C.esc(v.line)}”</p>` : ''}`; };
   // this match so far (for Substitutions and the Plan)
@@ -72,7 +72,7 @@
       <h3 class="jh">Currencies · Program Power</h3><div class="res" style="display:flex;gap:6px;align-items:center">${C.kCash(22)}${C.kCP(22)}${C.kCoin(22)}${C.kPow(24)}</div>
       <h3 class="jh">List row (your row pinned)</h3><div class="lrow"><span>🏟</span><span class="lt"><b>Row title</b><small>A line under it</small></span><button class="btn sm2 go">Go</button></div>
       <h3 class="jh">Celebration</h3><button class="btn go" data-act="uikitcel">Show it</button></div>`; }); };
-  A.uikitcel = () => C.celebrate({ spb5: 2, cash: 1500, gold: 40 }, 'A total of 3 rewards were claimed');
+  A.uikitcel = () => C.celebrate({ sp5: 2, cash: 1500, gold: 40 }, 'A total of 3 rewards were claimed');
 
   // ---------- QA-144: the coach's line, with any text (used for the live read in a match) ----------
   C.adviceLine = line => { const c = C.onStaff().find(x => x.spec === 'tac') || C.onStaff().find(x => x.spec === 'gen') || C.onStaff()[0]; if (!c || !line) return '';
@@ -99,7 +99,7 @@
   C.kDrop = (s = 20) => flatB('#06b6d4', '#0e7490', `<path d="M12 4.5c3 3.8 5.2 6.6 5.2 9.4a5.2 5.2 0 0 1-10.4 0c0-2.8 2.2-5.6 5.2-9.4z" fill="#fff"/>`, true, s);
 
   // ---------- QA-148: the approved v3.3 tiles for every reward and cost ----------
-  const RNAME = { gold: 'Coins', cash: 'Booster $', cp: 'Coaching Points', pts: 'Points', manual: 'Coaching manual', credits: 'Clinic Credits', kit: 'Recovery kit', books: 'Trait Book', tokens: 'Number Change', rare: 'Rare recruit', coach: 'Rare coach', badge: 'Coaching Badge', crate: 'Booster crate ($5K)', gear: 'Gear' };
+  const RNAME = { gold: 'Coins', cash: 'Booster $', cp: 'Coaching Points', pts: 'Points', manual: 'Coaching manual', credits: 'Clinic Credits', kit: 'Recovery kit', books: 'Trait Book', tokens: 'Number Change', rare: 'Ultra recruit', coach: 'Pro coach', badge: 'Coaching Badge', crate: 'Booster $ ($5K)', gear: 'Gear' };
   C.rewardName = k => (C.XN && C.XN[k] && C.XN[k][1]) || RNAME[k] || k;
   const star = () => `<path d="M50 14l10.6 22 24 3-17.6 16.4 4.6 23.8L50 67.6 28.4 79.2 33 55.4 15.4 39l24-3z" fill="#fde047" stroke="#b45309" stroke-width="4" stroke-linejoin="round"/>`;
   const coachArt = () => `<circle cx="50" cy="38" r="15" fill="#fde68a" stroke="#92400e" stroke-width="3"/><path d="M24 82c2-17 12-26 26-26s24 9 26 26z" fill="#60a5fa" stroke="#1e3a8a" stroke-width="3"/><path d="M33 30c4-10 30-10 34 0" fill="#2563eb" stroke="#1e3a8a" stroke-width="3"/>`;

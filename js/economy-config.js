@@ -50,12 +50,13 @@ window.CFC.ECON = {
 // (save key + '__' + id), so nothing earned in one variant reaches another, and the foundation save is never touched. Every variant starts
 // from the same shared start point (Settings → Test scenarios → Variants). 1.11 has no design variants: only a no-change Sandbox for checking the switch.
 (function (C) {
+  // the key is state.js's SAVE_BASE + '_variant' (this file loads first): change both together
   C.VARIANTS = {
     foundation: { name: 'Foundation', desc: 'The 1.11 Foundation build as approved', econ: {} },
     sandbox: { name: 'Sandbox (no changes)', desc: 'Identical to the foundation, on its own save: for checking that variants stay separate', econ: {} },
     hpitch: { name: 'Horizontal match view', desc: 'QA-278 (1.14): the live match pitch drawn sideways, your team attacking left to right. A test to compare with the upright pitch, not a replacement', econ: {}, hpitch: true }
   };
-  let id = 'foundation'; try { id = localStorage.getItem('clubfc_v130_variant') || 'foundation'; } catch (e) { }
+  let id = 'foundation'; try { id = localStorage.getItem('clubfc_v132_variant') || 'foundation'; } catch (e) { }
   if (!C.VARIANTS[id]) id = 'foundation';
   C.VARIANT = id;
   const merge = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); else a[k] = b[k]; } return a; };

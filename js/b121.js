@@ -129,8 +129,8 @@
     return out; };
 
   // ================= items: Coach XP, skill books, Recruit tickets, Hexes, Kit parts =================
-  const NAMES = { cxp: ['📗', 'Coach XP'], sbk: ['📕', 'Skill books'], rtk: ['🎟', 'Hiring tickets'], hexU: ['⬢', 'Ultra Hexes'], hexE: ['⬢', 'Elite Hexes'], hexP: ['⬢', 'Pro Hexes'], kitp: ['🔩', 'Grey Kit parts'], kitp1: ['🔩', 'Green Kit parts'], kitp2: ['🔩', 'Blue Kit parts'], kitp3: ['🔩', 'Purple Kit parts'], kitp4: ['🔩', 'Gold Kit parts'],
-    xpc1: ['', 'Blue Coach XP Chests'], xpc2: ['', 'Purple Coach XP Chests'], xpc3: ['', 'Gold Coach XP Chests'], vpi1: ['', 'Green VIP items'], vpi2: ['', 'Blue VIP items'], vpi3: ['', 'Purple VIP items'], vpi4: ['', 'Gold VIP items'] };   // 1.28
+  const NAMES = { cxp: ['📗', 'Coach XP'], sbk: ['📕', 'Skill books'], rtk: ['🎟', 'Hiring tickets'], hexU: ['⬢', 'Ultra Hexes'], hexE: ['⬢', 'Elite Hexes'], hexP: ['⬢', 'Pro Hexes'], kitp: ['🔩', 'Common Kit parts'], kitp1: ['🔩', 'Uncommon Kit parts'], kitp2: ['🔩', 'Pro Kit parts'], kitp3: ['🔩', 'Elite Kit parts'], kitp4: ['🔩', 'Ultra Kit parts'],
+    xpc1: ['', 'Pro XP'], xpc2: ['', 'Elite XP'], xpc3: ['', 'Ultra XP'], vpi1: ['', 'Uncommon VIP items'], vpi2: ['', 'Pro VIP items'], vpi3: ['', 'Elite VIP items'], vpi4: ['', 'Ultra VIP items'] };   // 1.28
   const isMine = k => !!NAMES[k] || /^hx_/.test(k);
   const nameOf = k => NAMES[k] ? NAMES[k][1] : /^hx_/.test(k) ? `Coach ${BY[k.slice(3)] ? BY[k.slice(3)].sur : '?'} Hexes` : k;
   // the old coach items become the new ones (scope §6, §8). Rates shown in the What's new mail.
@@ -231,7 +231,7 @@
   // a new career starts with Ray / Rae only (scope §1)
   C.openFirstCoach = then => { const S = st(); S.list = [mkCoach('sullivan', { level: 5 })]; S.on = ['ray']; S.market = []; H().mig = { at: C.now(), got: {} }; H().m122 = 1; C.save(); if (then) then(); };
   C.refreshMarket = () => { }; C.search = () => 'gone'; C.hire = () => false;
-  C.staffAfterMatch = win => { const n = win > 0 ? 2 : 1; inv().xpc1 = num('xpc1') + n; C.save(); return [`+${n} Blue Coach XP Chest${n > 1 ? 's' : ''}`]; };   // 1.28
+  C.staffAfterMatch = win => { const n = win > 0 ? 2 : 1; inv().xpc1 = num('xpc1') + n; C.save(); return [`+${n} Pro XP`]; };   // 1.28
   C.hireTestCoach = spec => { const r = R.find(x => x.spec === spec && !ownC(x.k)) || R.find(x => !ownC(x.k)); if (!r) return null; const c = mkCoach(r.k, { level: 20 }); const S = st(); S.list.push(c); if (S.on.length < C.staffSlots()) S.on.push(c.id); C.save(); return c; };
 
   // ================= growth actions =================
@@ -290,7 +290,7 @@
   SCHED.filter(x => x[1]).forEach(([k]) => { const r = BY[k];
     C.PACKS['cb_' + k] = { name: `Coach ${r.sur} "${r.nick}"`, icon: '🧢', price: '$4.99', r: { ['hx_' + k]: 10, gold: 500 }, coach: k };
     C.PACKS['cs_' + k] = { name: `Coach ${r.sur} "${r.nick}" + 2 stars`, icon: '🧢', price: '$19.99', r: { ['hx_' + k]: 100, gold: 2000, xpc3: 60, sbk: 30000 }, coach: k }; });
-  const oBuy = C.buyPack; C.buyPack = id => { const P = C.PACKS[id]; if (P && P.coach) { H().buys[P.coach] = 1; C.giveReward(P.r); if (C.mail) C.mail('purchases', '🧾', `Purchase: ${P.name} ${P.price}`, 'Everything is in your Inventory.<br><small>Test store: nothing was charged.</small>', null); C.save(); return true; } return oBuy(id); };
+  const oBuy = C.buyPack; C.buyPack = id => { const P = C.PACKS[id]; if (P && P.coach) { if (/^cs_/.test(id)) { if (C.csGot132(P.coach)) return 'owned'; (H().cs132 = H().cs132 || {})[P.coach] = 1; } H().buys[P.coach] = 1; C.giveReward(P.r); if (C.mail) C.mail('purchases', '🧾', `Purchase: ${P.name} ${P.price}`, 'Everything is in your Inventory.<br><small>Test store: nothing was charged.</small>', null); C.save(); return true; } return oBuy(id); };
 
   // ================= rewards (COACH_ECONOMY §4): HQ tasks, named Hexes, the daily login gift =================
   for (const n in CO.hq) { const t = C.MAIN.find(x => x[0] === 'hq' + n); if (!t) continue; const nm = CO.named[n]; t[4] = Object.assign({}, t[4], C.hqTask28(+n, CO.hq[n]), nm ? Object.fromEntries(nm.map(k => ['hx_' + k, 10])) : {}); }
@@ -346,7 +346,7 @@
           <div class="srow"><span>Special (4★)</span><b>${esc(r.sk[2])}</b></div><p class="note" style="margin:2px 0 8px">${esc(C.SKINFO[r.sk[2]] || r.desc)}</p>
           <div class="srow"><span>${C.ownHexSVG(k, 26)} Coach ${esc(r.sur)} Hexes</span><b>${have(h, 10)}</b></div><div class="hbar"><i style="width:${Math.min(100, h * 10)}%;background:var(--school2)"></i></div>
           <p class="note" style="margin:8px 0 0">10 Hexes hire this coach. ${how}</p></div>
-        ${r.rar === 'Ultra' && s && s[1] && d >= s[1] ? `<div class="packs121">${packBtn('cb_' + k)}${packBtn('cs_' + k)}</div>` : ''}`; }); };
+        ${r.rar === 'Ultra' && s && s[1] && d >= s[1] ? `<div class="packs121">${ownC(k) ? '' : packBtn('cb_' + k)}${C.csGot132(k) ? '' : packBtn('cs_' + k)}</div>` : ''}`; }); };
   A.cgone = v => C.openCoachOne(v);
   const packBtn = id => { const P = C.PACKS[id]; return `<button class="pk121" data-act="buypack" data-v="${id}"><b>${esc(P.name)}</b><small>${C.rwText(P.r)}</small><em>${P.price}</em></button>`; };
 
@@ -430,12 +430,14 @@
     C.ui.open(title, () => `<div class="na122">${txt ? `<p>${txt}</p>` : ''}${rows.filter(Boolean).map(([n, d, go]) => `<div class="lr122"><span>${n}<small>${d}</small></span><button class="btn blu122" data-act="nago" data-v="${go}">Go</button></div>`).join('')}</div>`, { popup: true }); };
   A.rtickets = () => C.notAvail122('', 'rtk', 'Get tickets');
   A.nago = v => { C.ui.closeAll(); if (v === 'recruit') C.openRecruit121(); else if (v === 'event') C.openEvents('event'); else if (v === 'gift') C.openMissions('daily'); else if (v === 'main') C.openMissions('main'); else C.openStoreAt(v === 'boost' ? 'boost' : 'items'); };
-  A.rrates = () => C.ui.open('Hiring rates', () => `<div class="na122">${[['Ultra coach’s Hex', 2], ['Elite coach’s Hexes', 8], ['Pro coach’s Hexes', 12], ['Ultra Hex, any Ultra', 1], ['Elite Hex, any Elite', 5], ['Pro Hexes, any Pro', 10], ['Coach XP Chests', 40], ['Skill books', 15], ['Kit parts', 7]].map(([n, p]) => `<div class="lr122"><span>${n}</span><b>${p}%</b></div>`).join('')}
+  A.rrates = () => C.ui.open('Hiring rates', () => `<div class="na122">${[['Ultra coach’s Hex', 2], ['Elite coach’s Hexes', 8], ['Pro coach’s Hexes', 12], ['Ultra Hex, any Ultra', 1], ['Elite Hex, any Elite', 5], ['Pro Hexes, any Pro', 10], ['Coach XP', 40], ['Skill books', 15], ['Kit parts', 7]].map(([n, p]) => `<div class="lr122"><span>${n}</span><b>${p}%</b></div>`).join('')}
     <p>The newest Ultras get half of the Ultra chance. Hire ×10 always includes an Elite item or better. The first 50 hires give Coach Grant; after that, every 100 give 10 Hexes of one Ultra coach, enough to hire them. If you already have that coach, the Hexes go toward their stars. Ultras you can hire now: ${inDrop().map(k => esc(BY[k].sur)).join(', ')}.</p></div>`, { popup: true });
   // the Ultras on sale: the Store's Deals tab and each coach's own page
   C.coachDeals122 = () => { const L = onSale().slice().sort((a, b) => b[1] - a[1]).slice(0, 2); if (!L.length) return ''; const r2 = L.map(([k]) => BY[k]);
     const nh = p => C.bare28(C.PACKS[p].r) + C.vipTiles28(C.PACKS[p].price);   // 1.28: what's inside, in one row; the $4.99 coach leaves once you own them
-    return `<h3 class="jh">Ultra coaches</h3>${r2.flatMap(r => [['cs_', '+ 2 stars', ownC(r.k) ? 'Hexes for their next stars' : 'Joins your staff with 2 stars'], ...(ownC(r.k) ? [] : [['cb_', '', 'Joins your staff']])].map(([p, t, d]) => `<div class="dl122"><img src="${img(r.k, 'p')}" alt="" data-act="cgone" data-v="${r.k}"><div><b>Coach ${esc(r.sur)} ${t}</b>${d}<span class="tl28">${nh(p + r.k)}</span></div>${C.pill(C.PACKS[p + r.k].price, 'buypack', p + r.k)}</div>`)).join('')}`; };
+    const row = r2.flatMap(r => [...(C.csGot132(r.k) ? [] : [['cs_', '+ 2 stars', ownC(r.k) ? 'Hexes for their next stars' : 'Joins your staff with 2 stars']]), ...(ownC(r.k) ? [] : [['cb_', '', 'Joins your staff']])].map(([p, t, d]) => `<div class="dl122"><img src="${img(r.k, 'p')}" alt="" data-act="cgone" data-v="${r.k}"><div><b>Coach ${esc(r.sur)} ${t}</b>${d}<span class="tl28">${nh(p + r.k)}</span></div>${C.pill(C.PACKS[p + r.k].price, 'buypack', p + r.k)}</div>`)).join(''); return row ? `<h3 class="jh">Ultra coaches</h3>${row}` : ''; };
+  // 1.32 (item 5): each Ultra coach's $19.99 pack once, ever; a purchase made before 1.32 is found from its receipt
+  C.csGot132 = k => { const h = H(); if (!h.cs132) { h.cs132 = {}; (C.meta().inbox || []).forEach(x => { const m = /^Purchase: (Coach .*) \+ 2 stars/.exec(x.title || x.t || ''); if (m) Object.keys(BY).forEach(q => { if (C.PACKS['cs_' + q] && C.PACKS['cs_' + q].name.startsWith(m[1])) h.cs132[q] = 1; }); }); } return !!h.cs132[k]; };
 
   // ---------- duty on Squad → Tactics (FEEDBACK 344) ----------
   const oOpen = C.ui.open; C.ui.open = (t, f, o) => { if (t === 'Tactics' && typeof f === 'function') { const g = f; f = (...a) => g(...a).replace(/^(<div class="tac2">(?:<div class="fit25">)?)/, `$1<div class="tacduty121"><b>Staff A</b>${duty()}<small>⚡ ${C.squadPower('A').toLocaleString()}</small></div>`); } return oOpen(t, f, o); };

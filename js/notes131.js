@@ -41,7 +41,7 @@
     return `<div class="m8 mx131">${show ? `<div class="c8 rw8"><button class="nm9 rw8" data-act="streakinfo">${I.streak(30)}<span>Win streak: ${n}<small class="sb131">${q ? `${q} wins in a row` : `Win the next match for this`}</small></span></button><span class="tl131">${C.itemTiles(show[1])}</span>${q ? '<button class="b9 gr8" data-act="streakget131">Claim</button>' : ''}</div>` : ''}${C.piggyHTML ? C.piggyHTML() : ''}</div>`; };
 
   // ---------- Research packs on the Deals page ----------
-  const left = p => p[3] - ((M().wbuy || {})[p[0]] || 0), CC = [['#1d4ed8', '#dbeafe', '#93c5fd', '#1e3a8a'], ['#6d28d9', '#ede9fe', '#c4b5fd', '#4c1d95'], ['#b45309', '#fef3c7', '#fcd34d', '#78350f'], ['#b91c1c', '#fee2e2', '#fca5a5', '#7f1d1d']];
+  const left = p => p[3] - ((M().wbuy || {})[p[0]] || 0), CC = [['#64748b','#e2e8f0','#94a3b8','#334155'],['#2563eb','#dbeafe','#60a5fa','#1d4ed8'],['#9333ea','#f3e8ff','#b66bf2','#7e22ce'],['#f59e0b','#fff7d6','#f7b733','#b45309']];
   C.labPic131 = s => T('🔬').replace(/width="24" height="24"/, `width="${s}" height="${s}"`);
   C.rpHTML131 = () => C.level('lab') ? `<h3 class="jh" id="rps">Research packs <small class="tmrw17">new every Monday</small></h3>` + C.RPACKS131.map((p, t) => { const l = left(p); return `<div class="bp cp28 ${l ? '' : 'out'}" style="--c:${CC[t][0]};--c1:${CC[t][1]};--c2:${CC[t][2]};--t:${CC[t][3]}"><div class="art lab131">${C.labPic131(62)}</div><div class="bd"><h4>${p[1]}</h4><div class="tl">${C.bare28(p[4])}${C.vipTiles28(p[2])}</div><div class="ft"><small>${l} left of ${p[3]}</small>${l ? C.pill(p[2], 'buyweekly', p[0]) : '<button class="pill17 own" disabled><b>Sold out</b></button>'}</div></div></div>`; }).join('') : '';
 })(window.CFC);

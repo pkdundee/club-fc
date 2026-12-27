@@ -6,34 +6,34 @@
 
   // ================= campus radio: Duane (play-by-play) and Bev (stats) =================
   const L = {
-    ko: ['🎙 Duane: Welcome to {station}, campus radio! It\'s {weather} and {crowd} are in. Let\'s go!', '📊 Bev: For the record, I have prepared eleven pages of notes. We will use none of them.'],
-    goal: ['🎙 Duane: GOOOAL! {p} for {t}!', '🎙 Duane: IT\'S IN! {p}! Oh my goodness!', '🎙 Duane: {p} buries it! {t} take it {score}!', '🎙 Duane: What a finish from {p}!', '🎙 Duane: {p} finds the corner! {score}!', '🎙 Duane: Back of the net! {p} for {t}!', '🎙 Duane: Cool as you like from {p}. {score}.', '🎙 Duane: {p} SCORES! The {mascot} bench empties!'],
-    goal2: ['📊 Bev: That\'s {g} for {p} today. I\'m told that\'s good.', '📊 Bev: {a} with the assist. I\'m writing it in pen.', '📊 Bev: Historically, goals are the main way of scoring.', '📊 Bev: Shot number {s} for {t}. Persistence.'],
-    pen: ['🎙 Duane: PENALTY! The ref points to the spot!', '📊 Bev: Penalty. From eleven metres. Or twelve yards, for the boosters.'],
-    save: ['🎙 Duane: Big save from {k}!', '🎙 Duane: {p} goes for it… denied by {k}!', '📊 Bev: {k} has {sv} saves. Their gloves deserve a scholarship.'],
-    miss: ['🎙 Duane: {p} shoots… just wide!', '🎙 Duane: Oh, {p} drags it past the post!', '📊 Bev: That one is landing in the parking lot.', '🎙 Duane: Over the bar from {p}!', '🎙 Duane: {p} leans back and skies it.', '🎙 Duane: Inches wide from {p}!', '📊 Bev: {p} will want that one back.', '🎙 Duane: {p} snatches at it. Goal kick.'],
-    corner: ['🎙 Duane: Corner kick to {t}.', '🎙 Duane: {t} win a corner. Bodies into the box.', '📊 Bev: Corner number {c} for {t}.', '🎙 Duane: It\'s behind for a corner!', '🎙 Duane: Corner. The big defenders are jogging up.'],
-    throw: ['🎙 Duane: Throw-in to {t}.', '🎙 Duane: Out for a throw.', '📊 Bev: Throw-in. Underrated part of the game, I say.'],
-    goalkick: ['🎙 Duane: Goal kick.', '🎙 Duane: Goal kick, {t} will restart.'],
-    foul: ['🎙 Duane: Free kick! {o} brings down {p}.', '🎙 Duane: Whistle. {o} was late on {p}.', '🎙 Duane: Foul by {o}. Free kick to {t}.', '📊 Bev: That\'s foul number {f} for {ot}.', '🎙 Duane: {p} goes down under the challenge from {o}. Free kick.'],
-    tackle: ['🎙 Duane: Great tackle from {p}!', '🎙 Duane: {p} wins it back!', '🎙 Duane: Strong in the challenge, {p}.', '🎙 Duane: {p} nicks it off {o}!', '📊 Bev: {o} dispossessed. {p} had that planned.'],
-    loose: ['🎙 Duane: Heavy touch from {p}, and {o} pounces!', '🎙 Duane: {p} can\'t control it. {o} takes it away.', '📊 Bev: That first touch from {p}. We\'ll work on it Tuesday.', '🎙 Duane: Loose ball, and {o} is first to it.'],
-    int: ['🎙 Duane: Read it well, {p} intercepts.', '🎙 Duane: Cut out by {p}!', '🎙 Duane: {p} steps in and steals it.'],
-    shape: ['📊 Bev: {t} change shape: {form} now.', '🎙 Duane: {t} reorganize into a {form}.'],
-    block: ['🎙 Duane: Blocked! Great body on the line from {o}!', '📊 Bev: {o} with the block. Selfless. Possibly painful.'],
-    yellow: ['🎙 Duane: Yellow card for {p}! That means a spell off the field.', '📊 Bev: College rule: a yellow sends you off for a while. Like a sin bin, but with more paperwork.'],
-    red: ['🎙 Duane: RED CARD! {p} is OFF! The crowd can\'t believe it!', '🎙 Duane: Straight red! {p} has to go. {t} are down to ten!', '🎙 Duane: That\'s a second yellow, and {p} is off! Big moment!'],
-    red2: ['📊 Bev: {t} down to ten. Mathematically, that\'s one fewer.', '📊 Bev: Ten men for {t}. The coach has a decision to make.', '📊 Bev: Every {t} player now has an extra yard to cover.'],
-    back: ['🎙 Duane: {p} is back on after the yellow.'],
-    injury: ['🎙 Duane: Oh no, {p} is down and that looks sore.', '📊 Bev: The trainer is jogging on. Respect the jog.'],
-    knock: ['🎙 Duane: {p} takes a knock but plays on.'],
-    sub: ['🎙 Duane: Change for {t}: {p} on, {o} off.', '📊 Bev: Fresh legs. {p} has been stretching since kick-off.'],
-    claim: ['🎙 Duane: {k} comes and claims it. Confident!'],
-    clear: ['🎙 Duane: Headed clear by {p}.', '🎙 Duane: {p} rises and heads it away. Cleared!', '📊 Bev: {p} wins it in the air. That\'s the job description.', '🎙 Duane: Hacked away by {p}!'],   // 1.15.03 (QA-351)
-    offside: ['🎙 Duane: Flag\'s up! {p} was offside.', '📊 Bev: Offside. The assistant referee has been waiting all half for that.', '🎙 Duane: {p} went too early. Offside.'],
-    ht: ['🎙 Duane: That\'s half-time! {score}.', '📊 Bev: Halftime. The pep band has been warming up for this.'],
-    ft: ['🎙 Duane: FULL TIME! {score}!', '📊 Bev: And that\'s the ball game. I\'ll have the stats sheet out by Tuesday.'],
-    fill: ['📊 Bev: Possession {poss}%-{poss2}%. I counted. By hand.', '📊 Bev: {sh1} shots to {sh2}. Neither team is shy.', '🎙 Duane: Listen to this {crowdword} crowd!', '📊 Bev: The {mascot} are the {t} mascot. I asked.', '🎙 Duane: The {mascot} faithful are on their feet!', '📊 Bev: Fun fact: this pitch is roughly regulation size.', '🎙 Duane: Patient build-up here…', '📊 Bev: Weather update: still {weathershort}.', '🎙 Duane: Hold on to your foam fingers, folks!', '📊 Bev: {local} local players in the line-up. Their families brought cowbells.']
+    ko: ['Duane: Welcome to {station}, campus radio! It\'s {weather} and {crowd} are in. Let\'s go!', 'Bev: For the record, I have prepared eleven pages of notes. We will use none of them.'],
+    goal: ['Duane: GOOOAL! {p} for {t}!', 'Duane: IT\'S IN! {p}! Oh my goodness!', 'Duane: {p} buries it! {t} take it {score}!', 'Duane: What a finish from {p}!', 'Duane: {p} finds the corner! {score}!', 'Duane: Back of the net! {p} for {t}!', 'Duane: Cool as you like from {p}. {score}.', 'Duane: {p} SCORES! The {mascot} bench empties!'],
+    goal2: ['Bev: That\'s {g} for {p} today. I\'m told that\'s good.', 'Bev: {a} with the assist. I\'m writing it in pen.', 'Bev: Historically, goals are the main way of scoring.', 'Bev: Shot number {s} for {t}. Persistence.'],
+    pen: ['Duane: PENALTY! The ref points to the spot!', 'Bev: Penalty. From eleven metres. Or twelve yards, for the boosters.'],
+    save: ['Duane: Big save from {k}!', 'Duane: {p} goes for it… denied by {k}!', 'Bev: {k} has {sv} saves. Their gloves deserve a scholarship.'],
+    miss: ['Duane: {p} shoots… just wide!', 'Duane: Oh, {p} drags it past the post!', 'Bev: That one is landing in the parking lot.', 'Duane: Over the bar from {p}!', 'Duane: {p} leans back and skies it.', 'Duane: Inches wide from {p}!', 'Bev: {p} will want that one back.', 'Duane: {p} snatches at it. Goal kick.'],
+    corner: ['Duane: Corner kick to {t}.', 'Duane: {t} win a corner. Bodies into the box.', 'Bev: Corner number {c} for {t}.', 'Duane: It\'s behind for a corner!', 'Duane: Corner. The big defenders are jogging up.'],
+    throw: ['Duane: Throw-in to {t}.', 'Duane: Out for a throw.', 'Bev: Throw-in. Underrated part of the game, I say.'],
+    goalkick: ['Duane: Goal kick.', 'Duane: Goal kick, {t} will restart.'],
+    foul: ['Duane: Free kick! {o} brings down {p}.', 'Duane: Whistle. {o} was late on {p}.', 'Duane: Foul by {o}. Free kick to {t}.', 'Bev: That\'s foul number {f} for {ot}.', 'Duane: {p} goes down under the challenge from {o}. Free kick.'],
+    tackle: ['Duane: Great tackle from {p}!', 'Duane: {p} wins it back!', 'Duane: Strong in the challenge, {p}.', 'Duane: {p} nicks it off {o}!', 'Bev: {o} dispossessed. {p} had that planned.'],
+    loose: ['Duane: Heavy touch from {p}, and {o} pounces!', 'Duane: {p} can\'t control it. {o} takes it away.', 'Bev: That first touch from {p}. We\'ll work on it Tuesday.', 'Duane: Loose ball, and {o} is first to it.'],
+    int: ['Duane: Read it well, {p} intercepts.', 'Duane: Cut out by {p}!', 'Duane: {p} steps in and steals it.'],
+    shape: ['Bev: {t} change shape: {form} now.', 'Duane: {t} reorganize into a {form}.'],
+    block: ['Duane: Blocked! Great body on the line from {o}!', 'Bev: {o} with the block. Selfless. Possibly painful.'],
+    yellow: ['Duane: Yellow card for {p}! That means a spell off the field.', 'Bev: College rule: a yellow sends you off for a while. Like a sin bin, but with more paperwork.'],
+    red: ['Duane: RED CARD! {p} is OFF! The crowd can\'t believe it!', 'Duane: Straight red! {p} has to go. {t} are down to ten!', 'Duane: That\'s a second yellow, and {p} is off! Big moment!'],
+    red2: ['Bev: {t} down to ten. Mathematically, that\'s one fewer.', 'Bev: Ten men for {t}. The coach has a decision to make.', 'Bev: Every {t} player now has an extra yard to cover.'],
+    back: ['Duane: {p} is back on after the yellow.'],
+    injury: ['Duane: Oh no, {p} is down and that looks sore.', 'Bev: The trainer is jogging on. Respect the jog.'],
+    knock: ['Duane: {p} takes a knock but plays on.'],
+    sub: ['Duane: Change for {t}: {p} on, {o} off.', 'Bev: Fresh legs. {p} has been stretching since kick-off.'],
+    claim: ['Duane: {k} comes and claims it. Confident!'],
+    clear: ['Duane: Headed clear by {p}.', 'Duane: {p} rises and heads it away. Cleared!', 'Bev: {p} wins it in the air. That\'s the job description.', 'Duane: Hacked away by {p}!'],   // 1.15.03 (QA-351)
+    offside: ['Duane: Flag\'s up! {p} was offside.', 'Bev: Offside. The assistant referee has been waiting all half for that.', 'Duane: {p} went too early. Offside.'],
+    ht: ['Duane: That\'s half-time! {score}.', 'Bev: Halftime. The pep band has been warming up for this.'],
+    ft: ['Duane: FULL TIME! {score}!', 'Bev: And that\'s the ball game. I\'ll have the stats sheet out by Tuesday.'],
+    fill: ['Bev: Possession {poss}%-{poss2}%. I counted. By hand.', 'Bev: {sh1} shots to {sh2}. Neither team is shy.', 'Duane: Listen to this {crowdword} crowd!', 'Bev: The {mascot} are the {t} mascot. I asked.', 'Duane: The {mascot} faithful are on their feet!', 'Bev: Fun fact: this pitch is roughly regulation size.', 'Duane: Patient build-up here…', 'Bev: Weather update: still {weathershort}.', 'Duane: Hold on to your foam fingers, folks!', 'Bev: {local} local players in the line-up. Their families brought cowbells.']
   };
   const pick = a => a[Math.floor(Math.random() * a.length)];
   function line(type, e) {
@@ -559,7 +559,7 @@
     host().innerHTML = `<div class="pre so"><div class="prehd"><small>PENALTIES · ${m.score[0]}–${m.score[1]} after full time</small>
       <div class="sorow"><b>${C.esc(T[0].short || T[0].name)}</b><span class="sodots">${dots(0)}</span><em>${SO.p[0]}</em></div>
       <div class="sorow"><b>${C.esc(T[1].short || T[1].name)}</b><span class="sodots">${dots(1)}</span><em>${SO.p[1]}</em></div>
-      <div class="soline">${SO.line || (SO.started ? '' : '🎙 Duane: It all comes down to penalties! Pick your takers, Coach.')}</div></div>
+      <div class="soline">${SO.line || (SO.started ? '' : 'Duane: It all comes down to penalties! Pick your takers, Coach.')}</div></div>
       ${SO.done ? `<div class="so131 ${SO.p[M.my] > SO.p[1 - M.my] ? 'w' : 'l'}">${SO.p[M.my] > SO.p[1 - M.my] ? 'You win ' : 'You lose '}${SO.p[M.my]}–${SO.p[1 - M.my]} on penalties</div><button class="btn full pri kick" data-act="sofin">Continue</button>`
       : SO.started ? `<div class="prebtns"><button class="btn sec2" data-act="sofast">${SO.fast ? '1×' : '⏩ Fast'}</button><button class="btn sec2" data-act="soquick">⏭ Quick result</button></div>`
       : `<h4 class="jh">Your takers (in order; the first 5, then sudden death)</h4><div class="card sotks">${list}</div>

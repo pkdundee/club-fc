@@ -10,7 +10,7 @@
   C.lo = lo;
 
   // ---------- rewards: Coins are account-wide; everything else goes to the career you're playing ----------
-  const NAMES = { gold: ['<i class="coin"></i>', 'Coins'], cash: ['<i class="cashi"></i>', 'Booster $'], cp: ['<i class="cpi"></i>', 'Coaching Points'], manual: ['📗', 'Coaching manuals'], credits: ['🎫', 'Clinic Credits'], kit: ['🧴', 'Recovery kits'], books: ['📕', 'Trait Books'], tokens: ['<i class="numi131"></i>', 'Number Changes'], rare: ['🎁', 'Rare recruit'], coach: ['🧑‍🏫', 'Rare coach'] };
+  const NAMES = { gold: ['<i class="coin"></i>', 'Coins'], cash: ['<i class="cashi"></i>', 'Booster $'], cp: ['<i class="cpi"></i>', 'Coaching Points'], manual: ['📗', 'Coaching manuals'], credits: ['🎫', 'Clinic Credits'], kit: ['🧴', 'Recovery kits'], books: ['📕', 'Trait Books'], tokens: ['<i class="numi131"></i>', 'Number Changes'], rare: ['🎁', 'Ultra recruit'], coach: ['🧑‍🏫', 'Pro coach'] };
   C.rwText = r => Object.keys(r).map(k => `${NAMES[k][0]} ${k === 'cash' ? C.full(r[k]) : r[k] > 1 || !['rare', 'coach'].includes(k) ? r[k] : ''}`.trim()).join(' · ');
   C.giveReward = r => { const car = C.car(), S = car && C.staffState();
     for (const k in r) { const v = r[k];
@@ -45,7 +45,7 @@
   // ---------- Season Pass (real 30-day clock) ----------
   const PASS_TIERS = 30, PASS_XP = 300;
   // 1.12: the free track also pays Building and Research speed-ups for your Coaches' Office level (rewards-config.js passB / passR)
-  const FREE = i => Object.assign({}, [{ gold: 20 }, { cash: 4000 }, { manual: 1 }, { cp: 40 }, { credits: 8 }][i % 5], C.rwByHQ ? C.rwByHQ('passB') : {}, C.rwByHQ ? C.rwByHQ('passR') : {}), PREM = i => (i + 1) % 10 === 0 ? { coach: 1, gold: 150 } : (i + 1) % 5 === 0 ? { books: 2, gold: 60 } : [{ gold: 40 }, { manual: 2 }, { credits: 15 }, { cash: 8000 }][i % 4];
+  const FREE = i => C.addR([{ gold: 20 }, { cash: 4000 }, { manual: 1 }, { cp: 40 }, { credits: 8 }][i % 5], C.rwByHQ ? C.rwByHQ('passB') : {}, C.rwByHQ ? C.rwByHQ('passR') : {}), PREM = i => (i + 1) % 10 === 0 ? { coach: 1, gold: 150 } : (i + 1) % 5 === 0 ? { books: 2, gold: 60 } : [{ gold: 40 }, { manual: 2 }, { credits: 15 }, { cash: 8000 }][i % 4];
   C.PASS = { tiers: PASS_TIERS, free: FREE, prem: PREM };
   function passCheck() { const P = lo().pass; if (C.now() - P.start > 30 * D) { Object.assign(P, { start: C.now(), xp: 0, prem: false, f: [], p: [] }); } return P; }
   C.pass = passCheck;
@@ -79,8 +79,8 @@
     bp2: { name: 'Builder Pack II', icon: '🔨', price: '$9.99', queue: 2, r: { gold: 500, spb180: 2, spb480: 1, crb3: 2, crc2: 1 } },
     bp3: { name: 'Builder Pack III', icon: '🔨', price: '$19.99', queue: 3, r: { gold: 1000, spb180: 2, spb480: 2, crb4: 2 } },
     // 1.03 test-store Booster Crates, so extra builders can be tested with bought Booster $ (prices PROVISIONAL, about 2x their Coin value)
-    crR: { name: 'Rare Booster Crate', icon: '📦', price: '$0.99', r: { crb2: 1 } }, crE: { name: 'Epic Booster Crate', icon: '📦', price: '$1.99', r: { crb3: 1 } },
-    crL: { name: 'Legendary Booster Crate', icon: '📦', price: '$4.99', r: { crb4: 1 } }
+    crE: { name: 'Elite Booster $', icon: '📦', price: '$0.99', r: { crb3: 1 } }, crL: { name: 'Ultra Booster $', icon: '📦', price: '$1.99', r: { crb4: 1 } },
+    crT: { name: 'Ultra Booster $ ×3', icon: '📦', price: '$4.99', r: { crb4: 3 } }
   };
   C.nextBuilderPack = () => ['bp1', 'bp2', 'bp3'].find(k => !C.acct()['bq' + C.PACKS[k].queue]) || null;
   C.KITS = { classic: ['👕', 'Classic home kit', ''], alt: ['🔄', 'Alternate kit (colours swapped)', '$1.99'], retro: ['📼', 'Retro kit (white with school trim)', '$1.99'] };
