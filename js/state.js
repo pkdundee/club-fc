@@ -19,6 +19,11 @@
       // 1.14.01 (QA-307): a scenario backup made in the previous version comes across too, so Restore my save still works
       if (KEY === KEY_BASE && !localStorage.getItem(KEY + '_testbackup') && localStorage.getItem(KEY_PREV + '_testbackup')) { localStorage.setItem(KEY + '_testbackup', localStorage.getItem(KEY_PREV + '_testbackup')); localStorage.setItem(KEY + '_testbackup_at', localStorage.getItem(KEY_PREV + '_testbackup_at') || String(Date.now())); } } catch (e) { }
     try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); if (d && d.v === 2) C.db = d; } } catch (e) { /* storage blocked: play without saving */ }
+    // 1.32.01 (QA-562): no career here and never had one in this version: look back through every earlier version and carry over the newest career.
+    // Earlier saves are only read. `had` is set by any save with a career and by Delete all data, so deleted careers don't come back.
+    if (KEY === KEY_BASE && !C.db.careers.length && !C.db.had) for (let v = +KEY_BASE.slice(-3) - 1; v >= 100; v--) { try { const raw = localStorage.getItem('clubfc_v' + v), d = raw && JSON.parse(raw);
+      if (d && d.v === 2 && d.careers && d.careers.length) { C.db = d; C.carriedFrom = v; if (localStorage.getItem('clubfc_v' + v + '_intro')) localStorage.setItem(KEY + '_intro', '1'); break; } } catch (e) { } }
+    if (C.db.careers.length) C.db.had = 1;
     C.db.account = Object.assign(freshAccount(), C.db.account);
     // 1.03 (FEEDBACK 212): the $2.99 build slot becomes Builder Pack I's queue. The bought research slot is withdrawn (FEEDBACK 170):
     // its test purchase is refunded in Coins once (mailed when a career is open; see meta.js).
@@ -44,8 +49,8 @@
       if (!c.m106pl) { c.m106pl = 1; if (c.captains && c.captains.length > 1) c.captains = c.captains.slice(0, 1);   /* QA-69: one captain */ if (c.preLite && c.myCol && !c.renamed && c.season === 1 && c.pre) delete c.preLite; } });   // 1.04 (SCOPE_1.04 s8)
   };
   // Delete all data (Settings): leave an empty save in place. Also clears the 9t-import flag, so the import can be tried again after a wipe.
-  C.wipe = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, account: freshAccount(), careers: [], active: -1 })); localStorage.removeItem(KEY + '_intro'); localStorage.removeItem(KEY + '_import9t'); } catch (e) { } };
-  C.save = () => { if (C.noSave) return; try { localStorage.setItem(KEY, JSON.stringify(C.db)); } catch (e) { /* ignore */ } };   // 1.11 (B-4): no saving while switching variants
+  C.wipe = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, account: freshAccount(), careers: [], active: -1, had: 1 })); localStorage.removeItem(KEY + '_intro'); localStorage.removeItem(KEY + '_import9t'); } catch (e) { } };
+  C.save = () => { if (C.noSave) return; if (C.db.careers.length) C.db.had = 1; try { localStorage.setItem(KEY, JSON.stringify(C.db)); } catch (e) { /* ignore */ } };   // 1.11 (B-4): no saving while switching variants
   // Optional one-time import of the phase-9t save, for compatibility testing (FEEDBACK 126). It only reads 9t's key; the 9t save is never changed.
   C.has9tSave = () => { try { const d = JSON.parse(localStorage.getItem(KEY_9T) || 'null'); return !!(d && d.v === 2 && d.careers && d.careers.length); } catch (e) { return false; } };
   C.imported9t = () => { try { return !!localStorage.getItem(KEY + '_import9t'); } catch (e) { return false; } };

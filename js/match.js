@@ -121,7 +121,7 @@
     if (!M || !M.m) return;
     const dt = Math.min(.1, (now - M.last) / 1000); M.last = now;
     if (M.resumeAfter && !C.ui.isOpen()) { M.resumeAfter = false; resumeCountdown(); }
-    if (!M.playing && !M.cdUntil && !C.ui.isOpen()) playBtn();
+    
     if (M.playing && !C.ui.isOpen()) {
       M.acc += dt * rate(); let n = 0;
       while (M.acc >= C.PITCH.DT && n++ < 60) { M.acc -= C.PITCH.DT; liveStep(); events(); if (M.m.ht || M.m.done || !M.playing) { M.acc = 0; break; } }
@@ -129,7 +129,9 @@
       if (M.m.done) return finishUI();
       M.fillT += dt; if (M.fillT > 9 / Math.sqrt(M.speed)) { M.fillT = 0; if (M.m.t - (M.lastEvT || 0) > 25) say(line('fill')); }
     }
-    draw(); hud();
+    // 1.32.01 (QA-561): paused, or behind a popup, nothing moves, so the picture is redrawn 4 times a second instead of every frame
+    const still = !M.playing || C.ui.isOpen(), st = [still, M.cw, M.ch, C.ui.isOpen()].join();
+    if (!still || st !== M.stillSt || now - (M.drawT || 0) > 250) { const chg = st !== M.stillSt; M.stillSt = st; M.drawT = now; draw(); if (!M.playing && !M.cdUntil && !C.ui.isOpen()) playBtn(); if (chg || now - (M.hudT || 0) > 150) { M.hudT = now; hud(); } }   /* score and clock text: 6 times a second is plenty */
     M.raf = requestAnimationFrame(loop);
   }
   function events() {
