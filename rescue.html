@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Saved games</title>
+<style>body{margin:0;background:#0f172a;color:#fff;font:16px/1.4 -apple-system,system-ui,sans-serif}main{max-width:560px;margin:auto;padding:20px 14px 40px}h1{font-size:24px;margin:0 0 6px}p{margin:0 0 14px;color:#cbd5e1}
+.g{background:#1e293b;border-radius:14px;padding:14px;margin:0 0 12px}.g b{display:block;font-size:18px}.g small{display:block;color:#cbd5e1;font-size:14px;margin:2px 0 10px}.r{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:10px;padding:12px 8px;font:700 15px system-ui;color:#fff;background:#475569}button.p{background:#2563eb}#m{position:sticky;top:0;background:#14532d;border-radius:10px;padding:12px;margin:0 0 12px;display:none}</style></head><body><main>
+<h1>Saved games in this browser</h1><p>Opening this page changes nothing. Close the game in every other tab first. Save a copy before you play an older game.</p><div id="m"></div><div id="l"></div></main><script>
+// SoccerU save rescue: lists every saved game kept at this address. Reads only, until "Play in 1.32" is pressed and confirmed.
+(() => { const NOW = 'clubfc_v132', $ = i => document.getElementById(i), el = (t, x, c) => { const e = document.createElement(t); if (x) e.textContent = x; if (c) e.className = c; return e; };
+  const say = t => { $('m').textContent = t; $('m').style.display = 'block'; };
+  const read = k => { try { const d = JSON.parse(localStorage.getItem(k)); return d && d.v === 2 && d.careers && d.careers.length ? d : null; } catch (e) { return null; } };
+  const label = k => { const m = /^clubfc_v(\d)(\d\d)(.*)$/.exec(k); if (/_rescued_/.test(k)) return 'Kept by this page'; if (!m) return k; return 'Version ' + m[1] + '.' + m[2] + (/_testbackup$/.test(m[3]) ? ' · your backup before a Test scenario' : k === NOW ? ' · the game you have now' : m[3] ? ' · ' + m[3].replace(/_/g, ' ').trim() : ''); };
+  const copy = k => { const a = el('a'); a.href = URL.createObjectURL(new Blob([localStorage.getItem(k)], { type: 'application/json' })); a.download = k + '.json'; document.body.append(a); a.click(); a.remove(); say('Copy saved: ' + k + '.json'); };
+  const play = (k, name) => { if (!confirm('Play ' + name + ' in 1.32?\n\nThe game you have now is kept on this page.')) return;
+    const cur = localStorage.getItem(NOW), old = localStorage.getItem(k), keep = NOW + '_rescued_' + Date.now();
+    try { if (cur) { localStorage.setItem(keep, cur); if (localStorage.getItem(keep) !== cur) throw 0; } } catch (e) { localStorage.removeItem(keep); return say('Not changed: there is no room to keep the game you have now.'); }
+    try { localStorage.setItem(NOW, old); } catch (e) { return say('Not changed: the browser is out of room.'); }
+    draw(); say('Done. Now open the game as usual.'); };
+  const draw = () => { const L = $('l'); L.textContent = ''; const ks = Object.keys(localStorage).filter(k => /^clubfc_/.test(k) && read(k)).sort((a, b) => (b === NOW) - (a === NOW) || b.localeCompare(a, 'en', { numeric: true }));
+    if (!ks.length) return L.append(el('p', 'No saved games found here. Check that this is the browser you play in.'));
+    for (const k of ks) { const d = read(k), c = d.careers[d.active] || d.careers[0], n = (c.myCol && (c.myCol.full || c.myCol.short)) || 'College', g = el('div', '', 'g'), r = el('div', '', 'r');
+      g.append(el('b', n), el('small', label(k)), el('small', `HQ ${(c.b && c.b.hq) || 1} · Season ${c.season || 1} · Day ${c.gameDay || 1} · last played ${c.realDay || 'unknown'}`));
+      const s = el('button', 'Save a copy'); s.onclick = () => copy(k); r.append(s);
+      if (k !== NOW) { const p = el('button', 'Play in 1.32', 'p'); p.onclick = () => play(k, n + ', HQ ' + ((c.b && c.b.hq) || 1)); r.append(p); } g.append(r); L.append(g); } };
+  draw(); })();
+</script></body></html>
