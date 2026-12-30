@@ -1,0 +1,60 @@
+/* CLUB FC 1.25 (SCOPE_1.25) */
+/* QA-428: portraits always show neck and shoulders, standing on the bottom edge */
+.pp24 img { left: -4%; top: auto; bottom: 0; width: 108%; height: 108%; }
+/* QA-427: text on the school color is dark when that color is light */
+.f.on, .seg2 button.on, .seg3 button.on, .forms button.on, .instr button.on, .altp .instr button.on, .rolepick button.on, .numgrid button.me, .numgrid button.nme, .mapchips button.on, .stabs span.on, .tr2.me { color: var(--ons, #fff); }
+/* QA-425, 426: Squad list */
+.no25 { background: var(--school); color: var(--ons, #fff); font: 900 13px/1 Nunito; border-radius: 8px; padding: 5px 7px; min-width: 14px; text-align: center; }
+/* QA-429 to 431: player and recruit headers */
+.phero.ph25, .rhero.rh25 { background: radial-gradient(110% 130% at 22% 30%, #2f8a55 0%, #17603a 48%, #0b3a22 100%); }
+.ph25 .phf { background: linear-gradient(#f1f7ff, #cfe0f5); box-shadow: 0 0 0 3px var(--kc, #fff), 0 0 0 4.5px rgba(255, 255, 255, .75); margin-left: 3px; }
+.ph25 .phf .pp24 { border-radius: 50%; }
+.phero.ph25 .bignum { opacity: .34; }
+.rhero.rh25 { height: 208px; background: radial-gradient(60% 90% at 76% 42%, #5cb27f 0%, #23784a 46%, #0f4a2b 100%); }
+.rh25 .rport { left: auto; right: 0; bottom: 0; transform: none; width: 208px; height: 208px; }
+.rh25 .rport .pp24 { overflow: visible; }
+.rh25 .rport .pp24 img { left: 0; width: 100%; height: 100%; }
+.rh25 .nameplate { right: 42%; top: 0; display: flex; flex-direction: column; justify-content: center; padding: 12px 0 12px 16px; background: none; text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+.rh25 .nameplate b { font-size: 23px; line-height: 1.12; } .rh25 .nameplate .tags { flex-wrap: wrap; text-shadow: none; }
+/* QA-432 to 436: hire results */
+.page .pgbody:has(.got25) { padding: 0 !important; background: linear-gradient(#0f1b4b, #1e1147); display: flex; flex-direction: column; }
+.got122.got25 { position: static; background: none; flex: 1; padding: 14px 0 12px; overflow: visible; }
+.bot25 { flex: none; background: #1a3480; border-top: 1px solid rgba(255, 255, 255, .14); }
+.two122 .btn.short25 { background: linear-gradient(#94a3b8, #64748b) !important; box-shadow: 0 3px 0 #475569 !important; }
+.cd122 .a { position: relative; } .gua25 { position: absolute; left: 0; right: 0; bottom: 0; background: #b45309; color: #fff; font: 900 9.5px/14px Nunito; font-style: normal; letter-spacing: -.1px; }
+/* QA-437 to 439: events */
+.rl22 .now25 { position: absolute; left: 50%; top: calc(-17px + 28px * var(--f)); transform: translate(-50%, -50%); z-index: 2; background: #facc15; color: #422006; border: 1.5px solid #422006; border-radius: 99px; padding: 0 6px; font: 900 12px/15px Nunito; font-style: normal; white-space: nowrap; }
+.rl22.f1 .now25 { top: calc(-24px + 35px * var(--f)); }
+/* QA-443: Tactics fits one screen */
+.page .pgbody:has(.fit25) { display: flex; flex-direction: column; }
+.pgbody:has(.fit25) > .tac2 { display: contents; }
+.fit25 { flex: none; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.fit25 > * { flex: none; }
+.tac2 .fit25 .board.tall { flex: 1 1 340px; aspect-ratio: auto !important; min-height: 340px; max-height: 560px; }
+.fit25 .tacduty121 { flex-wrap: nowrap; padding: 4px 8px; margin-bottom: 6px; } .fit25 .tacduty121 > b { width: auto; white-space: nowrap; }
+.fit25 .tacduty121 .duty121 .ds { width: 32px; height: 32px; } .fit25 .tacduty121 small { margin-left: auto; }
+.fit25 .slimadv .advice { margin-top: 0; }
+.tm25 { display: flex; gap: 6px; align-items: stretch; margin: 4px 0 7px; }
+.dd25 { flex: 1; min-width: 0; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); padding: 8px 6px; font: 900 14.5px Nunito; display: flex; justify-content: center; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
+.dd25 i { font-style: normal; opacity: .55; font-size: 12px; }
+.tm25 .sc25 { display: grid; place-items: center; padding: 0 10px; font: 900 15px Nunito; color: var(--ink); }
+.fit25 h3.jh { margin: 7px 0 4px !important; } .fit25 .bench { padding-top: 0; padding-bottom: 4px; margin-top: 0; } .fit25 .jbtns { margin-top: 6px; }
+.more25 { padding-top: 12px; }
+.fm25 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .fm25 button, .st25 button { border: 2px solid transparent; border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); font: 900 14px Nunito; padding: 7px 4px; cursor: pointer; }
+.fm25 svg { display: block; margin: 0 auto 3px; border-radius: 6px; background: #3f9e4a; } .fm25 circle { fill: #fff; } .fm25 .on, .st25 .on { border-color: #ea580c; background: #fff7ed; color: #9a3412; }
+.st25 { display: grid; gap: 7px; } .st25 button { display: flex; align-items: center; gap: 12px; padding: 11px 14px; font-size: 15.5px; } .st25 i { font-style: normal; width: 24px; text-align: center; font-size: 18px; }
+.mkcap25 { width: 100%; margin: 6px 0 2px; }
+/* QA-440, 441: the red card gap */
+.gap25 { margin: 7px 0 0; text-align: center; background: #fff7ed; color: #9a3412; border: 1.5px solid #fdba74; border-radius: 10px; padding: 6px 8px; font: 700 13.5px Nunito; }
+.tip25 { margin: 5px 0 0; text-align: center; }
+.tap25 .lpitch { width: 205px; } .tap25 [data-act] { cursor: pointer; } .rh25t { display: block; margin: -2px 0 8px; }
+.rb25 { display: flex; gap: 8px; } .rb25 .btn { flex: 1; margin-top: 8px; }
+/* QA-445: the campus task bar sits just above the menu */
+.tstrip9 { bottom: calc(63px + var(--sab)); } .side.bl9, .side.br9 { bottom: calc(127px + var(--sab)); }
+/* coach page: the painted kit on the soft glow (FEEDBACK 572), the painted gear */
+.rig121.kit25 { left: 40px; right: 40px; top: -8px; bottom: 24px; -webkit-mask-image: none; mask-image: none; background: radial-gradient(ellipse 50% 50% at 50% 52%, rgba(125, 175, 255, .75), rgba(96, 150, 245, .42) 45%, rgba(60, 110, 220, 0) 100%); }
+.kitim25 { position: absolute; width: 258px; height: 258px; left: 50%; top: -20px; transform: translateX(-50%); pointer-events: none; }
+.kt121 img { width: 44px; height: 44px; display: block; opacity: .55; }
+/* one-line title bars for Events and the hire results (the time left or the tickets on the right) */
+.pghd:has(> b + *) { display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; } .pghd:has(> b + *) > b { flex: 1; min-width: 0; }
+.pgbody > .rhero.rh25:first-child { margin-top: -12px; }
