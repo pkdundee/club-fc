@@ -42,6 +42,7 @@
       prof: C.PROFILES[opts.gender === 'w' ? 'w' : 'm'], deep: [PL, PL], trace: opts.trace ? [] : null, T131: !opts.old130 };   // T131: takers (QA-482)
     [A, B].forEach(T => { if (!T.cv) T.cv = C.coachVarsFor ? C.coachVarsFor(T) : { shape: .5, width: .5, chance: .5, press: .5 }; });   // 1.15.01 (QA-328): coaches as engine variables
     [A, B].forEach((T, side) => { const F = C.FORMATIONS[T.form]; T.xi.forEach((p, i) => { if (p) m.ents.push(ent(m, p, side, F[i], i)); }); });
+    if (opts.plan) { m.plan = opts.plan; m.st.xg = [0, 0]; }   // 1.33 (Arena)
     kickoff(m, 0); say(m, -1, 'ko', ''); return m;
   };
   function ent(m, p, side, slot, i) {
@@ -417,6 +418,10 @@
         const pg = Math.min(onP * .9, (1 + mP + mQ + mT) * xg * Math.pow(Math.max(10, s) / Math.max(10, g), 2.2) * Math.pow((s + g) / 120, -.45) * (m.prof.shotPower / m.prof.gkReach) ** 1.5);   // the shooter against the keeper decides it
         const r = m.rng(); res = r < pg ? 'goal' : r < onP ? 'save' : 'miss'; }
     }
+    // 1.33 (Arena): the score was settled first. A goal that is due goes in from a fair chance; any other goal becomes a save
+    if (m.plan) { const q = m.plan[side], n = m.score[side], late = q[n] != null ? m.t - q[n] : -1;
+      m.st.xg[side] += pen ? .76 : Math.min(.6, chanceXG(m, e, d, goalAngle(e)));
+      if (late >= 0 && (pen || d < 20 || late > HALF * .09 || m.plan.any)) { res = 'goal'; m.ball.blocker = null; } else if (res === 'goal') res = 'save'; }
     if (mP) { tally(m, side, 'pounceS'); if (res === 'goal') tally(m, side, 'pounceG'); } if (mQ) { tally(m, side, 'quickS'); if (res === 'goal') tally(m, side, 'quickG'); } if (mT && res === 'goal') tally(m, side, 'thruG'); if (mL) { tally(m, 1 - side, 'lowS'); if (res === 'goal') tally(m, 1 - side, 'lowG'); }
     e.header = false;
     if (res === 'goal' || res === 'save') { m.st.sot[side]++; e.st.sot++; }
@@ -510,7 +515,7 @@
     if (gk) gk.slot = { pos: 'GK', x: .5, y: 0 };
     say(m, side, 'shape', '', { form });
   };
-  function hurt(m, e) { if (!e.on || e.injured) return; if (m.rng() < .7) { e.knock = 1; say(m, e.side, 'knock', e); } else { e.injured = true; e.knock = 1; say(m, e.side, 'injury', e); m.teams[e.side].needSub = e; } }
+  function hurt(m, e) { if (!e.on || e.injured || m.plan) return;   /* 1.33: no injuries in the Arena */ if (m.rng() < .7) { e.knock = 1; say(m, e.side, 'knock', e); } else { e.injured = true; e.knock = 1; say(m, e.side, 'injury', e); m.teams[e.side].needSub = e; } }
 
   // ---------- substitutions (Q20f): made at the next stoppage ----------
   C.queueSub = (m, side, outE, inP, replace) => { const clash = m.pending.filter(s => s.outE === outE || s.inP === inP);

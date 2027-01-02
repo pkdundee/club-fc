@@ -2,7 +2,25 @@
 // playing up to it. Loading one backs up your own save first (once); "Restore my save" puts it back. See v1-planning/TEST_1.05.01.md.
 (function (C) {
   const A = C.ACTS, BK = () => C.SAVE_KEY + '_testbackup', BKT = () => C.SAVE_KEY + '_testbackup_at';
+  // 1.33 (QA-565): the game you are playing is kept before every scenario, never only the first time. Up to five of your own games and two test games are kept.
+  const KL = () => C.SAVE_KEY + '_kept', kept = () => { let L = []; try { L = JSON.parse(get(KL()) || '[]'); } catch (e) { /* unreadable list */ } return L.filter(x => get(KL() + '_' + x.id)); };
+  const raw = (k, v) => { try { localStorage.setItem(k, v); return localStorage.getItem(k) === v; } catch (e) { return false; } };
+  const KTXT = o => `${C.esc(o.name)}, Coaches’ Office Lv. ${o.hq}`;
+  const nowInfo = () => { const c = C.car() || (C.db.careers || [])[0]; return c && !C.car() ? { name: 'Saved careers', hq: (c.b && c.b.hq) || 1, g: c.gender, sc: '' } : c ? { name: C.college().short, hq: C.level('hq') || 1, g: c.gender, sc: get(C.SAVE_KEY + '_isscen') || '' } : null; };
+  function keepNow() { const n = nowInfo(); if (!n) return true; C.save(); const d = get(C.SAVE_KEY) || JSON.stringify(C.db), at = Date.now(), L = kept(), id = at.toString(36);
+    const drop = L.filter(x => !!x.sc === !!n.sc).sort((a, b) => b.at - a.at).slice((n.sc ? 2 : 5) - 1);
+    let ok = raw(KL() + '_' + id, d); if (!ok) { const T = L.filter(x => x.sc).map(x => [x, get(KL() + '_' + x.id)]); T.forEach(([x]) => set(KL() + '_' + x.id, null)); ok = raw(KL() + '_' + id, d); if (ok) T.forEach(([x]) => drop.push(x)); else T.forEach(([x, t]) => set(KL() + '_' + x.id, t)); } if (!ok) return false;   // no room: older test games make way, and come back if that is not enough
+    const M = [Object.assign({ id, at }, n), ...L.filter(x => !drop.includes(x))]; if (!raw(KL(), JSON.stringify(M))) { set(KL() + '_' + id, null); return false; } drop.forEach(x => set(KL() + '_' + x.id, null)); return true; }
+  C.keptGames = kept; C.keepNow133 = keepNow;
+  const keptHTML = () => { const L = kept(); return `<h3 class="jh">Kept games</h3>${L.length ? L.map(x => `<div class="lrow"><span class="lt"><b>${KTXT(x)}${x.g === 'w' ? ', women' : ', men'}</b><small>${x.sc ? 'Test scenario' : 'Your game'} · ${new Date(x.at).toLocaleString()}</small></span><button class="btn sm2 pri" data-act="tkeepr" data-v="${x.id}">Restore</button></div>`).join('') : '<p class="note">The game you are playing is kept here each time you load a scenario.</p>'}`; };
+  A.tkeepr = v => { const x = kept().find(z => z.id === v); if (x) C.confirm('Restore this game?', `<p class="note">${KTXT(x)}, kept ${new Date(x.at).toLocaleString()}.<br>The game you are playing now is kept first.</p>`, 'Restore', 'tkeepok', v); };
+  A.tkeepok = v => { const x = kept().find(z => z.id === v), d = x && get(KL() + '_' + v); if (!d) return; set(KL(), JSON.stringify(kept().filter(z => z.id !== v))); if (!keepNow()) { set(KL(), JSON.stringify([x, ...kept()])); return C.toast('There is no room on this device to keep the game you are playing, so nothing was changed'); }
+    C.noSave = true; set(C.SAVE_KEY, d); set(KL() + '_' + v, null); set(C.SAVE_KEY + '_isscen', x.sc || null); set(C.SAVE_KEY + '_tscen', null); location.reload(); };
   const LIST = [
+    ['ar0', 'Arena · warm-up day (1.33)', 'HQ 15, Monday. Set your Arena team, see the table and the rewards. Use Next day at the top of this page to move on'],
+    ['ar2', 'Arena · match day (1.33)', 'HQ 20, Wednesday. Ten challenges, daily chests, and matches played against you since Tuesday'],
+    ['ar6', 'Arena · last evening (1.33)', 'HQ 25, Sunday at 9 PM. Use Next event to see the final place, prizes, trophies and the move up or down'],
+    ['art', 'Arena · trophy won (1.33)', 'HQ 30 with strong coaches, the Monday after a top three finish. Your trophy in the Arena and beside your name'],
     ['st32', 'Items · crates, kit bags and vouchers (1.32)', 'HQ 25 with unopened packs, Coaching Points, Booster $, Coach XP, Choice Vouchers and speed-ups of every size, 3,000 Coins and few Coaching Points. For Missing Resources, Totals, Finish Now and the boosts on research'],
     ['ur32', 'Ultra recruit · choose 1 of 3 (1.32)', 'HQ 25 with two Ultra recruits to choose, tired players and no Recovery Kits. The banner is on Squad'],
     ['mv30', 'Coaches’ Moves · next match ready (1.30)', 'HQ 25 with five coaches in Staff A, their Moves at Lv 10. Play the match, then read the Coaches section of the report'],
@@ -150,12 +168,15 @@
     ['att', 'def', 'pos', 'set', 'mor', 'con'].forEach(b => { let n = Math.round(25 * res / 5); const B = C.PB.find(x => x[0] === b); B[3].forEach((k, i) => { car.pb[b + '.' + i] = Math.min(k[3], n); n = Math.max(0, n - k[3]); }); });
     car.day0 = C.now() - day * 864e5; C.syncOpp(); C.save(); return car; }
   C.spendSave = spendSave;
+  const arSave = (L, k, h, prof) => { const car = levelSave(L); C.testStaff121(L, prof); { let n = Math.round(C.AR.grow(prof ? 200 : 0, C.careerDay())[2] / 2); car.pb = {}; C.PB.forEach(B => B[3].forEach((k, i) => { car.pb[B[0] + '.' + i] = Math.min(k[3], n); n = Math.max(0, n - k[3]); })); }   /* team research at the 1.32 pace, as the Arena's AI teams have it */ C.AR.resetCache(); C.arTest(k, h); C.save(); return car; };
   function gearSave(run) { const car = levelSave(15); C.testStaff121(15); C.openWork27(12); const I = C.meta().inv, A2 = C.addGear27; Object.assign(I, { kitp: 1862, kitp1: 38, kitp2: 126, kitp3: 168, kitp4: 12, sp60: 1, sp5: 6 }); car.cash = 3e6;
     A2('tablet', 1, 15, 'hgrant'); A2('vest', 0, 8, 'hgrant'); A2('drone', 0, 6); A2('tablet', 0, 1); A2('vest', 0, 1); A2('headset', 0, 1); A2('drone', 1, 1); A2('vest', 2, 1);
     if (run) { C.craft27('tablet', 1); const q = C.craftQ27(), t = q.end - q.start; q.start -= t * .45; q.end -= t * .45; } C.save(); return car; }
   // 1.31: your team wins its next n matches from the last league game on
   const postSave = n => { inSeason(third, S => S.R, C.TIER_GATE[4]); const car = C.car(); car.squad.filter(p => p.pos !== 'GK' && p.year < 5).slice(0, 3).forEach(p => { p.year = 5; }); for (let i = 0; i < n; i++) { const f = C.myFixture(); if (!f) break; const h = f.h === 0, X = C.myTeam(h), Y = C.oppTeam(h ? f.a : f.h); X.auto = Y.auto = true; const m = h ? C.createMatch(X, Y, 7 + i, { gender: car.gender }) : C.createMatch(Y, X, 7 + i, { gender: car.gender }); C.simToEnd(m); m.score = h ? [2, 0] : [0, 2]; delete m.pens; if (car.cyc) car.cyc.q = []; C.applyResult(m, f); car.squad.forEach(p => { p.inj = 0; p.injury = null; p.ban = 0; p.energy = Math.max(62, p.energy); }); } C.save(); return car; };
   const BUILD = {
+    // 1.33: the Arena's clock in a test save can be on any day (C.arTest, C.arSkip)
+    ar0: () => arSave(15, 0, 10), ar2: () => arSave(20, 2, 14), ar6: () => arSave(25, 6, 21), art: () => { const car = arSave(30, 6, 21, 'high'), s = C.AR.S(); s.pt[C.AR.ids(s).indexOf(0)] = Math.max(...s.pt) + 3; C.arSkip('event'); return car; },
     x25: () => { const car = levelSave(25); Object.assign(C.meta().inv, { cxp: 0, xpc1: 60, xpc2: 12, xpc3: 25, vpi1: 2, vpi2: 1, vpi3: 1, vpi4: 1 }); C.save(); return car; },
     x20: () => { const car = levelSave(20); car.b.lab = 14; C.save(); return car; },
     mv30: () => { const car = levelSave(25); C.testStaff121(25); C.save(); return car; },
@@ -203,14 +224,14 @@
   // ---------- the screen ----------
   C.openTestScen = () => C.ui.open('Test scenarios', () => {
     const at = C.testBackupAt();
-    return `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">🧪 Loading a scenario replaces the game on this device. Your own save is backed up first, and <b>Restore my save</b> brings it back.</div>
-      ${at ? `<button class="btn full pri" data-act="tscenrestore" style="margin-top:2px">↩ Restore my save</button><p class="note">Backed up ${new Date(at).toLocaleString()}${C.VARIANT !== 'foundation' ? ' (this variant\'s own save)' : ''}. Loading more scenarios keeps this backup.</p>` : `<p class="note"><b>Restore my save</b> appears here once you load a scenario: your save is backed up automatically first${C.VARIANT !== 'foundation' ? ' (each variant keeps its own backup)' : ''}.</p>`}   <!-- 1.14.01 (QA-307): at the top -->
+    return `<div class="card" style="background:#fef3c7;color:#92400e;font-weight:800;font-size:13px">Loading a scenario replaces the game on this device. The game you are playing is kept first, every time. Your last five games are kept, and two test games.</div>${C.arTestHTML ? C.arTestHTML() : ''}${keptHTML()}
+      ${at ? `<button class="btn full pri" data-act="tscenrestore" style="margin-top:2px">Restore the backup from 1.32</button><p class="note">Backed up ${new Date(at).toLocaleString()}.</p>` : ''}
       <h3 class="jh">Scenarios</h3>
       ${LIST.map(([id, name, sub]) => `<button class="lrow" data-act="tscen" data-v="${id}"><span class="li">🧪</span><span class="lt"><b>${name}</b><small>${sub}</small></span><span class="lr">›</span></button>`).join('')}
       <button class="lrow" data-act="uikit" data-v="0"><span class="li">🎨</span><span class="lt"><b>UI kit</b><small>Every 1.10 component, in three college colour sets</small></span><span class="lr">›</span></button>
       ${variantsHTML()}
       <h3 class="jh">Player faces (1.24)</h3><button class="lrow" data-act="pfaces124"><span class="li">${C.v5faces && C.v5faces() ? '✏️' : '🎨'}</span><span class="lt"><b>${C.v5faces && C.v5faces() ? 'Showing the drawn v5 faces' : 'Showing the painted players'}</b><small>Tap to switch, to compare the two. Only on this device; the save is not changed.</small></span><span class="lr">⇄</span></button><button class="lrow" data-act="pgal124" data-v="m"><span class="li">🧑</span><span class="lt"><b>Painted players gallery</b><small>40 new players made from the parts rules, men or women, at the four ages</small></span><span class="lr">›</span></button>
-      <p class="note">The test list for this build is TEST_1.31.md.</p>`;
+      <p class="note">The test list for this build is TEST_1.33.md.</p>`;
   });
   // ---------- 1.11 Foundation (B-4): variants ----------
   // Each variant plays on its own save (C.SAVE_BASE + '__' + id). Every variant starts from the same start point: a copy of a save taken once.
@@ -233,13 +254,13 @@
   A.vresetok = () => { const id = C.VARIANT; if (id === 'foundation') return; C.noSave = true; seed(id); location.reload(); };
   A.tscen = v => { const it = LIST.find(x => x[0] === v); if (!it) return;
     C.ui.open('Load scenario', () => `<div class="card"><p style="font-weight:800">${it[1]}</p><p class="note">${it[2]}</p></div>
-      <p class="note">${C.testBackupAt() ? 'Your backup from ' + new Date(C.testBackupAt()).toLocaleString() + ' is kept.' : 'Your current save is backed up first.'}</p>
+      <p class="note">${nowInfo() ? `The game you are playing now (<b>${KTXT(nowInfo())}</b>) is kept first. Restore it from this page at any time.` : ''}</p>
       <div class="jbtns" style="grid-template-columns:1fr 1fr"><button class="btn sec2" data-act="back">Cancel</button><button class="btn pri" data-act="tscenok" data-v="${v}">Load</button></div>`, { popup: true }); };
   A.tscenok = v => {
-    if (!get(BK())) { set(BK(), get(C.SAVE_KEY) || JSON.stringify(C.db)); set(BKT(), String(Date.now())); }
+    if (!keepNow()) return C.toast('There is no room on this device to keep your game, so the scenario was not loaded');
     try { run(v); } catch (e) { C.toast('Scenario failed: ' + e.message); return; }
-    C.save(); set(C.SAVE_KEY + '_tscen', v); location.reload(); };
-  A.tscenrestore = () => { const b = get(BK()); if (!b) return C.toast('No backup to restore');
+    C.save(); set(C.SAVE_KEY + '_tscen', v); set(C.SAVE_KEY + '_isscen', v); location.reload(); };
+  A.tscenrestore = () => { const b = get(BK()); if (!b) return C.toast('No backup to restore'); if (!keepNow()) return C.toast('There is no room on this device to keep the game you are playing, so nothing was changed'); C.noSave = true; set(C.SAVE_KEY + '_isscen', null);
     set(C.SAVE_KEY, b); set(BK(), null); set(BKT(), null); set(C.SAVE_KEY + '_tscen', null); location.reload(); };
   // after the reload: say which scenario is loaded
   C.testScenLoaded = () => { if (C.VARIANT !== 'foundation') setTimeout(() => C.toast('🧪 Variant: ' + C.VARIANTS[C.VARIANT].name), 900);   // 1.11 (B-4)

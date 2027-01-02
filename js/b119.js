@@ -50,7 +50,7 @@
   function boardCard() {
     const car = C.car(), col = C.college(), reg = C.regionOf(col.state), rows = C.standingRows19();
     return `<div class="card sec19"><h4>Leaderboard <span class="lk19">${C.tierLabel().replace(/^FCSA /, '')} · ${esc(reg)}</span></h4>
-      ${rows.map((r, i) => `<div class="lb19 ${r.me ? 'lbme19' : ''} ${i < 3 ? 'lbtop19' : ''}"><b class="rk19">${i + 1}</b>${C.crestSVG(r.c.c1, r.c.c2, r.c.abbr.slice(0, 2), 30)}<span class="nm19"><b>${esc(r.c.short)}</b><small>${esc(r.c.state)}</small></span><span class="pw19"><i class="ppi"></i>${r.pw.toLocaleString()}</span></div>`).join('')}
+      ${rows.map((r, i) => `<div class="lb19 ${r.me ? 'lbme19' : ''} ${i < 3 ? 'lbtop19' : ''}"><b class="rk19">${i + 1}</b>${C.crestSVG(r.c.c1, r.c.c2, r.c.abbr.slice(0, 2), 30)}<span class="nm19"><b>${esc(r.c.short)}${r.me && C.arBadge ? `<i class="bad33">${C.arBadge(20)}</i>` : ''}</b><small>${esc(r.c.state)}</small></span><span class="pw19"><i class="ppi"></i>${r.pw.toLocaleString()}</span></div>`).join('')}
       <p class="tiny19">Ranked by Program Power. Other programs have what a program that builds every day has by now, a little more or less with their squad.</p></div>`;
   }
 

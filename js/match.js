@@ -108,6 +108,14 @@
     crowdOn(Math.min(1, M.att / 3000)); whistle(1);
     M.raf = requestAnimationFrame(loop);
   };
+  // 1.33 (Arena): show a match that is already decided. No saving, no changes; done() runs at full time or on Skip
+  C.showMatch133 = (A, B, seed, opts, done) => { C.ui.closeAll(); if (M) C.leaveMatch();
+    M = { f: { wx: seed % C.WEATHER.length, n: 1, h: 0, a: 1 }, my: 0, opp: B, cd: 0, speed: 1, playing: true, ev: 0, show: 1, done, att: 900 + seed % 2400, locals: 0 };
+    M.m = C.createMatch(A, B, seed, opts); M.last = performance.now(); M.acc = 0; M.lineT = 0; M.fillT = 0; M.kits = kitsFor(M.m.teams);
+    drawLive(); say(line('ko')); crowdOn(Math.min(1, M.att / 3000)); whistle(1); M.raf = requestAnimationFrame(loop); };
+  C.showing133 = () => !!(M && M.show);
+  C.ACTS.ar33skip = () => { if (M && M.show) endShow(); };
+  function endShow() { cancelAnimationFrame(M.raf); crowdOff(); const d = M.done; host().innerHTML = ''; M = null; C.render(); d(); }
   C.quickMatch = () => { // auto-managed, straight to full time
     if (needXI()) return; clearInterval(M.cdT); const [A, B] = teamPair(); A.auto = B.auto = true; const S = C.sea();
     M.m = C.createMatch(A, B, (C.car().created & 0xffff) * 131 + S.n * 977 + M.f.md * 7, matchOpts());
@@ -161,7 +169,7 @@
   function flag(txt, side) { M.flag = { txt, side, until: performance.now() + 1500 }; }
   // red card: stop, show it, and (for your team) offer a change of shape
   function redMoment(e) {
-    M.playing = false; M.redNow = true; const mine = e.side === M.my, T = M.m.teams[e.side], n = M.m.ents.filter(x => x.side === e.side && x.on).length;
+    M.playing = false; M.redNow = true; const mine = e.side === M.my && !M.show, T = M.m.teams[e.side], n = M.m.ents.filter(x => x.side === e.side && x.on).length;
     const forms = ['4-4-1', '4-3-2', '5-3-1', '4-4-2', '3-5-1'].filter(f => C.FORMATIONS[f]);
     host().insertAdjacentHTML('beforeend', `<div class="redcard" id="redc"><div class="rcard"></div><b>RED CARD</b><p>${C.esc(e.who.p.fn + ' ' + e.who.p.ln)} is sent off. ${C.esc(T.short)} are down to ${n}.</p>
       ${mine ? `<small>${T.auto ? 'Auto-manage has reorganized the team.' : 'Change your shape for ten players?'}</small><div class="rpitch tap25" id="rpitch">${C.livePitchSVG(e.side, T.auto ? -1 : (M.redOff = e.who.i), true)}</div><small class="rh25t">Tap a player to move them into the gap</small><div class="rcf">${['4-4-2', '4-3-3', '4-2-3-1', '5-3-2', '4-1-4-1'].map(f => `<button class="btn sm2 ${T.form === f ? 'pri' : ''}" data-act="mredform" data-v="${f}">${f}</button>`).join('')}</div>` : ''}
@@ -204,7 +212,7 @@
     host().innerHTML = `<div class="live">${C.sb131(m, M.my, "1'", 'live8', 1)}
       <div class="pitchw"><canvas id="pitch"></canvas><button class="mic mic131" data-act="msound" aria-label="Sound">${C.acct().sound ? '🔊' : '🔇'}</button></div><div class="tick" id="tick"></div>
       <div class="spd spd9"><button class="mplay ${M.playing ? '' : 'paused'}" data-act="mpause" id="mpz" aria-label="Play or pause">${M.playing ? '⏸︎' : '▶︎'}</button>${[[.25, '1×'], [1, '5×'], [5, '10×'], [10, '20×']].map(([v, n]) => `<button class="${M.speed === v ? 'on' : ''}" data-act="mspeed" data-v="${v}">${n}</button>`).join('')}<button class="anl ${M.debug ? 'on' : ''}" data-act="mdebug" title="Show passes, shots and lines"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 19V5M4 19h16" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M7 15l4-5 3 3 5-6" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><small>Analysis</small></button><button data-act="mskip" data-v="ht" ${m.half > 1 ? 'disabled' : ''}>⏭ HT</button><button data-act="mskip" data-v="ft">⏭ FT</button></div>
-      <div id="subpend">${C.pendingSubsHTML ? C.pendingSubsHTML(M.m) : ''}</div><div class="mbtns9 one"><button class="btn go" data-act="msubs">Team Changes</button></div><div class="mfeed" id="mfeed"></div><div class="mcd" id="mcd"></div>
+      <div id="subpend">${C.pendingSubsHTML ? C.pendingSubsHTML(M.m) : ''}</div><div class="mbtns9 one">${M.show ? '<button class="btn go" data-act="ar33skip">Skip to the result</button>' : '<button class="btn go" data-act="msubs">Team Changes</button>'}</div><div class="mfeed" id="mfeed"></div><div class="mcd" id="mcd"></div>
       <div class="pend" id="mpend"></div></div>`;
     sizeCanvas();
   }
@@ -295,7 +303,7 @@
   function halfTime() {
     const m = M.m, S = m.st, my = M.my;
     host().scrollTop = 0; host().insertAdjacentHTML('beforeend', `<div class="htwrap" id="htc"><div class="htcard"><b>Half-time</b><div class="hts">${m.teams[0].short} ${m.score[0]} – ${m.score[1]} ${m.teams[1].short}</div>
-      ${statBars(S, my)}<button class="btn full go" data-act="msubs">Team Changes</button><button class="btn full pri" data-act="m2h">▶︎ Second half</button></div></div>`);   // 1.11 (QA-176)
+      ${statBars(S, my)}${M.show ? '' : '<button class="btn full go" data-act="msubs">Team Changes</button>'}<button class="btn full pri" data-act="m2h">▶︎ Second half</button></div></div>`);   // 1.11 (QA-176)
   }
   C.secondHalf = () => { const n = C.$('#htc'); if (n) n.remove(); C.resumeHT(M.m); M.playing = true; whistle(1); const hb = C.$('[data-act=mskip][data-v=ht]'); if (hb) hb.disabled = true; };
   function statBars(S, my) {
@@ -363,6 +371,7 @@
 
   // ================= full time =================
   function finishUI() {
+    if (M.show) return endShow();   // 1.33
     if (M.m.needPens && !M.m.pens) return shootout();   // 1.06 (QA-100): level after a knockout match: penalties on screen
     cancelAnimationFrame(M.raf); crowdOff(); const rep = C.applyResult(M.m, M.f); liveEnd(); const S = C.sea();
     host().innerHTML = ''; M = null; C.render();

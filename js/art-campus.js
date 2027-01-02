@@ -248,6 +248,7 @@ function renderBase(I,car,opts){const C=window.CFC;const col=C.college(car);C1=c
  const hqR=Math.min(10,testRender()||C.renderOf(car.b.hq||1));
  for(const o of plots){const {p,x,y,sz}=o;
   if(!p.b){
+   if(p.k==='land'&&C.arStage&&C.arStage(car)){const h=`img/campus/b_arena_${C.arStage(car)}.webp`;if(probe(h)!=='bad'){items.push([o.depth,tileImage(I,x,y,S,h)]);continue}}   // 1.33: the Arena at the front gate
    if(p.k==='land')items.push([o.depth-999,envTile(I,x,y,S,'plot_locked',()=>plotTile(I,x,y,S,'plot_locked',()=>lockedPlot(I,x,y,S,'')))]);
    else if(p.k==='lake'){const pn=hqR<=2?5:hqR<=4?4:hqR<=6?3:hqR<=8?2:1;items.push([o.depth-999,plotTile(I,x,y,S,'plot_pond_'+pn,()=>decor(I,x,y,S,'lake'))])}   // 1.10 (QA-115)
    else if(p.k==='water'){const tn=hqR<=2?5:hqR<=4?4:hqR<=6?3:hqR<=8?2:1,m=SCEN()['tower_'+tn];
@@ -283,7 +284,8 @@ function renderBase(I,car,opts){const C=window.CFC;const col=C.college(car);C1=c
   const c=[I.P(x+m,y+m,0),I.P(x+sz-m,y+m,0),I.P(x+sz-m,y+sz-m,0),I.P(x+m,y+sz-m,0)];const up=H*I.K;
   const pts=[c[3],[c[3][0],c[3][1]-up],[c[0][0],c[0][1]-up],[c[1][0],c[1][1]-up],c[1],c[2]].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
   return `<polygon data-act="bld" data-v="${o.k}" points="${pts}" fill="#000" fill-opacity="0"/>`}).join('')+(()=>{const w=plots.find(o=>o.p.k==='water');if(!w)return '';const {x,y}=w,c=[I.P(x,y,0),I.P(x+S,y,0),I.P(x+S,y+S,0),I.P(x,y+S,0)],up=70*I.K;   // 1.13 (QA-214): the water tower can be tapped
-  const pts=[c[3],[c[3][0],c[3][1]-up],[c[0][0],c[0][1]-up],[c[1][0],c[1][1]-up],c[1],c[2]].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');return `<polygon data-act="towersel" points="${pts}" fill="#000" fill-opacity="0"/>`})()+'</g>');
+  const pts=[c[3],[c[3][0],c[3][1]-up],[c[0][0],c[0][1]-up],[c[1][0],c[1][1]-up],c[1],c[2]].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');return `<polygon data-act="towersel" points="${pts}" fill="#000" fill-opacity="0"/>`})()+(()=>{const w=C.arStage&&C.arStage(car)&&plots.find(o=>o.p.k==='land');if(!w)return '';const {x,y}=w,c=[I.P(x,y,0),I.P(x+S,y,0),I.P(x+S,y+S,0),I.P(x,y+S,0)],up=34*I.K;   // 1.33: the Arena can be tapped
+  const pts=[c[3],[c[3][0],c[3][1]-up],[c[0][0],c[0][1]-up],[c[1][0],c[1][1]-up],c[1],c[2]].map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');return `<polygon data-act="ar33sel" points="${pts}" fill="#000" fill-opacity="0"/>`})()+'</g>');
  return parts.join('')}
 
 // markers: only where there's something to do (FEEDBACK 82, 88). Small and icon-led.
@@ -324,6 +326,7 @@ function renderOver(I,car,opts){const C=window.CFC;if(opts.preview)return '';con
  if(C.selB==='tower'){const w=plotsOf(I,car).find(o=>o.p.k==='water');if(w){const fr=w.corners[2],tp=w.corners[0],cx=(w.corners[0][0]+w.corners[2][0])/2,R=19;   // 1.13 (QA-214, FEEDBACK 264 #4): the tower's ring: Program
   addR(`<g pointer-events="none" transform="translate(${cx.toFixed(1)},${(tp[1]-60).toFixed(1)})" font-family="Nunito" font-weight="900" text-anchor="middle" stroke="#0f172a" stroke-width="2.2" paint-order="stroke"><text font-size="10" fill="#fff">Water tower</text></g>`);
   addR(`<g class="fixz" data-x="${fr[0].toFixed(1)}" data-y="${fr[1].toFixed(1)}" transform="translate(${fr[0].toFixed(1)},${fr[1].toFixed(1)})"><g data-act="bpop" data-v="proginfo" transform="translate(0,6)"><circle r="${R}" cy="2" fill="#0f172a" opacity=".35"/><circle r="${R}" fill="${C.kRingCol.orange}" stroke="#fff" stroke-width="2.2"/><g transform="translate(${-R*.62},${-R*.62}) scale(${(R*1.24/24).toFixed(3)})">${C.kRingG.program}</g><text y="${R+12}" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="9" fill="#fff" stroke="#0f172a" stroke-width="2.2" paint-order="stroke">Program</text></g></g>`)}}
+ if(C.arOver133){const w=plotsOf(I,car).find(o=>o.p.k==='land');if(w&&C.arStage(car)){const r=C.arOver133(w.corners,out());(C.selB==='arena'?addR:add)(r)}}   // 1.33
  return under.join('')+parts.join('')+ring.join('')}
 
 const view4=()=>iso(K4,W4/2,150);

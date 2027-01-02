@@ -63,7 +63,6 @@
       </div>
       <div class="side tr9">
         ${kq('events', C.kTileBtn('events', '#f5a524', '#b45309'), C.evOnlyClaimable(), 'Events')}
-        ${C.tnIcon19 ? kq('tnopen', C.tnIcon19(), C.tnDot ? C.tnDot() : 0, 'Tournament') : ''}
         ${car.pre ? sq('preseason', 'list', 'Pre-season', C.preTasksLeft ? C.preTasksLeft() : 0, 'linear-gradient(160deg,#4ade80,#15803d)') : ''}
         ${C.fwActive() ? sq('firstweek', 'cal', 'Week 1', C.fwClaimable(), 'linear-gradient(160deg,#fb923c,#c2410c)') : ''}
         ${C.portalOpen() ? sq('portalgo', 'door', 'Portal', true, 'linear-gradient(160deg,#c084fc,#7e22ce)') : ''}
@@ -165,7 +164,7 @@
   // ---------- profile popup (FEEDBACK 75): coach, college, key stats, and the account buttons ----------
   C.openProfile = () => C.ui.open('Profile', () => { const car = C.car(), col = C.college();
     const b = (act, icon, n) => `<button class="pfb" data-act="${act}"><span>${icon}</span>${n}</button>`;
-    return `<div class="pfhead">${C.crestSVG(col.c1, col.c2, col.abbr.slice(0, 2), 64)}<div><b>${C.esc(col.full)} ${C.esc(col.mascot)}</b><small>${car.gender === 'w' ? "Women's" : "Men's"} soccer · ${C.esc(C.tierLabel())} · Coach</small></div></div>
+    return `<div class="pfhead">${C.crestSVG(col.c1, col.c2, col.abbr.slice(0, 2), 64)}<div><b>${C.esc(col.full)} ${C.esc(col.mascot)}${C.arBadge ? `<i class="bad33">${C.arBadge(26)}</i>` : ''}</b><small>${car.gender === 'w' ? "Women's" : "Men's"} soccer · ${C.esc(C.tierLabel())} · Coach</small></div></div>
       <div class="pfstats"><div><small>Program Power</small><b>${C.programPower().toLocaleString()}</b></div><div><small>Coaches' Office</small><b>Lv ${car.b.hq || 0}</b></div><div><small>Reputation</small><b>${C.rep()}</b></div><div><small>Tier</small><b>${C.esc(C.tierLabel())}</b></div></div>
       <div class="pfbtns">${b('proginfo', '📊', 'Program')}${b('careers', '👤', 'Account')}${b('settings', '⚙️', 'Settings')}${b('collegemap', '🗺', 'Rankings')}${b('ask', '❓', 'Help')}</div>`; });
 

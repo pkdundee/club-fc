@@ -357,12 +357,12 @@
     const M = meta(); M.inbox.unshift({ id: 'm' + C.now() + Math.floor(Math.random() * 1e4), f: 'purchases', icon: '🧪', title: 'TEST: ' + what, body: `Test tool used: <b>${C.esc(what)}</b>. Not free-to-play: recorded so economy tests can see what came from outside the game.`, r: null, claimed: false, read: true, t: C.now(), kind: 'test' }); C.mailPrune(M); C.save(); };
   // 1.02 (FEEDBACK 157, 171): mail with an unclaimed reward, and favorites, are never removed by the 30-day clean-up or the 120 cap.
   // Only other mail ages out, and the cap trims the oldest of it. (1.01 removed unclaimed rewards too.)
-  const MAIL_DAYS = 30, MAIL_CAP = 120;
+  const MAIL_DAYS = 30, MAIL_CAP = 200;
   C.mailKeep = x => !!(x.fav || (x.r && !x.claimed));
   C.mailPrune = M => { M = M || meta(); const keep = M.inbox.filter(C.mailKeep).length; let room = Math.max(0, MAIL_CAP - keep);
     M.inbox = M.inbox.filter(x => { if (C.mailKeep(x)) return true; if (C.now() - x.t >= MAIL_DAYS * D || room <= 0) return false; room--; return true; }); };
   function receipt(name, r) { C.mail('purchases', '🧾', 'Purchase: ' + name, `Thanks for your purchase. ${r ? 'Received: ' + C.rwText(r) + '.' : ''}<br><small>Test store: nothing was charged.</small>`, null); }
-  const FOLDERS = [['match', '📋', 'Match reports'], ['tourn', '🏆', 'Tournament'], ['director', '🏛', 'Director'], ['rewards', '🎁', 'Rewards'], ['purchases', '🧾', 'Purchases'], ['system', '⚙️', 'News & updates'], ['fav', '⭐', 'Favorites']];
+  const FOLDERS = [['match', '📋', 'Match reports'], ['tourn', '🏆', 'Tournament'], ['arena', '🤺', 'Arena'], ['director', '🏛', 'Director'], ['rewards', '🎁', 'Rewards'], ['purchases', '🧾', 'Purchases'], ['system', '⚙️', 'News & updates'], ['fav', '⭐', 'Favorites']];
   C.inboxUnread = () => { const car = C.car(); if (!car) return 0; sysMail(); return meta().inbox.filter(x => !x.read || (x.r && !x.claimed)).length; };   // 1.01: mail only (the Director's notes are mail now)
   // 1.12: progression reward tasks a save has already passed are marked done (no reward); used by the migration and the test saves
   C.markReachedTasks = () => { const car = C.car(), M = meta(); for (const t of MAIN) if (/^(bhq|hq\d+|lab\d+|rot\d+)$/.test(t[0]) && !M.main.includes(t[0]) && t[3](car)) M.main.push(t[0]); };
